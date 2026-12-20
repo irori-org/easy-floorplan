@@ -423,21 +423,31 @@ export function buildRoomPlanImport(
     ? parsed.surfaces
     : parsed.surfaces.filter((s) => s.story === options.story);
 
+  const allRawWalls = parsed.surfaces.filter((s) => s.kind === "wall");
   const rawWalls = selected.filter((s) => s.kind === "wall");
   const rawOpenings = selected.filter((s) => s.kind !== "wall");
   if (rawWalls.length === 0) {
     throw new Error("No walls found on the selected story.");
   }
 
+  // Use every wall in the scan for axis alignment and framing so stories
+  // imported separately from a multi-storey file share scale, rotation and
+  // origin, keeping upper floors aligned directly over lower ones.
   const align = options.alignToAxes !== false;
-  const phi = align ? dominantAxisOffset(rawWalls) : 0;
+  const phi = align ? dominantAxisOffset(allRawWalls) : 0;
   const cos = Math.cos(-phi);
   const sin = Math.sin(-phi);
 
-  let metricWalls: MetricWall[] = rawWalls.map((w) => {
+  const wallEndpoints = (w: RoomPlanRawSurface): [Pt, Pt] => {
     const half = w.length / 2;
-    const p1 = rotatePoint(w.cx - w.dx * half, w.cz - w.dz * half, cos, sin);
-    const p2 = rotatePoint(w.cx + w.dx * half, w.cz + w.dz * half, cos, sin);
+    return [
+      rotatePoint(w.cx - w.dx * half, w.cz - w.dz * half, cos, sin),
+      rotatePoint(w.cx + w.dx * half, w.cz + w.dz * half, cos, sin),
+    ];
+  };
+
+  let metricWalls: MetricWall[] = rawWalls.map((w) => {
+    const [p1, p2] = wallEndpoints(w);
     return { sourceId: w.id, p1, p2, curved: Boolean(w.curved) };
   });
 
@@ -454,8 +464,8 @@ export function buildRoomPlanImport(
     return { ...o, center, dir };
   });
 
-  // Compute metric bounds over the walls so noisy pre-snap opening centers do
-  // not shift the plan off-centre.
+  // Compute metric bounds across all stories' walls so noisy pre-snap opening
+  // centers do not shift the plan and multi-storey imports share one frame.
   let minX = Infinity;
   let maxX = -Infinity;
   let minY = Infinity;
@@ -466,9 +476,12 @@ export function buildRoomPlanImport(
     if (p.y < minY) minY = p.y;
     if (p.y > maxY) maxY = p.y;
   };
-  for (const w of metricWalls) {
-    expand(w.p1);
-    expand(w.p2);
+  const frameWalls = parsed.stories.length > 1
+    ? allRawWalls.map((w) => wallEndpoints(w))
+    : metricWalls.map((w): [Pt, Pt] => [w.p1, w.p2]);
+  for (const [p1, p2] of frameWalls) {
+    expand(p1);
+    expand(p2);
   }
 
   const canvasW = options.canvasWidth > 0 ? options.canvasWidth : 1000;

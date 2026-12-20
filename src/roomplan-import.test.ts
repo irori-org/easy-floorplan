@@ -313,4 +313,44 @@ describe("buildRoomPlanImport", () => {
     expect(upper.counts).toEqual({ walls: 2, doors: 1, windows: 0, passages: 0 });
     expect(upper.curvedWalls).toBe(0);
   });
+
+  it("shares scale, rotation and origin across stories of a multi-storey scan", () => {
+    // 20 m x 10 m ground floor (scales down below 66 units/m) with a smaller
+    // upper floor sitting directly above its east wing, scanned at a 19° heading.
+    const yaw = (19 * Math.PI) / 180;
+    const rot = (x: number, z: number) => ({
+      x: x * Math.cos(yaw) - z * Math.sin(yaw),
+      z: x * Math.sin(yaw) + z * Math.cos(yaw),
+    });
+    const w = (id: string, cx: number, cz: number, len: number, localYaw: number, story: number) => {
+      const p = rot(cx, cz);
+      return {
+        identifier: id,
+        dimensions: [len, 2.5, 0],
+        transform: makeTransform(p.x, p.z, yaw + localYaw),
+        story,
+      };
+    };
+    const parsed = parseRoomPlanJson({
+      walls: [
+        // Story 0: x in [-10, 10], z in [-5, 5]
+        w("g-n", 0, -5, 20, 0, 0),
+        w("g-s", 0, 5, 20, 0, 0),
+        w("g-e", 10, 0, 10, Math.PI / 2, 0),
+        w("g-w", -10, 0, 10, Math.PI / 2, 0),
+        // Story 1: x in [4, 10], z in [-5, 1] (shares east wall at x = 10 and north wall at z = -5)
+        w("u-n", 7, -5, 6, 0, 1),
+        w("u-e", 10, -2, 6, Math.PI / 2, 1),
+      ],
+    });
+
+    const ground = buildRoomPlanImport(parsed, { canvasWidth: 1000, canvasHeight: 600, story: 0 });
+    const upper = buildRoomPlanImport(parsed, { canvasWidth: 1000, canvasHeight: 600, story: 1 });
+
+    expect(upper.scale).toBe(ground.scale);
+    expect(upper.rotationDeg).toBe(ground.rotationDeg);
+    // Shared north and east exterior walls land on the exact same coordinates.
+    expect(upper.walls[0].y1).toBeCloseTo(ground.walls[0].y1, 1);
+    expect(upper.walls[1].x1).toBeCloseTo(ground.walls[2].x1, 1);
+  });
 });

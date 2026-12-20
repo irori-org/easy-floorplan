@@ -84,4 +84,14 @@ describe("Window – Multipane", () => {
     expect(openingForm(o).toPatch({ paneCount: 0 })).toEqual({ panes: undefined });
     expect(openingForm(o).toPatch({ type: "door" })).toMatchObject({ panes: undefined, openingHeight: undefined });
   });
+
+  it("uses plain labels and canvas units for multipane window fields", () => {
+    const fields = openingForm(win).fields;
+    const height = fields.find((f) => f.name === "openingHeight");
+    const panes = fields.find((f) => f.name === "paneCount");
+    expect(height?.label).toBe("Glass height");
+    expect((height?.selector.number as { unit_of_measurement?: string })?.unit_of_measurement).toBe("units");
+    expect(panes?.label).toBe("Panes");
+    expect(panes?.helper).toContain("bottom to top");
+  });
 });

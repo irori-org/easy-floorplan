@@ -438,12 +438,18 @@ export function openingForm(o: Opening, featuresOf: (entityId: string) => number
     });
   }
   if (o.type === "window") {
-    fields.push({ name: "openingHeight", label: "Glass height (plan units)",
+    fields.push({
+      name: "openingHeight",
+      label: "Glass height",
       helper: "Use the same scale as wall height; leave empty for the default height",
-      selector: { number: { min: 0, mode: "box" } } });
-    fields.push({ name: "paneCount", label: "Window – Multipane",
-      helper: "0 keeps the ordinary window; panes are ordered bottom to top",
-      selector: { number: { min: 0, max: MAX_WINDOW_PANES, step: 1, mode: "box" } } });
+      selector: { number: { min: 0, mode: "box", unit_of_measurement: CANVAS_UNITS } },
+    });
+    fields.push({
+      name: "paneCount",
+      label: "Panes",
+      helper: "0 keeps a single-pane window; panes are ordered bottom to top",
+      selector: { number: { min: 0, max: MAX_WINDOW_PANES, step: 1, mode: "box" } },
+    });
     windowPanes(o).forEach((_p, i) => {
       const label = `Pane ${i + 1} (${i === 0 ? "bottom" : i === windowPanes(o).length - 1 ? "top" : "middle"})`;
       fields.push({ name: `pane${i}Height`, label: `${label}: relative height`, selector: { number: { min: 0.01, mode: "box" } } },
@@ -453,7 +459,12 @@ export function openingForm(o: Opening, featuresOf: (entityId: string) => number
     });
   }
   if (o.type === "door") {
-    fields.push({ name: "doorPanelCount", label: "Door panels (bottom to top)", selector: { number: { min: 0, max: 8, step: 1, mode: "box" } } });
+    fields.push({
+      name: "doorPanelCount",
+      label: "Door panels",
+      helper: "0 keeps a solid door leaf; panels are ordered bottom to top",
+      selector: { number: { min: 0, max: 8, step: 1, mode: "box" } },
+    });
     (o.panels ?? []).slice(0, 8).forEach((_p, i) => fields.push(
       { name: `doorPanel${i}Height`, label: `Panel ${i + 1}: relative height`, selector: { number: { min: 0.01, mode: "box" } } },
       { name: `doorPanel${i}Material`, label: `Panel ${i + 1}: material`, selector: dropdown(opt("solid", "Solid infill"), opt("glass", "Glass")) }));

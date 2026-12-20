@@ -35,3 +35,9 @@ it.each([false, true])('does not subdivide a shutter on a door (glazed=%s)', (gl
   expect(solids.slice(0,2).map(p=>p.glazed)).toEqual([false,true]);
  }
 });
+
+it('uses plain label and bottom-to-top helper for door panels', () => {
+ const field = openingForm(door).fields.find((x) => x.name === 'doorPanelCount');
+ expect(field?.label).toBe('Door panels');
+ expect(field?.helper).toContain('bottom to top');
+});

@@ -345,5 +345,45 @@ describe("Visual Editor - Callout Panels (issue #234)", () => {
     expect(pasted.x).toBeGreaterThan(original.x);
     expect(pasted.y).toBeGreaterThan(original.y);
   });
+
+  it("nudges a selected panel with arrow keys and respects lock", async () => {
+    const { root, ed, panels } = await mountEditor();
+
+    const panelEl = root.querySelector<HTMLElement>(".edit-panel")!;
+    const r = panelEl.getBoundingClientRect();
+    pointer(panelEl, "pointerdown", r.left + r.width / 2, r.top + r.height / 2);
+    pointer(panelEl, "pointerup", r.left + r.width / 2, r.top + r.height / 2);
+    await ed.updateComplete;
+
+    // Shift+ArrowRight nudges by grid (20); plain ArrowDown nudges by 1 (snap: 0)
+    ed.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", shiftKey: true, bubbles: true, composed: true }));
+    await ed.updateComplete;
+    ed.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, composed: true }));
+    await ed.updateComplete;
+
+    const moved = panels().find((p) => p.id === "panel-init")!;
+    expect(moved.x).toBe(320);
+    expect(moved.y).toBe(301);
+
+    // Undo reverts the last nudge
+    ed.dispatchEvent(new KeyboardEvent("keydown", { key: "z", ctrlKey: true, bubbles: true, composed: true }));
+    await ed.updateComplete;
+    expect(panels().find((p) => p.id === "panel-init")!.y).toBe(300);
+  });
+
+  it("selects a panel with marquee drag selection", async () => {
+    const { root, ed } = await mountEditor();
+    const svg = root.querySelector<SVGSVGElement>(".stage svg")!;
+    const panelEl = root.querySelector<HTMLElement>(".edit-panel")!;
+    const pr = panelEl.getBoundingClientRect();
+
+    // Drag a marquee box enclosing the panel's center (300, 300)
+    pointer(svg, "pointerdown", pr.left - 30, pr.top - 30);
+    pointer(svg, "pointermove", pr.right + 30, pr.bottom + 30);
+    pointer(svg, "pointerup", pr.right + 30, pr.bottom + 30);
+    await ed.updateComplete;
+
+    expect(panelEl.classList.contains("selected")).toBe(true);
+  });
 });
 

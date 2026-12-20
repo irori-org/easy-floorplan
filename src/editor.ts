@@ -1883,6 +1883,7 @@ export class FloorplanCardEditor extends LitElement {
     const trIds = movable("tracker");
     const aIds = movable("area");
     const rIds = movable("roof");
+    const pIds = movable("panel");
     this._commitFloor({
       walls: f.walls.map((w) =>
         wIds.has(w.id) ? { ...w, x1: w.x1 + dx, y1: w.y1 + dy, x2: w.x2 + dx, y2: w.y2 + dy } : w
@@ -1902,6 +1903,7 @@ export class FloorplanCardEditor extends LitElement {
       roofs: (f.roofs ?? []).map((r) =>
         rIds.has(r.id) ? { ...r, points: r.points.map((p) => ({ x: p.x + dx, y: p.y + dy })) } : r
       ),
+      panels: floorPanels(f).map((p) => (pIds.has(p.id) ? { ...p, x: p.x + dx, y: p.y + dy } : p)),
     });
   }
 

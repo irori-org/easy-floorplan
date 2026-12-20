@@ -6,7 +6,7 @@ walkthrough — the controls as they are labelled, and the YAML the editor write
 
 Back to the [README](../README.md). For the workspace around them — the tool rail, the
 inspector, zoom and the phone layouts — see the
-[editor workspace guide](editor-workspace.md). For every option each element accepts, see
+[editor workspace guide](editor.md#workspace). For every option each element accepts, see
 the [configuration reference](configuration.md).
 
 ## Draw walls
@@ -155,6 +155,6 @@ active. The top-level `defaultFloor` picks which floor the card opens on. See
 ## Where to go next
 
 - Saving, applying and locking elements: [Editing a floorplan](editor.md).
-- The workspace, zoom, snap and phone layouts: [Editor workspace](editor-workspace.md).
+- The workspace, zoom, snap and phone layouts: [Editor workspace](editor.md#workspace).
 - What each element's controls do: [Elements and controls](elements.md).
 - Every key: [Configuration reference](configuration.md).

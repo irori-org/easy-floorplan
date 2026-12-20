@@ -24,7 +24,7 @@ openings themselves on every render, so they are never out of date:
 - drop a door or a window anywhere on its boundary and the hatching goes away;
 - move a wall and the hatching moves with it.
 
-Toggle it in the editor under **Project → Mark dead spaces**. The editor draws it on the
+Toggle it in the editor under **Project → Style → Plan style → Mark dead spaces**. The editor draws it on the
 canvas too, live as you draw — which is the quickest way to check the card agrees with you
 about what is actually sealed.
 
@@ -194,7 +194,7 @@ and a gesture that could not run never supplies the name.
 ## Actions in YAML from the editor
 
 Some actions exist only in YAML — popup-card's `fire-dom-event`, for instance, carries
-keys HA's action dropdowns cannot show. In the editor, **Behavior → Show code editor**
+keys HA's action dropdowns cannot show. In the editor, **Actions → Show code editor**
 swaps the tap, hold and double-tap dropdowns for a YAML editor holding just those three
 actions, for the one device, opening, room or piece of furniture you have selected. There
 is no need to open the whole card's YAML:
@@ -269,7 +269,7 @@ wrap either: the loft is not above the cellar.
 
 The option is on **furniture generally**, not just the built-in `stairs` symbol — a plan
 can [draw its own](configuration.md#drawing-your-own) staircase, and a rule keyed on one symbol id would
-leave those out. It sits under **Behavior** in the furniture panel.
+leave those out. It sits under **Properties** on stairs, and under **Actions → Tap, hold & double-tap** on other furniture.
 
 This does not replace the floor switcher — by default in the plan's top-right corner, or
 [wherever you put it](appearance.md#where-the-floor-switcher-sits); the stairs are a second
@@ -369,7 +369,7 @@ markers, and there is nothing about them to be wrong.
 
 The default is `dim`, and that **is** a change on upgrade: until now a dead bulb and a
 bulb someone turned off were the same picture, and the plan gave that answer confidently.
-`none` keeps it for anyone who wants it. Set it in the editor under **Project → Offline
+`none` keeps it for anyone who wants it. Set it in the editor under **Project → Devices → Offline
 devices**.
 
 The mark's colour is `--fp-offline-mark`, falling back to the theme's `--error-color`, so

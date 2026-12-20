@@ -32,7 +32,7 @@ twilight (−6° to +6°) and eases at both ends.
 - **It fails bright** — a missing or unreadable `sun.sun` leaves the plan at full
   brightness rather than stranded dark.
 
-Toggle it in the editor under **Project → Follow the sun**; the brightness sliders appear
+Toggle it in the editor under **Project → Lighting → Night dimming → Follow the sun**; the brightness sliders appear
 once it's on.
 
 ### Lit rooms hold back the night
@@ -256,7 +256,7 @@ all night, so there is no night for the moon to light. Since nothing in Home Ass
 changes when the moon moves, the card redraws itself every four minutes while moonlight is
 on (about a degree of the moon's travel).
 
-Toggle it under **Project → Sunlight → Moonlight**, which appears while the light follows
+Toggle it under **Project → Lighting → Sunlight → Moonlight**, which appears while the light follows
 the real sun. Skins can restyle its colour through `--fp-skin-moonlight`.
 
 ## Ambient daylight
@@ -286,7 +286,7 @@ glass itself. `sunlight: false` on an opening remains the natural-light opt-out.
 through civil twilight (-6° to +6°), but never uses azimuth/bearing. Missing or unreadable
 sun elevation fails dark until a valid HA state returns.
 
-The switch is off by default and appears under **Project → Sunlight → Ambient daylight**,
+The switch is off by default and appears under **Project → Lighting → Sunlight → Ambient daylight**,
 beside the direct-sun rows it is independent of. V1 keeps
 strength, spread, tint and blur as implementation defaults rather than exposing unstable
 calibration knobs. See [Diffuse ambient daylight](ambient-daylight.md) for the geometry and
@@ -418,5 +418,5 @@ percentage, for weather integrations that split their readings into sensors.
 - While ambient daylight or moonlight is on, the cloud entity joins `sun.sun` in the replay
   scope, so a replayed afternoon is dimmed by that afternoon's weather.
 
-Set it in the editor under **Project → Sunlight → Clouds**, which appears once either
+Set it in the editor under **Project → Lighting → Sunlight → Clouds**, which appears once either
 layer reads the real sky.

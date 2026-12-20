@@ -43,8 +43,8 @@ door. See [Wall](configuration.md#wall).
 3. Click on or near a wall. A door, window or passage snaps onto the nearest wall; a click
    with no wall in reach places nothing and the toolbar says so. A **skylight** snaps to
    nothing — click anywhere inside a room and it stays where you put it.
-4. Select the opening. In the **Selection** inspector's **Shape** group, set its **type**,
-   its **motion** and, for a sliding one, its **Style**.
+4. Select the opening. In the **Selection** inspector's **Properties** tab, set its **Type**,
+   its **Motion** and, for a sliding one, its **Style**.
 5. Bind an **Entity** — a contact `binary_sensor` or a `cover` — to make it track the real
    thing. Unbound, it stays a static drawing.
 
@@ -69,12 +69,12 @@ A device is a Home Assistant entity with a spot on the plan.
 
 1. Choose **+ Add → Device**.
 2. Move it into place.
-3. Select it. The **Selection** inspector's **Identity** group takes the **Entity**
+3. Select it. The **Selection** inspector's **Properties** tab takes the **Entity**
    picker — Home Assistant's own selector, so it lists what you actually have.
 4. Turn on **Show state** to put the live value in the label, and **Show name** to put the
    name before it. The canvas draws the same line the card will, so you see it straight
    away.
-5. Optional: **+ Add entity** under **Other entities** appends more readings to the same
+5. Optional: under **Readings → Sensor readings**, **+ Add entity** appends more readings to the same
    device — `21.5 °C · 45% · 1013 hPa`.
 
 A device with no entity still works: it renders as a plain static badge, so hardware Home
@@ -100,7 +100,7 @@ the keys are in [Item (device)](configuration.md#item-device).
 A lamp can pool its own light onto the plan, so a lit room reads as lit.
 
 1. Select the light's device.
-2. In the inspector's **Effects** group, tick **Cast light**.
+2. In the inspector's **Style → Effects** group, tick **Cast light**.
 3. Set **Light radius** — the size of the pool at full brightness. A dimmer lamp casts a
    proportionally smaller pool, down to half this.
 4. Optional: **Light color**, for a bulb that cannot report its own. A bulb that can report

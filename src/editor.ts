@@ -1821,6 +1821,10 @@ export class FloorplanCardEditor extends LitElement {
         ev.preventDefault();
         ev.stopPropagation();
         this._cancelGesture();
+      } else if (this._tool !== "select") {
+        ev.preventDefault();
+        ev.stopPropagation();
+        this._chooseTool("select");
       } else if (this._selection.length) {
         ev.preventDefault();
         ev.stopPropagation();

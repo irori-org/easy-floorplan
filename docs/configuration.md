@@ -225,7 +225,7 @@ a width fallback to keep the plan visible when the WebView cannot use its normal
 height-aware sizing.
 
 The comparison below reproduces this layout failure, consistent with the symptoms
-in [issue #339](https://github.com/nicosandller/easy-floorplan/issues/339). It uses
+in [issue #339](https://github.com/irori-org/easy-floorplan/issues/339). It uses
 Chromium with missing CSS support simulated; the cause on the reporter's Android
 device still needs confirmation.
 

@@ -36,13 +36,13 @@ The [guides](#documentation) cover every feature and option.
 
 Distributed as a **custom repository**. Add it in one click:
 
-[![Open Easy Floorplan in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=nicosandller&repository=easy-floorplan&category=frontend)
+[![Open Easy Floorplan in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=irori-org&repository=easy-floorplan&category=frontend)
 
 Or add it manually:
 
 1. In Home Assistant, open **HACS**.
 2. Open **⋮ → Custom repositories**.
-3. Add `https://github.com/nicosandller/easy-floorplan` with category
+3. Add `https://github.com/irori-org/easy-floorplan` with category
    **Dashboard** (also called Plugin).
 4. Find **Easy Floorplan** and click **Download**.
 5. Hard-refresh your browser (Cmd/Ctrl-Shift-R).
@@ -114,8 +114,8 @@ its sample plan and the development workflow.
 
 ## Support
 
-Use [Issues](https://github.com/nicosandller/easy-floorplan/issues) to report bugs
-or request features, and [Discussions](https://github.com/nicosandller/easy-floorplan/discussions)
+Use [Issues](https://github.com/irori-org/easy-floorplan/issues) to report bugs
+or request features, and [Discussions](https://github.com/irori-org/easy-floorplan/discussions)
 to ask questions and share your setup.
 
 ## License
@@ -124,6 +124,6 @@ to ask questions and share your setup.
 
 [hacs-badge]: https://img.shields.io/badge/HACS-Custom-41BDF5.svg
 [hacs-url]: https://github.com/hacs/integration
-[release-badge]: https://img.shields.io/github/v/release/nicosandller/easy-floorplan
-[release-url]: https://github.com/nicosandller/easy-floorplan/releases
-[license-badge]: https://img.shields.io/github/license/nicosandller/easy-floorplan
+[release-badge]: https://img.shields.io/github/v/release/irori-org/easy-floorplan
+[release-url]: https://github.com/irori-org/easy-floorplan/releases
+[license-badge]: https://img.shields.io/github/license/irori-org/easy-floorplan

@@ -27,11 +27,11 @@
   "author": "Nicolas Sandller",
   "repository": {
     "type": "git",
-    "url": "https://github.com/nicosandller/easy-floorplan.git"
+    "url": "https://github.com/irori-org/easy-floorplan.git"
   },
-  "homepage": "https://github.com/nicosandller/easy-floorplan",
+  "homepage": "https://github.com/irori-org/easy-floorplan",
   "bugs": {
-    "url": "https://github.com/nicosandller/easy-floorplan/issues"
+    "url": "https://github.com/irori-org/easy-floorplan/issues"
   },
   "dependencies": {
     "custom-card-helpers": "^1.9.0",

@@ -1,6 +1,6 @@
 # Floor Switcher Summaries
 
-Floor switcher summaries ([GitHub Issue #234](https://github.com/nicosandller/easy-floorplan/issues/234)) bring multi-metric status badges directly onto the floor switcher buttons, displaying climate, presence, active lights, and open windows for every floor at a glance without having to click between floors.
+Floor switcher summaries ([GitHub Issue #234](https://github.com/irori-org/easy-floorplan/issues/234)) bring multi-metric status badges directly onto the floor switcher buttons, displaying climate, presence, active lights, and open windows for every floor at a glance without having to click between floors.
 
 ```yaml
 type: custom:easy-floorplan-card

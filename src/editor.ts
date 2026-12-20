@@ -8650,7 +8650,7 @@ export class FloorplanCardEditor extends LitElement {
             Add symbol
           </button>
           <a
-            href="https://github.com/nicosandller/easy-floorplan/blob/main/furniture/README.md"
+            href="https://github.com/irori-org/easy-floorplan/blob/main/furniture/README.md"
             target="_blank"
             rel="noreferrer"
             >How to draw one</a

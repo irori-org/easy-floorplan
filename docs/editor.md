@@ -107,3 +107,24 @@ is deferred because Home Assistant can temporarily reparent the editor.
 Reference-wall style parity, applying the remembered thickness to automatic
 room-outline walls, the image-size fallback and caching parsed PDFs between page
 changes remain separate follow-ups.
+
+## Importing a room scan
+
+Open **Project → Plan → Import scan** and choose **Import RoomPlan JSON…** to
+load an Apple RoomPlan JSON file (`CapturedRoom` or `CapturedStructure`)
+directly onto the active floor.
+
+Everything runs in the browser with no external service. Walls, doors, windows
+and wall openings (imported as passages) are squared to the grid, scaled to fit
+the canvas (up to 66 units per metre, so a 0.9 m door lands near the editor's
+default 60 units) and centred. Small corner gaps from LiDAR noise are welded,
+and openings snap onto their host wall. Curved walls are imported as straight
+segments.
+
+- **Multi-storey scans** show a **Story** selector so you can import each floor
+  separately onto its own floor in the editor.
+- **Replace walls** replaces the active floor's existing walls and openings
+  while keeping devices, furniture and rooms in place. Left unchecked, the
+  import appends to the floor.
+- **Undo** reverts the entire import in one step. Nothing from the scan file is
+  saved to YAML beyond the resulting walls and openings.

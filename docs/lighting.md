@@ -336,6 +336,7 @@ renderer's shadows, bounce light and the way light stops at a wall all stay exac
 | `sun: moon` | Moonlight: the picture of a full moon high up, scaled by the moon's real height, its phase (new moon: nothing), how dark it is (none until the sun is down) and the clouds, worked out from your instance's location exactly as [moonlight](#moonlight) does. |
 | `intensity` | Multiplier, default 1. Above 1 brightens. |
 | `flicker` | `true` lets the light pulse gently (opacity wandering between about 65 % and 100 %), like a TV changing scenes or a fire. Off with reduced motion. |
+| `pulse` | `true` makes the layer breathe clearly, fading between about a third and full every 2.4 s: an alert, e.g. a car that is unlocked or a door left open (see [alerts](#alerts-a-pulsing-glow)). Wins over `flicker`. Off with reduced motion (shown steady). |
 
 - A layer with **neither `entity` nor `sun`** is always on at its `intensity` — e.g. the
   garage light's picture at `intensity: 0.08` as a faint fill, so a windowless room is
@@ -382,6 +383,31 @@ entity (always shown) when you only want a fixed foreground piece. They **fade**
 In Blender, render the light groups a second time with the objects in place (a render
 border around them keeps it quick) and write an *Object Index* mask per object (ID Mask
 node); multiply the base render by the mask into a PNG's alpha.
+
+#### Alerts: a pulsing glow
+
+A light layer with `pulse: true` breathes, which makes it an alert that's easy to spot
+without shouting. The nicest version is a light you render for it: a coloured light
+under a car (an underglow on the driveway) or above a door, in its own light group. Use it
+as a floor light layer, driven by the entity that should raise the alert:
+
+```yaml
+    lightLayers:
+      - image: /local/plan/car_glow.jpg        # a red area light under the car, own light group
+        entity: binary_sensor.car_unlocked_at_home
+        pulse: true
+```
+
+Floor light layers draw beneath overlays, so the car's cut-out covers the glow under it
+and only the lit ground around it shows. Feed it an entity that is only on while the car
+is there, or the glow lights an empty driveway.
+
+A quicker version without rendering: make a picture of an overlay's mask filled with one
+colour on black and add it as one of the overlay's light layers with `pulse: true`.
+Clipped to the cut-out, the object itself glows. With no `entity` it follows the overlay,
+e.g. a door's "open" cut-out pulses exactly while the door is open.
+
+![A car on a rendered driveway with a red glow underneath that breathes while its doors are unlocked](img/pulse.gif)
 
 ## Clouds
 

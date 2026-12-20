@@ -304,6 +304,10 @@ function floorMemoryKey(floors: readonly Floor[]): string {
 /** How long an overlay (Floor.overlays) takes to fade in or out. */
 /** Blank-capture results kept for pictures no longer on screen (Floor.screens). */
 const SCREEN_CACHE = 32;
+/** The animation class of a light-layer paint (FloorLightLayer.pulse / flicker). */
+function motionClass(p: { pulse?: boolean; flicker?: boolean }): string {
+  return p.pulse ? "fp-pulse" : p.flicker ? "fp-flicker" : "";
+}
 const OVERLAY_FADE_MS = 600;
 /**
  * Light layers add with `mix-blend-mode: plus-lighter`. A browser without it
@@ -3416,7 +3420,7 @@ export class FloorplanCard extends LitElement {
                 ${paints.map((p, i) => {
                   const fid = `${this._wallMaskId}-ll-${i}`;
                   return svg`<filter id=${fid} color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values=${gainMatrix(p.gain)} /></filter>
-                    <image class="fp-light-layer ${p.flicker ? "fp-flicker" : ""}" href=${p.href} x="0" y="0" width=${c.width} height=${c.height}
+                    <image class="fp-light-layer ${motionClass(p)}" href=${p.href} x="0" y="0" width=${c.width} height=${c.height}
                       preserveAspectRatio=${imageFitRatio(active.imageFit)}
                       filter=${`url(#${fid})`} style="mix-blend-mode: plus-lighter" />`;
                 })}
@@ -3456,7 +3460,7 @@ export class FloorplanCard extends LitElement {
                       ${(PLUS_LIGHTER ? o.paints : []).map((p, i) => {
                         const fid = `${mid}-ll-${i}`;
                         return svg`<filter id=${fid} color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values=${gainMatrix(p.gain)} /></filter>
-                          <image class=${p.flicker ? "fp-flicker" : ""} href=${p.href} x="0" y="0" width=${c.width} height=${c.height} preserveAspectRatio=${fit}
+                          <image class=${motionClass(p)} href=${p.href} x="0" y="0" width=${c.width} height=${c.height} preserveAspectRatio=${fit}
                             filter=${`url(#${fid})`} style="mix-blend-mode: plus-lighter" />`;
                       })}
                     </g>`;
@@ -4201,7 +4205,10 @@ export class FloorplanCard extends LitElement {
       38% { opacity: 1; } 52% { opacity: 0.66; } 57% { opacity: 0.9; } 74% { opacity: 0.78; }
       83% { opacity: 1; } 91% { opacity: 0.85; } 100% { opacity: 1; }
     }
-    @media (prefers-reduced-motion: reduce) { .fp-flicker { animation: none; } }
+    /* A light layer that pulses clearly (FloorLightLayer.pulse): an alert. */
+    .fp-pulse { animation: fp-pulse 2.4s ease-in-out infinite; }
+    @keyframes fp-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+    @media (prefers-reduced-motion: reduce) { .fp-flicker, .fp-pulse { animation: none; } }
     /* Overlays (Floor.overlays) fade in and out rather than snapping. */
     .fp-overlay { opacity: 0; transition: opacity 0.6s ease; }
     .fp-overlay.shown { opacity: 1; }

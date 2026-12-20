@@ -9070,6 +9070,7 @@ export class FloorplanCardEditor extends LitElement {
           "Behavior",
           this._renderForm(
             formSlice(aSpec, [
+              "zoomGesture",
               "fitZoom",
               "zoom",
               "tap_action",

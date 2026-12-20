@@ -2460,6 +2460,22 @@ describe("areaForm — actions on rooms (issue #181)", () => {
     expect(names).toContain("double_tap_action");
   });
 
+  it("moves zoom without replacing actions or losing the zoom level (#487)", () => {
+    const a = area({ tap_action: { action: "none" }, hold_action: { action: "toggle" }, zoom: 3 });
+    const form = areaForm(a);
+    expect(form.data.zoomGesture).toBe("tap");
+    const saved = JSON.parse(JSON.stringify({ ...a, ...form.toPatch({ zoomGesture: "double_tap" }) }));
+    const reopened = areaForm(saved);
+    expect(reopened.data).toMatchObject({
+      tap_action: a.tap_action, hold_action: a.hold_action, zoom: 3, zoomGesture: "double_tap",
+    });
+    expect(reopened.fields.map(f => f.name)).toEqual(expect.arrayContaining(["zoomGesture", "fitZoom", "zoom"]));
+    expect(reopened.toPatch({ zoomGesture: "tap" })).toEqual({ zoomGesture: undefined });
+    for (const zoomGesture of ["hold", "none"] as const) {
+      expect(areaForm({ ...a, zoomGesture }).fields.map(f => f.name)).not.toContain("fitZoom");
+    }
+  });
+
   it("says what tap costs — the zoom — and how to keep it", () => {
     const tap = areaForm(area()).fields.find((x) => x.name === "tap_action")!;
     expect(tap.helper).toContain("zoom");
@@ -2531,7 +2547,7 @@ describe("every field lands in exactly one panel group", () => {
     ["zoneKind", "showName", "labelSize"],
     ["entity"],
     ["highlight", "opacity", "activeOpacity"],
-    ["fitZoom", "zoom", "tap_action", "hold_action", "double_tap_action"],
+    ["zoomGesture", "fitZoom", "zoom", "tap_action", "hold_action", "double_tap_action"],
   ];
   const ROOF_GROUPS = [["type", "highSide", "ridge", "height", "overhang", "elevation"]];
 

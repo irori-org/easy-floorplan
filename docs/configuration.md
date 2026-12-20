@@ -686,7 +686,7 @@ animated inside a rectangular tracked area:
 
 ## Area
 
-`{ id, points, name?, showName?, labelSize?, color?, opacity?, haArea?, filterEntities?, entity?, stateColor?, activeColor?, activeOpacity?, borderColor?, borderWidth?, highlight?, zoom?, tap_action?, hold_action?, double_tap_action?, locked? }`
+`{ id, points, name?, showName?, labelSize?, color?, opacity?, haArea?, filterEntities?, entity?, stateColor?, activeColor?, activeOpacity?, borderColor?, borderWidth?, highlight?, zoom?, zoomGesture?, tap_action?, hold_action?, double_tap_action?, locked? }`
 
 - `points` — `{ x, y }` vertices in drawing order, implicitly closed last-to-first.
 - `name` / `showName` — label centered on the polygon (`showName` defaults `true`).
@@ -730,7 +730,9 @@ animated inside a rectangular tracked area:
   down the middle, an exterior wall colors on its inside face only. `borderWidth` is the
   width seen on the room's own side and defaults to `4` here; widen it and the band runs
   past the wall onto the floor.
-- `zoom` — how close a tap goes, `1`–`10`. Unset, the room is fitted to the card (capped
+- `zoomGesture` — `tap` (default), `hold`, `double_tap` or `none`. Repeat the gesture
+  to zoom back out. See [Actions on rooms](behavior.md#actions-on-rooms).
+- `zoom` — how close the room gets, `1`–`10`. Unset, the room is fitted to the card (capped
   at `4`), which is what tapping a room has always done. Set it when the fit is not the
   picture you want: a small room fits at a scale that fills the card with one cupboard, and
   a long thin one binds on its long axis and barely zooms at all. The room stays centred
@@ -738,11 +740,10 @@ animated inside a rectangular tracked area:
   past the whole plan is what the zoom-out button does. In the editor, turn
   **Fit the room to the card** off and the **Zoom level** slider appears.
 - `tap_action` / `hold_action` / `double_tap_action` — standard Lovelace actions on the
-  room itself. **Tap already does something** — it zooms the plan to the room — so setting
-  `tap_action` *replaces* that zoom; leaving it unset keeps it. Put the action on hold or
-  double-tap to have both. An action's `entity` falls back to the area's own, so a room
-  bound to a presence sensor needs no second mention of it. `tap_action: { action: none }`
-  turns the zoom off without adding anything.
+  room itself. An action's `entity` falls back to the room's own. Any action on the
+  selected zoom gesture replaces zoom, including `{ action: none }`. For example,
+  `tap_action: { action: none }` disables the default tap zoom and still lets you
+  choose `zoomGesture: double_tap`.
 
 ```yaml
 areas:

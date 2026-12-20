@@ -85,17 +85,23 @@ areas:
     hold_action: { action: toggle }
 ```
 
-**Tap already does something**: it zooms the plan to that room, and has since zooming
-existed. So `tap_action` *replaces* the zoom rather than joining it, and leaving it unset
-keeps the zoom exactly as it was — every plan drawn before this behaves identically.
+By default, tapping a room zooms in and tapping it again zooms out. If you often
+miss a device and hit the room beside it, open the room's **Tap, hold & double-tap**
+settings and set **Zoom to room** to **Double-tap** (`zoomGesture: double_tap`).
+A single tap now leaves the view alone. **Fit the room to the card** and **Zoom level**
+work the same way with any gesture.
 
-That gives three arrangements:
+![Room settings with double-tap zoom and a fixed zoom level of 2](img/room-zoom-gesture.png)
 
-| You want | Set |
+An action on the chosen gesture takes precedence, even **Nothing**. Leave that
+action unset to zoom. Changing the zoom gesture preserves all your actions.
+
+| You want | Set on the room |
 | --- | --- |
-| Zoom, and an action | the action on `hold_action` or `double_tap_action` |
-| An action instead of the zoom | `tap_action` |
-| Neither | `tap_action: { action: none }` |
+| Tap to zoom and hold to act | `hold_action` |
+| Double-tap to zoom and tap to act | `zoomGesture: double_tap` and `tap_action` |
+| Hold to zoom | `zoomGesture: hold` |
+| No gesture zoom | `zoomGesture: none` (**Off**) |
 
 An action's own `entity` wins; without one it falls back to the area's `entity`, so the
 example above toggles `light.kitchen_lights` without naming it twice. With no entity
@@ -430,8 +436,8 @@ Two things worth knowing before you use it:
 - A device with the flag and **no room to be in** — no `area`, and inside no polygon — never
   appears on the card. The editor still draws it, so it stays selectable and fixable; the card
   is simply doing what it was asked.
-- The way in is the room tap, so a room whose `tap_action` [replaces the zoom](#actions-on-rooms)
-  has no way to reveal its devices. Put that action on `hold_action` instead.
+- If a room already uses `tap_action`, [move zoom to double-tap](#actions-on-rooms)
+  to reveal its devices while keeping the tap action.
 
 ### Visibility conditions
 

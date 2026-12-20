@@ -9,10 +9,10 @@
  * node suite cannot import `floorplan-card.ts` at all — defining a custom
  * element needs a DOM — so this lives here.
  */
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import "./floorplan-card";
 import type { FloorplanCard } from "./floorplan-card";
-import type { FloorplanCardConfig } from "./types";
+import type { Area, FloorItem, FloorplanCardConfig } from "./types";
 
 const LIVING = {
   id: "a1",
@@ -49,14 +49,17 @@ const config: FloorplanCardConfig = {
   ],
 } as unknown as FloorplanCardConfig;
 
-async function mount() {
+async function mount(room: Partial<Area> = {}, device: Partial<FloorItem> = {}) {
   const host = document.createElement("div");
   host.style.width = "900px";
   host.style.height = "540px";
   document.body.appendChild(host);
 
   const card = document.createElement("easy-floorplan-card") as FloorplanCard;
-  card.setConfig(config);
+  const plan = structuredClone(config);
+  Object.assign(plan.floors![0].areas![0], room);
+  Object.assign(plan.floors![0].items.find((item) => item.id === "ordinary")!, device);
+  card.setConfig(plan);
   card.hass = {
     states: {},
     entities: {},
@@ -103,6 +106,63 @@ describe("only show when zoomed, on the rendered card", () => {
     const t = await mount();
     await t.tapRoom();
     await t.tapRoom();
+    expect(t.drawn()).toEqual(["ordinary"]);
+  });
+});
+
+function touch(target: Element) {
+  for (const type of ["touchstart", "touchend"]) {
+    target.dispatchEvent(new TouchEvent(type, { bubbles: true, cancelable: true, composed: true }));
+  }
+}
+
+describe("room zoom gestures (#487)", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    document.body.replaceChildren();
+  });
+
+  it("ignores a missed tap, then zooms in and back out on double-tap", async () => {
+    const t = await mount({ zoomGesture: "double_tap", tap_action: { action: "none" } });
+    const room = t.card.shadowRoot!.querySelector(".area-tap-target")!;
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    touch(room);
+    vi.advanceTimersByTime(300);
+    await t.card.updateComplete;
+    expect(t.drawn()).toEqual(["ordinary"]);
+
+    touch(room);
+    touch(room);
+    await t.card.updateComplete;
+    expect(t.drawn()).toContain("inside");
+    touch(room);
+    touch(room);
+    await t.card.updateComplete;
+    expect(t.drawn()).toEqual(["ordinary"]);
+  });
+
+  it("keeps a device tap when the next touch lands on the room", async () => {
+    const t = await mount({ zoomGesture: "double_tap" }, {
+      tap_action: { action: "fire-dom-event" },
+      double_tap_action: { action: "more-info" },
+    });
+    const action = vi.fn();
+    t.card.addEventListener("ll-custom", action);
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    touch(t.card.shadowRoot!.querySelector(".fp-item")!);
+    touch(t.card.shadowRoot!.querySelector(".area-tap-target")!);
+    vi.advanceTimersByTime(300);
+    await t.card.updateComplete;
+    expect(action).toHaveBeenCalledOnce();
+    expect(t.drawn()).toEqual(["ordinary"]);
+  });
+
+  it("respects an explicit none on the selected gesture", async () => {
+    const t = await mount({ zoomGesture: "double_tap", double_tap_action: { action: "none" } });
+    const room = t.card.shadowRoot!.querySelector(".area-tap-target")!;
+    touch(room);
+    touch(room);
+    await t.card.updateComplete;
     expect(t.drawn()).toEqual(["ordinary"]);
   });
 });

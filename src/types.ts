@@ -1742,6 +1742,8 @@ export interface Area {
    * zooming *out* past the whole plan is what the zoom-out button does.
    */
   zoom?: number;
+  /** Defaults to tap. A configured action on this gesture, including none, takes precedence. */
+  zoomGesture?: "tap" | "hold" | "double_tap" | "none";
   /** Fill color. Falls back to the theme primary color. */
   color?: string;
   /** Fill opacity, 0-1. Default {@link DEFAULT_AREA_OPACITY}. */
@@ -1805,15 +1807,9 @@ export interface Area {
    * Lovelace actions for the room itself (issue #181) — tapping the floor of a
    * room to run a scene, toggle its lights, or open a dashboard for it.
    *
-   * Same shape as {@link FloorItem.tap_action}, with one difference that comes
-   * from a room already doing something when you tap it: **tap defaults to
-   * zoom-to-room**, which is what an area has done since zooming existed.
-   * Setting `tap_action` replaces that zoom; leaving it unset keeps it. Hold
-   * and double-tap have no default and are free.
-   *
-   * So a room can zoom *and* act: put the action on hold or double-tap. A room
-   * that should act on tap and never zoom sets `tap_action`; a room that should
-   * do neither sets `tap_action: { action: "none" }`.
+   * By default a tap zooms to the room. Set {@link zoomGesture} to move
+   * the zoom to hold or double-tap. An explicit action on the same gesture
+   * replaces the zoom, including `{ action: "none" }`.
    *
    * An action's `entity` falls back to the area's own {@link entity}, so a room
    * already bound to a presence sensor needs no second mention of it. With no

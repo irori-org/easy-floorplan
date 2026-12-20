@@ -85,6 +85,7 @@ import {
   openingIsPressable,
   areaActionForGesture,
   areaHasActions,
+  areaZoomGesture,
   openingHasTwoLeaves,
   secondLeafOf,
   shutterAmount,
@@ -1967,10 +1968,7 @@ export class FloorplanCard extends LitElement {
               role=${acts ? "button" : nothing} tabindex=${acts ? "0" : nothing}
               aria-label=${a.name || a.id}
               @action=${(ev: CustomEvent<{ action: "tap" | "hold" | "double_tap" }>) => this._onAreaAction(ev, a)}
-              .actionHandler=${actionHandler({
-            hasHold: hasAction(areaActionForGesture(a, "hold")?.config),
-            hasDoubleClick: hasAction(areaActionForGesture(a, "double_tap")?.config),
-          })}>${drawing}</g>`;
+              .actionHandler=${actionHandler(this._areaGestures(a))}>${drawing}</g>`;
         }
       }
       if (solid.kind !== "panel" && solid.kind !== "opening-hit") return drawing;
@@ -2124,21 +2122,22 @@ export class FloorplanCard extends LitElement {
     this._zoomedAreaId = this._zoomedAreaId === a.id ? undefined : a.id;
   }
 
-  /**
-   * A gesture on a room (issue #181): its configured action, or — for a tap
-   * with nothing configured — the zoom the room has always done.
-   *
-   * The fallback is what keeps this backwards compatible. Every plan drawn
-   * before areas had actions has three unset gestures, so every tap still
-   * zooms and hold and double-tap still do nothing.
-   */
+  /** Both room polygons and 3D roofs use the same recognizer. Ordinary taps stay immediate. */
+  private _areaGestures(a: Area) {
+    const zoom = areaZoomGesture(a);
+    return {
+      hasHold: zoom === "hold" || hasAction(areaActionForGesture(a, "hold")?.config),
+      hasDoubleClick: zoom === "double_tap" || hasAction(areaActionForGesture(a, "double_tap")?.config),
+    };
+  }
+
   private _onAreaAction(
     ev: CustomEvent<{ action: "tap" | "hold" | "double_tap" }>,
     a: Area,
   ): void {
     const press = areaActionForGesture(a, ev.detail.action);
     if (!press) {
-      if (ev.detail.action === "tap") this._onAreaClick(a);
+      if (ev.detail.action === areaZoomGesture(a)) this._onAreaClick(a);
       return;
     }
     if (!this.hass) return;
@@ -3416,13 +3415,7 @@ export class FloorplanCard extends LitElement {
                     tabindex=${acts ? "0" : nothing}
                     @action=${(ev: CustomEvent<{ action: "tap" | "hold" | "double_tap" }>) =>
                     this._onAreaAction(ev, a)}
-                    .actionHandler=${actionHandler({
-                      // Only wait out the timers when a gesture can resolve:
-                      // otherwise every tap on an ordinary room would sit for
-                      // 500ms before zooming.
-                      hasHold: hasAction(areaActionForGesture(a, "hold")?.config),
-                      hasDoubleClick: hasAction(areaActionForGesture(a, "double_tap")?.config),
-                    })}>
+                    .actionHandler=${actionHandler(this._areaGestures(a))}>
                   ${renderArea(lineArt ? {
                       ...a, color: "#fff", opacity: 1,
                       activeOpacity: a.activeOpacity ?? a.opacity ?? 0.25

@@ -69,6 +69,7 @@ import {
   MAX_OVERLAY_MIN_WIDTH,
   normalizePlanRotation,
   openingActionForGesture,
+  areaZoomGesture,
   openingMotion,
   skylightWidth,
   skylightCeilingHeight,
@@ -2508,6 +2509,8 @@ export function areaNameForm(a: Area, haAreaNames: readonly string[] = []): Form
  * describes; both halves still render through `ha-form`.
  */
 export function areaForm(a: Area, overlayScale?: OverlayScale): FormSpec {
+  const zoomGesture = a.zoomGesture ?? "tap";
+  const zooms = areaZoomGesture(a) !== undefined;
   return {
     fields: [
       {
@@ -2544,23 +2547,29 @@ export function areaForm(a: Area, overlayScale?: OverlayScale): FormSpec {
         label: "Fill opacity",
         selector: { number: { min: 0, max: 1, step: 0.05, mode: "slider" } },
       },
-      // How close tapping the room goes (issue #222). Only worth asking while
-      // a tap still zooms: an area with its own `tap_action` has replaced the
-      // zoom outright, and a number that does nothing is worse than no number.
-      //
+      {
+        name: "zoomGesture",
+        label: "Zoom to room",
+        helper: !zooms && zoomGesture !== "none"
+          ? "An action on this gesture overrides zoom, even Nothing. Clear the action or choose another gesture."
+          : "Use double-tap to avoid zooming when you miss a device",
+        selector: dropdown(
+          opt("tap", "Tap"), opt("hold", "Hold"), opt("double_tap", "Double-tap"), opt("none", "Off")
+        ),
+      },
       // A toggle *and* a slider, rather than the slider alone resting at the
       // fit's ceiling. That earlier shape made "fit" and an explicit 4 the
       // same position, so a room whose fit is 1.15 — the ordinary case, and
       // the one this feature exists for — could not be told to zoom to 4 at
       // all. "Fit" is not a number on this scale; it is the absence of one,
       // and it needs its own control to say so.
-      ...(a.tap_action
+      ...(!zooms
         ? []
         : [
             {
               name: "fitZoom",
               label: "Fit the room to the card",
-              helper: "Off lets you set how close a tap goes",
+              helper: "Off lets you set the zoom level",
               selector: { boolean: {} },
             },
             ...(a.zoom === undefined
@@ -2569,7 +2578,7 @@ export function areaForm(a: Area, overlayScale?: OverlayScale): FormSpec {
                   {
                     name: "zoom",
                     label: "Zoom level",
-                    helper: "How close a tap goes",
+                    helper: "How close the room gets",
                     selector: {
                       number: {
                         min: 1,
@@ -2613,14 +2622,10 @@ export function areaForm(a: Area, overlayScale?: OverlayScale): FormSpec {
             },
           ]
         : []),
-      // Actions on the room itself (issue #181). Tap already does something —
-      // it zooms — so its default is named here rather than left blank: the
-      // dropdown says "Zoom to room", which is what leaving it alone gives
-      // you, on the same principle as the opening's "Tap opens".
       {
         name: "tap_action",
         label: "Tap action",
-        helper: "Replaces the zoom. Put an action on hold or double-tap to keep both",
+        helper: "For tap and zoom together, set Zoom to room to hold or double-tap",
         selector: { ui_action: { default_action: "none" } },
       },
       { name: "hold_action", label: "Hold action", selector: { ui_action: { default_action: "none" } } },
@@ -2638,6 +2643,7 @@ export function areaForm(a: Area, overlayScale?: OverlayScale): FormSpec {
       entity: a.entity ?? "",
       activeOpacity: a.activeOpacity ?? a.opacity ?? DEFAULT_AREA_OPACITY,
       highlight: a.highlight ?? "fill",
+      zoomGesture,
       // "Fit" is the absence of a number, so it gets its own boolean; the
       // slider only appears once that is off, and then always shows a real
       // stored value.
@@ -2649,6 +2655,7 @@ export function areaForm(a: Area, overlayScale?: OverlayScale): FormSpec {
     },
     toPatch: (p) => {
       let out = p;
+      if (out.zoomGesture === "tap") out = { ...out, zoomGesture: undefined };
       if ("zoneKind" in out && (out.zoneKind === "indoor" || !out.zoneKind)) out = { ...out, zoneKind: undefined };
       // "fill" is the default, so keep it out of the YAML.
       if ("highlight" in out && out.highlight === "fill") out = { ...out, highlight: undefined };

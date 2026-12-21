@@ -306,6 +306,30 @@ describe("the moment the panel is reporting", () => {
   });
 });
 
+describe("Replay log", () => {
+  it("shows the empty message only for an expanded, empty log", async () => {
+    const panel = document.createElement("easy-floorplan-replay-panel");
+    panel.visible = true;
+    document.body.append(panel);
+    await panel.updateComplete;
+    const root = panel.shadowRoot!;
+    expect(root.querySelector(".replay-empty")).toBeNull();
+    panel.logExpanded = true;
+    await panel.updateComplete;
+    expect(root.querySelector(".replay-empty")?.textContent).toBe("No history events yet.");
+    expect(root.querySelector(".replay-event-list")).toBeNull();
+
+    const event = { timestamp: 1000, entityId: "light.kitchen", oldState: "off", newState: "on" };
+    panel.events = [event, { ...event, entityId: "light.hall", attributes: { friendly_name: "hall" } }];
+    await panel.updateComplete;
+    expect(root.querySelector(".replay-empty")).toBeNull();
+    expect(Array.from(root.querySelectorAll(".replay-event-entity"), el => el.textContent)).toEqual(["light.kitchen", "Hall"]);
+    panel.logExpanded = false;
+    await panel.updateComplete;
+    expect(root.querySelector(".replay-event-list, .replay-empty")).toBeNull();
+  });
+});
+
 describe("HistoryTimeline", () => {
   it("passes live naming context from the card through the replay panel", async () => {
     const card = document.createElement("easy-floorplan-card") as FloorplanCard;
@@ -350,6 +374,7 @@ describe("HistoryTimeline", () => {
     timeline.hass = { ...timeline.hass, formatEntityName: () => "New name" };
     await timeline.updateComplete;
     expect(label()).toBe("New name");
+    expect(timeline.shadowRoot!.querySelector(".marker")?.getAttribute("title")).toContain("New name: off → on");
     timeline.hass = { ...timeline.hass, formatEntityName: () => "   " };
     await timeline.updateComplete;
     expect(label()).toBe("Recorded name");
@@ -481,6 +506,14 @@ describe("HistoryTimeline", () => {
     expect(title).toContain("light.kitchen");
     expect(title).toContain("binary_sensor.front_door");
     expect(timeline.shadowRoot!.querySelectorAll(".marker")).toHaveLength(2);
+
+    // Supplying current names must refresh the summary even when the events haven't changed.
+    timeline.hass = { states: { "light.kitchen": makeState("light.kitchen", "on") },
+      config: { version: "2026.11.0" }, formatEntityState: s => s.state, formatEntityName: () => "Ceiling" };
+    await timeline.updateComplete;
+    expect(cluster?.title).toContain("Ceiling: off → on");
+    expect(cluster?.title).toContain("binary_sensor.front_door: closed → open");
+    expect(cluster?.querySelector(".marker")?.getAttribute("title")).toContain("Ceiling: off → on");
   });
 
   it("renders entity lanes when expanded", async () => {
@@ -1923,8 +1956,7 @@ describe("FloorplanCard replay", () => {
     await card.updateComplete;
 
     const entityLabels = Array.from(getReplayPanelShadowRoot(card)?.querySelectorAll(".replay-event-entity") ?? []).map((el) => el.textContent?.trim());
-    expect(entityLabels).toContain("light.kitchen");
-    expect(entityLabels).not.toContain("sensor.unmapped");
+    expect(entityLabels).toEqual(["Kitchen"]);
   });
 });
 

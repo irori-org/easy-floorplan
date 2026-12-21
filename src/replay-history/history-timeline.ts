@@ -4,6 +4,7 @@ import { LitElement, css, html, nothing, unsafeCSS } from "lit";
 import { guard } from "lit/directives/guard.js";
 import { customElement, property, state } from "lit/decorators.js";
 import { resolveReplayEventColor, type HistoryEventInput } from "./history-service";
+import { replayEventName } from "./replay-utils";
 import { thinForDisplay } from "./downsample";
 import { SKIN_ACCENT } from "../skins";
 
@@ -16,6 +17,19 @@ export class HistoryTimeline extends LitElement {
   @property({ type: Number }) public currentTime = 0;
   @property({ type: Boolean }) public expanded = false;
   private _dragging = false;
+  private _names = new Map<string, string | undefined>();
+
+  // Guard both marker views on names, not every HA state update or playhead tick.
+  protected willUpdate(changed: Map<string, unknown>): void {
+    if (changed.has("events")) {
+      this._names.clear();
+      for (const event of this.events) this._names.set(event.entityId, undefined);
+    }
+    if (changed.has("events") || changed.has("hass")) {
+      for (const id of this._names.keys()) this._names.set(id, entityNameText(this.hass, id));
+    }
+  }
+
   /**
    * Lanes the reader has switched off. A view preference rather than config:
    * it answers "not while I am looking at this", not "never show me this".
@@ -73,7 +87,8 @@ export class HistoryTimeline extends LitElement {
   }
 
   private _formatEventTitle(event: HistoryEventInput): string {
-    return `${this._formatTimestamp(event.timestamp)} · ${event.entityId}: ${event.oldState} → ${event.newState}`;
+    const label = replayEventName(event, this._names.get(event.entityId)) || event.entityId;
+    return `${this._formatTimestamp(event.timestamp)} · ${label}: ${event.oldState} → ${event.newState}`;
   }
 
   private _formatClusterTitle(events: HistoryEventInput[]): string {
@@ -145,17 +160,6 @@ export class HistoryTimeline extends LitElement {
       events,
       left: this._getMarkerLeft(timestamp),
     }));
-  }
-
-  private _getEntityLabel(event: HistoryEventInput): string {
-    // Names are current registry metadata, even while the state is replayed.
-    // Keep recorded names for entities that no longer exist in live HA.
-    const name = entityNameText(this.hass, event.entityId)?.trim();
-    if (name) return name;
-    const attributes = event.attributes ?? {};
-    const friendlyName = typeof attributes.friendly_name === "string" ? attributes.friendly_name : undefined;
-    const label = friendlyName?.trim() || event.entityId;
-    return label.replace(/^./, (c) => c.toUpperCase());
   }
 
   private _seekFromClientX(clientX: number): void {
@@ -242,11 +246,11 @@ export class HistoryTimeline extends LitElement {
             <span class="playhead-time">${this._formatTimestamp(this.currentTime)}</span>
           </div>
         </div>
-        ${guard([this.events, this.startTime, this.endTime, this._hidden, ...entities.map(id => this._getEntityLabel(entityGroups.get(id)![0]))], () =>
+        ${guard([this.events, this.startTime, this.endTime, this._hidden, ...this._names.values()], () =>
           entities.map((entityId, index) => {
           const laneEvents = entityGroups.get(entityId) ?? [];
           const row = index + 1;
-          const label = this._getEntityLabel(laneEvents[0]);
+          const label = replayEventName(laneEvents[0], this._names.get(entityId)) || entityId.replace(/^./, c => c.toUpperCase());
           const off = this._hidden.has(entityId);
           return html`
             <button
@@ -334,7 +338,7 @@ export class HistoryTimeline extends LitElement {
         <div class="playhead" style="left:${this._pct(this.currentTime)}%">
           <span class="playhead-time">${this._formatTimestamp(this.currentTime)}</span>
         </div>
-        ${guard([this.events, this.startTime, this.endTime], () =>
+        ${guard([this.events, this.startTime, this.endTime, ...this._names.values()], () =>
           this._groupEventsByTimestamp().map((group) => html`
           <div
             class="marker-cluster"

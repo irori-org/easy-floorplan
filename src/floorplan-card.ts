@@ -2648,6 +2648,8 @@ export class FloorplanCard extends LitElement {
               class="label ${visual === nothing ? "inflow" : ""} label-${side} ${spaceOnly && side === "below" ? "centred" : ""}"
               style="font-size:${overlayLength(itemLabelSize(item.labelSize), scale)};${labelColor
             ? `color:${labelColor};`
+            : ""}${item.labelBreak
+            ? "white-space:pre;text-align:center;"
             : ""}"
               >${labelText}</span
             >`

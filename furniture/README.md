@@ -122,7 +122,7 @@ See `awning.json` and `curtain.json`.
 ## Drawing one
 
 1. Copy the closest existing file and change the numbers. Most glyphs are under a dozen parts.
-2. Try it without a PR: paste the JSON into **Project → Custom symbols** in the editor. It
+2. Try it without a PR: paste the JSON into **Project → Symbols** in the editor. It
    lands in your card's `symbols:` block and shows up in the picker beside the built-ins.
 3. When it looks right, drop it here as `<id>.json`, add the id to the `FurnitureType`
    union in `src/types.ts` and the expected catalogue in `src/symbols.test.ts`. Run
@@ -131,6 +131,57 @@ See `awning.json` and `curtain.json`.
 Check it at its default size *and* stretched: a glyph can be right by the numbers and wrong
 on screen. `npm run ha` (see [`docker/README.md`](../docker/README.md)) gets you
 an editor to drop it into and resize.
+
+### Generating one with an AI assistant
+
+You can ask an AI assistant to generate a symbol from a description or a top-down photo or
+screenshot, then paste the result straight into **Project → Symbols**.
+
+Use a current frontier model with reasoning (and image input if you attach a photo or sketch) —
+smaller or older models often struggle with symmetric coordinates and strict JSON geometry.
+Expect one or two short follow-up tweaks after previewing the result in the editor.
+
+Copy this prompt and fill in the first two lines:
+
+```text
+Create a custom furniture symbol JSON for the Home Assistant Easy Floorplan card.
+
+Item: [describe the item, or attach a top-down photo/screenshot]
+Approximate real-world size (cm): [width x depth, e.g. 185 x 440]
+
+Output ONLY valid JSON (no markdown fences, no comments, no trailing commas) matching this schema:
+- Required top-level keys:
+  - "id": letters, digits, "-" and "_" only (no spaces)
+  - "name": short display label
+  - "category": one of "living", "bedroom", "kitchen", "bath", "utility", "other"
+  - "keywords": array of up to 12 search words
+  - "size": { "w": <width in cm>, "h": <depth in cm> }
+  - "viewBox": [0, 0, 100, 100]
+  - "parts": array of 2D primitives drawn top-down inside [0, 0, 100, 100] (origin top-left)
+- Allowed 2D primitives (numeric attributes only — no SVG d-strings, no arc "A" commands, no colours):
+  - { "line": [x1, y1, x2, y2] }
+  - { "rect": [x, y, w, h], "rx": <optional corner radius> }
+  - { "circle": [cx, cy, r] }
+  - { "ellipse": [cx, cy, rx, ry] }
+  - { "polygon": [[x, y], ...] }
+  - { "polyline": [[x, y], ...] }
+  - { "path": [["M", x, y], ["L", x, y], ["Q", cx, cy, x, y], ["C", cx1, cy1, cx2, cy2, x, y], ["Z"]] }
+    (must start with "M"; absolute M, L, Q, C, Z only — flatten arcs to Q or C)
+  - { "repeat": <1..64>, "step": [dx, dy], "part": { <one primitive, not nested> } }
+- Styling: never specify colours; set "role" to one of "body" (outer filled outline), "line" (main
+  detail), "thin" (secondary detail), "detail" (quieter detail), "hint" (light texture), "solid"
+  (filled accent). Optional numeric overrides: "width", "opacity", "fillOpacity", "dash".
+- Drawing rules:
+  - Keep it clean, symmetric where appropriate, and readable at 40 px wide (~8–25 parts).
+  - Always use a closed shape (rect, circle, ellipse, polygon, or path ending in ["Z"]) with
+    "role": "body" as the outermost contour so the card's lighting mask works properly.
+- Optional (delete this bullet if you only want 2D): also include "model3d" (version 1, units "cm",
+  "size": { "width", "depth", "height" }, "parts" of "box": [w, d, h], "cylinder": { "radius",
+  "height" }, or "extrude": { "polygon": [[x, y], ...], "height" } with optional "position":
+  [x, y, z] and optional "material": "glass"). Every extruded polygon must be strictly convex
+  (3–24 vertices, do not repeat the first vertex), all parts must fit inside the model size box,
+  and total expanded solids must be <= 64.
+```
 
 ### Lighting
 

@@ -511,8 +511,10 @@ furniture:
 ```
 
 Or paste a symbol's JSON into **Project → Symbols**, which checks it and adds it to the picker.
-The [symbol guide](../furniture/README.md) has the full format, and explains how to contribute
-a symbol to the library.
+The [symbol guide](../furniture/README.md) has the full format, a
+[copy-paste AI prompt](../furniture/README.md#generating-one-with-an-ai-assistant) for generating
+a symbol from a description or top-down image, and instructions for contributing a symbol to the
+library.
 
 ## Live position trackers
 

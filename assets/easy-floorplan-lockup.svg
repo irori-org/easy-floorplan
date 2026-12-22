@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="56" viewBox="0 0 300 56" fill="none" role="img" aria-label="Easy Floorplan">
+  <g transform="translate(2 6) scale(0.0859375)">
+    <rect width="512" height="512" rx="96" fill="#B2DFDB"/>
+    <path d="M236 374 H132 V138 H380 V374 H340" stroke="#37474F" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M340 374 A104 104 0 0 0 236 270" stroke="#00897B" stroke-width="20" stroke-linecap="round" opacity="0.55"/>
+    <path d="M236 374 V270" stroke="#00897B" stroke-width="20" stroke-linecap="round"/>
+  </g>
+  <text x="60" y="39" font-family="'Noto Sans','IBM Plex Sans','Helvetica Neue',Helvetica,Arial,sans-serif" font-size="32" font-weight="600" letter-spacing="-0.6" fill="#29434c">Easy Floorplan</text>
+</svg>

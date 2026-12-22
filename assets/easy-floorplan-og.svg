@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" fill="none" role="img" aria-label="Easy Floorplan">
+  <rect width="1200" height="630" fill="#10232c"/>
+  <g transform="translate(96 156) scale(0.234375)">
+    <rect width="512" height="512" rx="96" fill="#B2DFDB"/>
+    <path d="M236 374 H132 V138 H380 V374 H340" stroke="#37474F" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M340 374 A104 104 0 0 0 236 270" stroke="#00897B" stroke-width="20" stroke-linecap="round" opacity="0.55"/>
+    <path d="M236 374 V270" stroke="#00897B" stroke-width="20" stroke-linecap="round"/>
+  </g>
+  <text x="246" y="242" font-family="'Noto Sans','IBM Plex Sans','Helvetica Neue',Helvetica,Arial,sans-serif" font-size="84" font-weight="600" letter-spacing="-2" fill="#e6eeeb">Easy Floorplan</text>
+  <text x="98" y="384" font-family="'Noto Sans','IBM Plex Sans','Helvetica Neue',Helvetica,Arial,sans-serif" font-size="32" fill="#a8bdc0">Interactive Home Assistant floorplan card with a visual editor.</text>
+  <text x="98" y="516" font-family="'IBM Plex Mono',ui-monospace,'SFMono-Regular',Menlo,monospace" font-size="20" letter-spacing="1.2" fill="#8ea8ad">Available on HACS · 2D &amp; 3D · Live lighting</text>
+  <rect x="98" y="552" width="72" height="4" fill="#53c6b1"/>
+</svg>

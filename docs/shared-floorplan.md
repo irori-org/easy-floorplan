@@ -158,14 +158,15 @@ rendering and normal device-state watching by this receiving card.
 Earlier room-filtering previews used `source.area_id`. That name was interpreted
 by Spook as a Home Assistant area reference. Use **`source.plan_area`** instead.
 The old name remains readable; when both are present the new name wins, including
-an empty value for all rooms. Opening the visual Area editor prepares the migration;
+an empty value for all rooms. Opening the visual Area editor prepares the migration
+and may mark the card as changed before you edit any fields. Only
 saving the card persists `plan_area` and removes the old key. Other HA area targets
 are unchanged. No manual replacement of unrelated `area_id` fields is required.
 
 This source-room key is distinct from the original card's device room reference
-used by `showOnlyWhenZoomed` (addressed separately in PR #489).
+used by `showOnlyWhenZoomed`.
 
 If a floor disappears from the source, the Area editor lists its ID and keeps
-its local devices in YAML. They reappear when that floor ID returns. Even with
+its local devices in YAML. Check floor IDs carefully when editing YAML, as devices on unrecognized floors are preserved but hidden. They reappear when that floor ID returns. Even with
 one remaining floor, scoped devices keep their floor IDs. An explicitly selected
 missing floor still requires choosing an available floor or All floors.

@@ -10,6 +10,12 @@ export function translate<T>(element: T, dx: number, dy: number): T {
   for (const key of ["x", "x1", "x2"]) if (typeof out[key] === "number") out[key] = out[key] + dx;
   for (const key of ["y", "y1", "y2"]) if (typeof out[key] === "number") out[key] = out[key] + dy;
   if (Array.isArray(out.points)) out.points = out.points.map(p => translate(p, dx, dy));
+  if (out.anchor && typeof out.anchor === "object") out.anchor = translate(out.anchor, dx, dy);
+  const follow = out.follow as import("./types").FloorItem["follow"];
+  if (follow?.at) {
+    const at = Object.fromEntries(Object.entries(follow.at).map(([id, point]) => [id, translate(point, dx, dy)]));
+    out.follow = { ...follow, at };
+  }
   return out as T;
 }
 

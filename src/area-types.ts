@@ -29,6 +29,6 @@ export function migratePlanArea<T extends AreaFloorplanCardConfig>(config: T): T
   if (!config.source || !("area_id" in config.source)) return config;
   const { area_id, ...source } = config.source;
   return { ...config, source: { ...source,
-    ...(source.plan_area === undefined && area_id !== undefined ? { plan_area: area_id } : {}),
+    ...(source.plan_area == null && area_id != null ? { plan_area: area_id } : {}),
   } };
 }

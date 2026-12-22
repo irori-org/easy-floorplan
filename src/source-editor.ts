@@ -34,10 +34,10 @@ export function sourceEditorView(base: FloorplanCardConfig, local: AreaFloorplan
   return { ...view, ...(bounds ? { width: bounds.width, height: bounds.height } : {}), source: local.source, floors: getFloors(view).map((floor) => {
     const source = inherited.find((f) => f.id === floor.id);
     const result = { ...floor };
+    const sourceIds = new Set(source?.items.map((i) => i.id));
     for (const key of drawingKeys) {
       // Room clipping may split wall IDs a second time. All geometry is shared;
       // only local device items are editable in a receiving card.
-      const sourceIds = new Set(source?.items.map((i) => i.id));
       (result as unknown as Record<string, unknown>)[key] = (floor[key] ?? []).map((element) =>
         translate(key !== "items" || sourceIds.has(element.id) ? { ...element, locked: true } : element,
           -(bounds?.x ?? 0), -(bounds?.y ?? 0)));
@@ -50,6 +50,7 @@ export function sourceEditorSave(
   raw: AreaFloorplanCardConfig, base: FloorplanCardConfig,
   previous: FloorplanCardConfig, edited: FloorplanCardConfig,
 ): AreaFloorplanCardConfig {
+  raw = bindLocalItemsToFloor(raw, base);
   const out = structuredClone(migratePlanArea(raw));
   const excluded = new Set<string>([...drawingKeys, "floors", "source", "width", "height", "symbols"]);
   for (const key of new Set([...Object.keys(previous), ...Object.keys(edited)])) {
@@ -93,12 +94,20 @@ export function sourceEditorSave(
 
 /** Bind legacy top-level items before a source-floor selection changes. */
 export function bindLocalItemsToFloor<T extends AreaFloorplanCardConfig>(raw: T, base: import("./types").FloorplanCardConfig): T {
-  if (!raw.items?.length || getFloors(base).length <= 1 || !raw.source?.floor_id) return raw;
+  const sourceFloors = getFloors(base);
+  if (!raw.items?.length) return raw;
+  const explicit = raw.source?.floor_id;
+  // A missing floor still owns its devices, even if only one other floor remains.
+  if (sourceFloors.length <= 1 && (!explicit || explicit === sourceFloors[0]?.id)) return raw;
+  const room = sourcePlanArea(raw.source);
+  const matches = room ? sourceFloors.filter(f => f.areas.some(a => a.id === room)) : [];
+  const floorId = explicit || (matches.length === 1 ? matches[0].id : undefined);
+  if (!floorId) return raw;
   const out = structuredClone(migratePlanArea(raw));
   const floors = out.floors ?? [];
-  const floor = floors.find(f => f.id === raw.source!.floor_id);
+  const floor = floors.find(f => f.id === floorId);
   if (floor) floor.items = [...(floor.items ?? []), ...out.items!];
-  else floors.push({id:raw.source.floor_id, items:out.items!} as Floor);
+  else floors.push({id:floorId, items:out.items!} as Floor);
   out.floors = floors;
   delete out.items;
   return out;

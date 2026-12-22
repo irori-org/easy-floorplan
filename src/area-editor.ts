@@ -125,10 +125,11 @@ export class AreaFloorplanCardEditor extends LitElement {
     if (area) for (const f of getFloors(edited)) for (const item of f.items) {
       if (!oldIds.has(item.id) && !nearRoom(item, area.points)) { Object.assign(item, sourceEditorInsertion(this._view)); repositioned = true; }
     }
+    const resized = area && (edited.width !== this._view.width || edited.height !== this._view.height);
     this._raw = sourceEditorSave(this._raw, this._catalog ?? this._base, this._view, edited);
     // Keep the child editor's own change in place so its undo history survives.
     this._view = { ...this._view, ...edited, source: this._raw.source };
-    if (repositioned) this._materialize();
+    if (repositioned || resized) this._materialize();
     this._emit();
   }
   private _change(name: string, value: unknown): void {

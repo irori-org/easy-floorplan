@@ -160,3 +160,15 @@ it("warns about absent floors while keeping the remaining drawing editable", asy
   await vi.waitFor(() => expect(editor.shadowRoot.textContent).toContain("missing source floors (upper)"));
   expect(editor._view.floors[0].items.map((i: {id:string}) => i.id)).toEqual(["inside","extra"]);
 });
+
+it("keeps device coordinates after resizing and editing without reopening", async () => {
+  const editor = document.createElement("easy-floorplan-area-card-editor") as any;
+  editor.hass = host().hass;
+  editor.setConfig(local());
+  document.body.append(editor);
+  await vi.waitFor(() => expect(editor._base).toBeDefined());
+  await editor._editor.updateComplete;
+  editor._editor._patchConfig({ width: 400, height: 500 });
+  editor._editor._updateItem("extra", { name: "Renamed" });
+  expect(editor._raw.items[0]).toMatchObject({ name: "Renamed", x: 80, y: 80 });
+});

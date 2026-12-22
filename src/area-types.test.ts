@@ -15,3 +15,8 @@ it("prefers the new room including explicit all rooms", () => {
  expect(sourcePlanArea({view:"house",area_id:"old",plan_area:""})).toBe("");
  expect(migratePlanArea({source:{view:"house",area_id:"old",plan_area:""}} as AreaFloorplanCardConfig).source).toEqual({view:"house",plan_area:""});
 });
+
+it("preserves the legacy selection when YAML leaves the new key null", () => {
+  const config = { type: "custom:easy-floorplan-area-card", source: { view: "house", area_id: "room", plan_area: null } };
+  expect(migratePlanArea(config as unknown as AreaFloorplanCardConfig).source.plan_area).toBe("room");
+});

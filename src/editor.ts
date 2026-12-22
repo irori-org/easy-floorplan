@@ -311,6 +311,12 @@ import {
   type Point as TracePoint,
   type TraceTemplate,
 } from "./editor-trace";
+import {
+  ROOMPLAN_MAX_FILE_BYTES,
+  buildRoomPlanImport,
+  parseRoomPlanJson,
+  type ParsedRoomPlan,
+} from "./roomplan-import";
 
 /**
  * Where the thickness new walls are drawn at is remembered, per browser. It is
@@ -813,6 +819,12 @@ export class FloorplanCardEditor extends LitElement {
   private _traceLoads = new Map<string, symbol>();
   @state() private _traceBusy = false;
   @state() private _traceError = "";
+  /** Loaded multi-story RoomPlan scan awaiting story selection (editor-only). */
+  @state() private _scanFile: { name: string; parsed: ParsedRoomPlan; story: number | "all" } | null =
+    null;
+  @state() private _scanReplace = false;
+  @state() private _scanStatus = "";
+  @state() private _scanError = "";
   /** Move mode's drag: where it started and where the template was then. */
   private _traceDrag: { pointerId: number; start: TracePoint; x0: number; y0: number } | null =
     null;
@@ -1822,6 +1834,10 @@ export class FloorplanCardEditor extends LitElement {
         ev.preventDefault();
         ev.stopPropagation();
         this._cancelGesture();
+      } else if (this._tool !== "select") {
+        ev.preventDefault();
+        ev.stopPropagation();
+        this._chooseTool("select");
       } else if (this._selection.length) {
         ev.preventDefault();
         ev.stopPropagation();
@@ -1884,6 +1900,7 @@ export class FloorplanCardEditor extends LitElement {
     const trIds = movable("tracker");
     const aIds = movable("area");
     const rIds = movable("roof");
+    const pIds = movable("panel");
     this._commitFloor({
       walls: f.walls.map((w) =>
         wIds.has(w.id) ? { ...w, x1: w.x1 + dx, y1: w.y1 + dy, x2: w.x2 + dx, y2: w.y2 + dy } : w
@@ -1903,6 +1920,7 @@ export class FloorplanCardEditor extends LitElement {
       roofs: (f.roofs ?? []).map((r) =>
         rIds.has(r.id) ? { ...r, points: r.points.map((p) => ({ x: p.x + dx, y: p.y + dy })) } : r
       ),
+      panels: floorPanels(f).map((p) => (pIds.has(p.id) ? { ...p, x: p.x + dx, y: p.y + dy } : p)),
     });
   }
 
@@ -4909,6 +4927,175 @@ export class FloorplanCardEditor extends LitElement {
     `;
   }
 
+  // -------------------------------------------------------------------------
+  // RoomPlan scan import (see roomplan-import.ts)
+  // -------------------------------------------------------------------------
+
+  private async _loadScanFile(file: File): Promise<void> {
+    this._scanError = "";
+    this._scanStatus = "";
+    if (file.size > ROOMPLAN_MAX_FILE_BYTES) {
+      this._scanError = "This file is too large to import (20 MB limit).";
+      return;
+    }
+    try {
+      const parsed = parseRoomPlanJson(await file.text());
+      if (parsed.stories.length > 1) {
+        this._scanFile = { name: file.name, parsed, story: parsed.stories[0].story };
+      } else {
+        this._scanFile = null;
+        this._commitRoomPlanImport(parsed, undefined);
+      }
+    } catch (err) {
+      this._scanFile = null;
+      this._scanError = err instanceof Error ? err.message : String(err);
+    }
+  }
+
+  private _commitRoomPlanImport(parsed: ParsedRoomPlan, story: number | undefined): void {
+    this._scanError = "";
+    try {
+      const result = buildRoomPlanImport(parsed, {
+        canvasWidth: cssNumber(this._config.width, DEFAULT_WIDTH),
+        canvasHeight: cssNumber(this._config.height, DEFAULT_HEIGHT),
+        story,
+      });
+      const floor = this._floor();
+      const replace = this._scanReplace && (floor.walls.length > 0 || floor.openings.length > 0);
+      const walls = replace ? result.walls : [...floor.walls, ...result.walls];
+      const openings = replace ? result.openings : [...floor.openings, ...result.openings];
+      this._selection = [];
+      this._commitFloor({ walls, openings });
+
+      const parts: string[] = [];
+      const plural = (n: number, singular: string) => `${n} ${n === 1 ? singular : `${singular}s`}`;
+      parts.push(plural(result.counts.walls, "wall"));
+      if (result.counts.doors > 0) parts.push(plural(result.counts.doors, "door"));
+      if (result.counts.windows > 0) parts.push(plural(result.counts.windows, "window"));
+      if (result.counts.passages > 0) parts.push(plural(result.counts.passages, "passage"));
+      const curvedNote =
+        result.curvedWalls > 0 ? " Curved walls were imported as straight segments." : "";
+      this._scanStatus = `Imported ${parts.join(", ")} (${result.scale} units/m).${curvedNote}`;
+    } catch (err) {
+      this._scanError = err instanceof Error ? err.message : String(err);
+    }
+  }
+
+  /** The side-panel group: import an Apple RoomPlan JSON file onto the active floor. */
+  private _renderScanImportPanel(): TemplateResult {
+    const floor = this._floor();
+    const hasExisting = floor.walls.length > 0 || floor.openings.length > 0;
+    const picker = html`<input
+      class="scan-file"
+      type="file"
+      accept="application/json,.json"
+      hidden
+      @change=${(e: Event) => {
+        const input = e.target as HTMLInputElement;
+        const file = input.files?.[0];
+        input.value = "";
+        if (file) void this._loadScanFile(file);
+      }}
+    />`;
+    const pick = (e: Event) =>
+      (
+        (e.currentTarget as HTMLElement).parentElement?.querySelector(
+          "input.scan-file"
+        ) as HTMLInputElement | null
+      )?.click();
+    const plural = (n: number, singular: string) => `${n} ${n === 1 ? singular : `${singular}s`}`;
+
+    return html`
+      <p class="hint">
+        Load an Apple RoomPlan JSON export to add editable walls, doors, windows and passages to
+        this floor. Undo reverts the whole import.
+      </p>
+      ${hasExisting
+        ? html`<div class="row">
+            <label
+              title="Replace the active floor's existing walls and openings instead of adding to them"
+            >
+              Replace walls
+            </label>
+            <input
+              class="scan-replace"
+              type="checkbox"
+              .checked=${this._scanReplace}
+              @change=${(e: Event) => {
+                this._scanReplace = (e.target as HTMLInputElement).checked;
+              }}
+            />
+          </div>`
+        : nothing}
+      <div class="row">
+        ${picker}
+        <button class="scan-pick" @click=${pick}>
+          <ha-icon icon="mdi:floor-plan"></ha-icon> Import RoomPlan JSON…
+        </button>
+      </div>
+      ${this._scanFile
+        ? html`
+            <div class="row">
+              <label>File</label>
+              <span class="trace-name" title=${this._scanFile.name}>${this._scanFile.name}</span>
+            </div>
+            <div class="row">
+              <label>Story</label>
+              <select
+                class="scan-story"
+                @change=${(e: Event) => {
+                  const val = (e.target as HTMLSelectElement).value;
+                  if (!this._scanFile) return;
+                  this._scanFile = {
+                    ...this._scanFile,
+                    story: val === "all" ? "all" : Number(val),
+                  };
+                }}
+              >
+                ${this._scanFile.parsed.stories.map((s) => {
+                  const openings = s.doors + s.windows + s.passages;
+                  const summary = openings > 0
+                    ? `${plural(s.walls, "wall")}, ${plural(openings, "opening")}`
+                    : plural(s.walls, "wall");
+                  return html`<option
+                    value=${String(s.story)}
+                    .selected=${this._scanFile?.story === s.story}
+                  >
+                    Story ${s.story} (${summary})
+                  </option>`;
+                })}
+                <option value="all" .selected=${this._scanFile.story === "all"}>
+                  All stories
+                </option>
+              </select>
+            </div>
+            <div class="row trace-actions">
+              <button
+                class="scan-apply active"
+                @click=${() => {
+                  if (!this._scanFile) return;
+                  const story = this._scanFile.story === "all" ? undefined : this._scanFile.story;
+                  this._commitRoomPlanImport(this._scanFile.parsed, story);
+                }}
+              >
+                Import story
+              </button>
+              <button
+                class="scan-cancel"
+                @click=${() => {
+                  this._scanFile = null;
+                }}
+              >
+                Clear
+              </button>
+            </div>
+          `
+        : nothing}
+      ${this._scanStatus ? html`<p class="hint scan-status">${this._scanStatus}</p>` : nothing}
+      ${this._scanError ? html`<p class="hint trace-error">${this._scanError}</p>` : nothing}
+    `;
+  }
+
   /** The side-panel group: load, place, scale and drop the template. */
   private _renderTracePanel(): TemplateResult {
     const t = this._trace();
@@ -7830,7 +8017,9 @@ export class FloorplanCardEditor extends LitElement {
             style="font-size:${overlayLength(
               cardLabel || it.labelSize != null ? itemLabelSize(it.labelSize) : 11,
               scale
-            )};${cardLabel && labelColor ? `color:${labelColor};` : ""}"
+            )};${cardLabel && labelColor ? `color:${labelColor};` : ""}${cardLabel && it.labelBreak
+              ? "white-space:pre;text-align:center;"
+              : ""}"
             >${label}</span
           >`}
       </div>
@@ -8201,6 +8390,13 @@ export class FloorplanCardEditor extends LitElement {
           // opposite: tracing paper for the editor, never saved.
           "Trace template",
           this._renderTracePanel()
+        )}
+        ${this._renderGroup(
+          // External room scans parsed straight into editable walls and openings
+          // (issue #419). Beside Trace template because both start a plan from
+          // an existing source.
+          "Import scan",
+          this._renderScanImportPanel()
         )}
         ${
           // How the card is framed on the dashboard, as opposed to what is
@@ -8651,7 +8847,7 @@ export class FloorplanCardEditor extends LitElement {
             Add symbol
           </button>
           <a
-            href="https://github.com/nicosandller/easy-floorplan/blob/main/furniture/README.md"
+            href="https://github.com/irori-org/easy-floorplan/blob/main/furniture/README.md"
             target="_blank"
             rel="noreferrer"
             >How to draw one</a
@@ -9071,6 +9267,7 @@ export class FloorplanCardEditor extends LitElement {
           "Behavior",
           this._renderForm(
             formSlice(aSpec, [
+              "zoomGesture",
               "fitZoom",
               "zoom",
               "tap_action",

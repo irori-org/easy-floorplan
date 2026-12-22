@@ -2,6 +2,7 @@ import { planFinish } from "./wall-finish";
 import { windowPanes, paneOpening } from "./window-panes";
 import { gainMatrix, lightLayerPaints, overlayPaints } from "./light-layers";
 import { followPositions } from "./follow-room";
+import { screenPaints } from "./screens";
 import { FurnitureModelCache } from "./furniture-model-cache";
 import { furnitureModelBounds, normalizeElevationFrom } from "./symbol-model";
 import { LitElement, html, css, svg, nothing, type TemplateResult, type PropertyValues } from "lit";
@@ -86,6 +87,7 @@ import {
   openingIsPressable,
   areaActionForGesture,
   areaHasActions,
+  areaZoomGesture,
   openingHasTwoLeaves,
   secondLeafOf,
   shutterAmount,
@@ -301,6 +303,8 @@ function floorMemoryKey(floors: readonly Floor[]): string {
 }
 
 /** How long an overlay (Floor.overlays) takes to fade in or out. */
+/** Blank-capture results kept for pictures no longer on screen (Floor.screens). */
+const SCREEN_CACHE = 32;
 const OVERLAY_FADE_MS = 600;
 /**
  * Light layers add with `mix-blend-mode: plus-lighter`. A browser without it
@@ -373,6 +377,59 @@ export class FloorplanCard extends LitElement {
     h: number;
     view?: AreaZoomTransform;
   };
+  /** Screen pictures measured for blankness (Floor.screens): true = all black, false = has content. */
+  private _screenBlank = new Map<string, boolean>();
+  private _screenPending = new Set<string>();
+  /** The screen pictures the last render asked about: their results are never evicted. */
+  private _screenInView = new Set<string>();
+
+  /**
+   * Whether a screen picture is entirely black, or undefined while it is being
+   * measured: drawn small on a canvas, black if no pixel is brighter than a
+   * few levels. A picture that cannot be read (cross-origin) counts as having
+   * content, so it is drawn as before.
+   */
+  private _screenIsBlank(href: string): boolean | undefined {
+    if (this._screenBlank.has(href)) return this._screenBlank.get(href);
+    if (this._screenPending.has(href) || typeof Image === "undefined") return undefined;
+    this._screenPending.add(href);
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    const done = (blank: boolean) => {
+      this._screenPending.delete(href);
+      // Keep at most 32 results for pictures no longer on screen: drop the
+      // oldest of those. A picture still in view keeps its result, however
+      // many screens there are, or it would be measured again and again.
+      this._screenBlank.delete(href);
+      if (this._screenBlank.size >= SCREEN_CACHE) {
+        for (const k of this._screenBlank.keys()) {
+          if (this._screenBlank.size < SCREEN_CACHE) break;
+          if (!this._screenInView.has(k)) this._screenBlank.delete(k);
+        }
+      }
+      this._screenBlank.set(href, blank);
+      this.requestUpdate();
+    };
+    img.onload = () => {
+      try {
+        const cv = document.createElement("canvas");
+        cv.width = 48; cv.height = 27;
+        const cx = cv.getContext("2d");
+        if (!cx) return done(false);
+        cx.drawImage(img, 0, 0, 48, 27);
+        const d = cx.getImageData(0, 0, 48, 27).data;
+        let max = 0;
+        for (let i = 0; i < d.length; i += 4) max = Math.max(max, d[i], d[i + 1], d[i + 2]);
+        done(max <= 6);
+      } catch {
+        done(false);
+      }
+    };
+    img.onerror = () => done(false);
+    img.src = href;
+    return undefined;
+  }
+
   /** Set as a drag ends, so the click the browser sends after it reaches nothing underneath. */
   private _swallowClick = false;
   private _wheelView?: AreaZoomTransform;
@@ -1957,10 +2014,7 @@ export class FloorplanCard extends LitElement {
               role=${acts ? "button" : nothing} tabindex=${acts ? "0" : nothing}
               aria-label=${a.name || a.id}
               @action=${(ev: CustomEvent<{ action: "tap" | "hold" | "double_tap" }>) => this._onAreaAction(ev, a)}
-              .actionHandler=${actionHandler({
-            hasHold: hasAction(areaActionForGesture(a, "hold")?.config),
-            hasDoubleClick: hasAction(areaActionForGesture(a, "double_tap")?.config),
-          })}>${drawing}</g>`;
+              .actionHandler=${actionHandler(this._areaGestures(a))}>${drawing}</g>`;
         }
       }
       if (solid.kind !== "panel" && solid.kind !== "opening-hit") return drawing;
@@ -2114,21 +2168,22 @@ export class FloorplanCard extends LitElement {
     this._zoomedAreaId = this._zoomedAreaId === a.id ? undefined : a.id;
   }
 
-  /**
-   * A gesture on a room (issue #181): its configured action, or — for a tap
-   * with nothing configured — the zoom the room has always done.
-   *
-   * The fallback is what keeps this backwards compatible. Every plan drawn
-   * before areas had actions has three unset gestures, so every tap still
-   * zooms and hold and double-tap still do nothing.
-   */
+  /** Both room polygons and 3D roofs use the same recognizer. Ordinary taps stay immediate. */
+  private _areaGestures(a: Area) {
+    const zoom = areaZoomGesture(a);
+    return {
+      hasHold: zoom === "hold" || hasAction(areaActionForGesture(a, "hold")?.config),
+      hasDoubleClick: zoom === "double_tap" || hasAction(areaActionForGesture(a, "double_tap")?.config),
+    };
+  }
+
   private _onAreaAction(
     ev: CustomEvent<{ action: "tap" | "hold" | "double_tap" }>,
     a: Area,
   ): void {
     const press = areaActionForGesture(a, ev.detail.action);
     if (!press) {
-      if (ev.detail.action === "tap") this._onAreaClick(a);
+      if (ev.detail.action === areaZoomGesture(a)) this._onAreaClick(a);
       return;
     }
     if (!this.hass) return;
@@ -2592,6 +2647,8 @@ export class FloorplanCard extends LitElement {
               class="label ${visual === nothing ? "inflow" : ""} label-${side} ${spaceOnly && side === "below" ? "centred" : ""}"
               style="font-size:${overlayLength(itemLabelSize(item.labelSize), scale)};${labelColor
             ? `color:${labelColor};`
+            : ""}${item.labelBreak
+            ? "white-space:pre;text-align:center;"
             : ""}"
               >${labelText}</span
             >`
@@ -3349,7 +3406,7 @@ export class FloorplanCard extends LitElement {
                 ${paints.map((p, i) => {
                   const fid = `${this._wallMaskId}-ll-${i}`;
                   return svg`<filter id=${fid} color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values=${gainMatrix(p.gain)} /></filter>
-                    <image class="fp-light-layer" href=${p.href} x="0" y="0" width=${c.width} height=${c.height}
+                    <image class="fp-light-layer ${p.flicker ? "fp-flicker" : ""}" href=${p.href} x="0" y="0" width=${c.width} height=${c.height}
                       preserveAspectRatio=${imageFitRatio(active.imageFit)}
                       filter=${`url(#${fid})`} style="mix-blend-mode: plus-lighter" />`;
                 })}
@@ -3389,12 +3446,30 @@ export class FloorplanCard extends LitElement {
                       ${(PLUS_LIGHTER ? o.paints : []).map((p, i) => {
                         const fid = `${mid}-ll-${i}`;
                         return svg`<filter id=${fid} color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values=${gainMatrix(p.gain)} /></filter>
-                          <image href=${p.href} x="0" y="0" width=${c.width} height=${c.height} preserveAspectRatio=${fit}
+                          <image class=${p.flicker ? "fp-flicker" : ""} href=${p.href} x="0" y="0" width=${c.width} height=${c.height} preserveAspectRatio=${fit}
                             filter=${`url(#${fid})`} style="mix-blend-mode: plus-lighter" />`;
                       })}
                     </g>`;
                 })}
               </g>`;
+            })()}
+            ${(() => {
+              // Screens (Floor.screens): a media player's picture on a TV,
+              // mapped onto its parallelogram — see screens.ts.
+              // A capture that is entirely black (a streaming app blocks it)
+              // is skipped, so a TV light layer can stand in for it. Each
+              // picture is measured once, off-screen; until it is, it waits.
+              // The player's state comes from renderHass, so History Replay
+              // decides it; screens.ts hides the picture during replay.
+              const scr0 = screenPaints(active, renderHass, {
+                hassUrl: this.hass?.hassUrl ? (path: string) => this.hass!.hassUrl!(path) : undefined,
+                replay: replayState.enabled,
+              });
+              this._screenInView = new Set(scr0.map((p) => p.href));
+              const scr = scr0.filter((p) => p.showBlank || this._screenIsBlank(p.href) === false);
+              if (!scr.length) return nothing;
+              return svg`<g class="fp-screens">${scr.map((p) => svg`<image class="fp-screen" href=${p.href} x="0" y="0" width="1" height="1"
+                  preserveAspectRatio="none" transform=${p.matrix} opacity=${p.opacity} />`)}</g>`;
             })()}
             ${active.areas?.map((a, areaIndex) => {
                 // Rooms answer gestures now (issue #181). The hit target is
@@ -3406,13 +3481,7 @@ export class FloorplanCard extends LitElement {
                     tabindex=${acts ? "0" : nothing}
                     @action=${(ev: CustomEvent<{ action: "tap" | "hold" | "double_tap" }>) =>
                     this._onAreaAction(ev, a)}
-                    .actionHandler=${actionHandler({
-                      // Only wait out the timers when a gesture can resolve:
-                      // otherwise every tap on an ordinary room would sit for
-                      // 500ms before zooming.
-                      hasHold: hasAction(areaActionForGesture(a, "hold")?.config),
-                      hasDoubleClick: hasAction(areaActionForGesture(a, "double_tap")?.config),
-                    })}>
+                    .actionHandler=${actionHandler(this._areaGestures(a))}>
                   ${renderArea(lineArt ? {
                       ...a, color: "#fff", opacity: 1,
                       activeOpacity: a.activeOpacity ?? a.opacity ?? 0.25
@@ -4118,6 +4187,14 @@ export class FloorplanCard extends LitElement {
         transition: none;
       }
     }
+    /* A light layer that pulses (FloorLightLayer.flicker), like a TV changing scenes. */
+    .fp-flicker { animation: fp-flicker 7s infinite; }
+    @keyframes fp-flicker {
+      0% { opacity: 1; } 9% { opacity: 0.72; } 14% { opacity: 0.95; } 31% { opacity: 0.8; }
+      38% { opacity: 1; } 52% { opacity: 0.66; } 57% { opacity: 0.9; } 74% { opacity: 0.78; }
+      83% { opacity: 1; } 91% { opacity: 0.85; } 100% { opacity: 1; }
+    }
+    @media (prefers-reduced-motion: reduce) { .fp-flicker { animation: none; } }
     /* Overlays (Floor.overlays) fade in and out rather than snapping. */
     .fp-overlay { opacity: 0; transition: opacity 0.6s ease; }
     .fp-overlay.shown { opacity: 1; }

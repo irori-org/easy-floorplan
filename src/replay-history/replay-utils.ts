@@ -5,6 +5,16 @@ import { entityIsActive } from "../render";
 import { resolveReplayEventColor, type HistoryEventInput } from "./history-service";
 import { ReplayScopeService } from "./replay-scope";
 
+// Use current registry names even during replay. Removed entities may still
+// have a friendly name in history.
+export function replayEventName(event: HistoryEventInput, currentName?: string): string | undefined {
+  const name = currentName?.trim();
+  if (name) return name;
+  const recorded = event.attributes?.friendly_name;
+  if (typeof recorded !== "string") return undefined;
+  return recorded.trim().replace(/^./, c => c.toUpperCase()) || undefined;
+}
+
 export function getDefaultReplayWindow(config: FloorplanCardConfig | undefined): { start: number; end: number } {
   const now = Date.now() / 1000;
   const configuredLookback = config?.historyReplay?.lookbackSeconds;

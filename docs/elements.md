@@ -310,7 +310,7 @@ state, rooms and furniture recolor, markers glide, icons spin.
 
 A tap used to change nothing on screen until the entity itself came back — which on a
 cover, or a bulb on a slow bridge, is long enough to wonder whether it registered at all.
-Devices now answer the press immediately. Set **Press effect** under **Project**:
+Devices now answer the press immediately. Set **Press effect** under **Project → Devices**:
 
 | Effect | What it does |
 | ------ | ------------ |

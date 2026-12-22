@@ -87,7 +87,7 @@ quotes when saving while retaining the required quotes around `'y'`.
 | `trackers`   | Tracker[]| `[]`               | Live position trackers (see [Tracker](#tracker)).    |
 | `areas`      | Area[]   | `[]`               | Named room polygons (see [Area](#area)).          |
 | `panels`     | FloorInfoPanel[] | `[]`         | Floating callout HUD and telemetry panels (see [Callout panels](callout-panels.md)). |
-| `symbols`    | map      | —                  | Furniture symbols this plan defines for itself, merged over the shipped library. See [Drawing your own](#drawing-your-own). |
+| `symbols`    | map      | —                  | Furniture symbols this plan defines for itself, merged over the shipped library. See [Drawing your own](elements.md#drawing-your-own). |
 | `historyReplay` | object | disabled | Optional history replay controls. Set `enabled: true` to show replay controls and load Home Assistant history for mapped entities only. |
 
 When `floors` is present each floor carries its own `walls`, `openings`, `items`, `texts`,
@@ -251,23 +251,23 @@ wall automatically scale to match its height. Editor: **Height**. See
 **`kind`** is `wall` (the default, never written) or `railing` — the low edge of a
 balcony, terrace or gallery. A railing is drawn at 40% of the wall weight, lamp light and
 sunlight carry on over it, and it seals off no dead space. Editor: **Kind**. See
-[Balcony railings](appearance.md#balcony-railings).
+[Balcony railings](elements.md#balcony-railings).
 
 ## Opening (door / window / skylight / passage)
 
 A `skylight` is a hole in the **ceiling** — a velux, a roof light, a lantern —
 rather than in a wall, so it reads a slightly different set of these fields.
 See [Skylights](lighting.md#skylights) for what the sun does with one and
-[Roof windows](appearance.md#roof-windows) for how it is drawn.
+[Roof windows](elements.md#roof-windows) for how it is drawn.
 
 | Field         | Type                        | Description                                            |
 | ------------- | --------------------------- | ------------------------------------------------------ |
 | `id`          | string                      | Unique id.                                             |
-| `type`        | `door` \| `window` \| `skylight` \| `passage` | The kind of opening. A `passage` is a gap in the wall with nothing in it — an open doorway or an archway: it cuts the wall like a door but draws no leaf, arc or jambs, and is always open to light, so it ignores `motion`, `sash`, `sashSpan`, `sliderStyle`, `glazed` and `invert`. See [Passages](appearance.md#passages). A `skylight` snaps to no wall, cuts no wall band, opens no doorway for a lamp's pool, and is never the way into a [dead space](behavior.md#dead-spaces) — it is not in a wall to begin with. It is always top-hung, so it ignores `motion`, `sash`, `sashSpan`, `sliderStyle` and `flipH`. |
+| `type`        | `door` \| `window` \| `skylight` \| `passage` | The kind of opening. A `passage` is a gap in the wall with nothing in it — an open doorway or an archway: it cuts the wall like a door but draws no leaf, arc or jambs, and is always open to light, so it ignores `motion`, `sash`, `sashSpan`, `sliderStyle`, `glazed` and `invert`. See [Passages](elements.md#passages). A `skylight` snaps to no wall, cuts no wall band, opens no doorway for a lamp's pool, and is never the way into a [dead space](behavior.md#dead-spaces) — it is not in a wall to begin with. It is always top-hung, so it ignores `motion`, `sash`, `sashSpan`, `sliderStyle` and `flipH`. |
 | `width`       | number                      | **Skylights only**: the other plan dimension, across `length`. A roof window is a rectangle you look down on, so it needs both sides — and the patch of sun it lays is that rectangle, moved. Defaults to 0.62 of `length` (portrait, like an ordinary velux). |
 | `ceilingHeight` | number (clamped `0.1`–`8`) | **Skylights only**: how high the ceiling is here, as a multiple of an ordinary storey (default `1`). Not a distance — the plan has no vertical unit — but the multiplier on how far the patch of light slides before it lands, which is the only thing a ceiling height changes about a plan view. `2` is a stairwell, `0.6` a low attic. Scales `skylightDrop`. The editor's slider offers `0.2`–`4`, which is the useful range; YAML may go further and is clamped. |
 | `sill`        | number (clamped `0`–`0.8`)  | **Windows only**: sill height as a share of the wall height (default `0.35`). `0` is a floor-to-ceiling window — a French window, a glazed wall — whose glass starts at the floor; `0.6` a high bathroom window. Only the 3D view draws it: a plan shows a window the same at any height, and the light is worked out on the plan. The editor offers it as **Sill height** under **Properties**. |
-| `motion`      | `swing` \| `slide` \| `roll` \| `fixed` \| `awning` | How it moves: hinged (default), sliding panels, a roll-up curtain (garage / roller shutter), `fixed` — a window that does not open (bay, picture, sealed pane) — or `awning`, hinged at the head and swung out at the sill. A fixed opening draws no leaf and no arc, ignores `entity` for its drawing, and never counts as a gap; glazing still applies, so it passes daylight like the glass it is. See [Top-hinged windows](appearance.md#top-hinged-windows) for `awning`. |
+| `motion`      | `swing` \| `slide` \| `roll` \| `fixed` \| `awning` | How it moves: hinged (default), sliding panels, a roll-up curtain (garage / roller shutter), `fixed` — a window that does not open (bay, picture, sealed pane) — or `awning`, hinged at the head and swung out at the sill. A fixed opening draws no leaf and no arc, ignores `entity` for its drawing, and never counts as a gap; glazing still applies, so it passes daylight like the glass it is. See [Top-hinged windows](elements.md#top-hinged-windows) for `awning`. |
 | `sunlight`    | boolean                     | `false` takes this opening out of the **natural** light entirely — both [Sunlight](lighting.md#sunlight) and [Ambient daylight](lighting.md#ambient-daylight) — it admits no light and blocks it like wall, however open it is drawn. Editor: **Lets sunlight in**. For the solid door with no sensor, which the plan draws open. |
 | `glazed`      | boolean                     | Lets light through even when shut. Defaults per type — a window and a skylight are glass, a door is not. Set `true` on a **patio or French door**, which is drawn as a door because that is how it swings but is a wall of glass; set `false` on an opaque window like a glass-brick panel or a hatch, which then admits light only as far as it is open. Every light layer reads it — [Sunlight](lighting.md#sunlight), [Ambient daylight](ambient-daylight.md) and a lamp's own pool — so glass is glass to all three. A **skylight** is the exception, and only for ambient: that layer finds its sources by which Area boundary an opening sits on, and a roof light sits inside a room rather than on its edge, so it is not a V1 ambient source and its glazing is not read there. Direct sunlight and a lamp's pool are unaffected. A `motion: roll` window is the exception: that is a roller shutter standing in for the glass, so it is judged by how far down it is. **On a skylight this is the field to know about**: glazed (the default), the sash makes no difference to the light and only the blind does, which is the truth about a velux and a surprise to anyone who bound the sash expecting a switch. `false` is the roof **hatch** — a loft door, a smoke vent, a lantern with a solid flap — where the sash itself is what lets the light in. |
 | `sashSpan`    | number (0.05–1)             | Share of the opening the operable leaf covers; the rest is drawn as a fixed pane — thin glass on a window, a solid panel on a door. Default 1 (the leaf fills the frame). Single-**leaf** swing openings, doors included — a double already splits the frame between its leaves. The leaf hangs at the hinge jamb, so `flipH` moves it and its pane together, and a half-width leaf swung wide open clears half the opening rather than all of it. Values below `0.05` are clamped to it: a leaf of no width is a fixed pane, which `motion: fixed` says properly. |
@@ -283,7 +283,7 @@ See [Skylights](lighting.md#skylights) for what the sun does with one and
 | `angle`       | number                      | Rotation in degrees.                                   |
 | `entity`      | string                      | Contact `binary_sensor`, `cover` or `lock` driving open/closed (a `cover`'s `current_position` gives partial travel). A **lock** reads `unlocked` as open and `locked` as closed — see [Doors on locks](behavior.md#doors-on-locks). |
 | `secondaryEntity` | string                  | Anything with **two leaves**: a second contact / `cover` for the other leaf, so each moves on its own state. That means the two-panel sliders (`biparting`, `biparting-bypass`, `converging`) and any hinged double — a casement window, or a `sash: double` door. `entity` drives the leaf at the −x jamb, so `flipH` swaps which sensor draws which. Unset = both follow `entity`; ignored where there is only one leaf. |
-| `tiltEntity`  | string                      | Hinged windows only: a tilt-and-turn window's tilt sensor, an angle in degrees (a Shelly BLU Door/Window's `rotation`) or an on/off contact. While `entity` reads open and this reads tilted, the sash is drawn shut in its frame with its head leaning in (a dashed V in plan, leaning in 3D), and the light layers count it as only a little open. When `entity` reads shut the window is shut, whatever this says. A handle sensor whose `entity` state is `tilted` needs none. On a double sash the tilt is the first leaf's. See [Tilt-and-turn windows](#tilt-and-turn-windows). |
+| `tiltEntity`  | string                      | Hinged windows only: a tilt-and-turn window's tilt sensor, an angle in degrees (a Shelly BLU Door/Window's `rotation`) or an on/off contact. While `entity` reads open and this reads tilted, the sash is drawn shut in its frame with its head leaning in (a dashed V in plan, leaning in 3D), and the light layers count it as only a little open. When `entity` reads shut the window is shut, whatever this says. A handle sensor whose `entity` state is `tilted` needs none. On a double sash the tilt is the first leaf's. See [Tilt-and-turn windows](elements.md#tilt-and-turn-windows). |
 | `tiltThreshold` | number (°)                | The angle at or above which a numeric `tiltEntity` reads tilted. Default `2`. Ignored for an on/off sensor. |
 | `tiltFull`    | number (°)                  | The angle a numeric `tiltEntity` reads fully tilted, against the tilt stop. Between `tiltThreshold` and this the sash leans in proportion. Default `5`. Ignored for an on/off sensor, which tilts all or nothing. |
 | `invert`      | boolean                     | Flip the open/closed interpretation.                   |
@@ -303,33 +303,7 @@ See [Skylights](lighting.md#skylights) for what the sun does with one and
 
 ### Tilt-and-turn windows
 
-A tilt-and-turn window opens two ways: tilted, leaning in from its head, or swung open
-like a casement. Most contact sensors read open for both, so bind the sensor that tells
-them apart as `tiltEntity`:
-
-```yaml
-- id: living_window
-  type: window
-  sash: single
-  'x': 300
-  'y': 40
-  length: 90
-  angle: 0
-  entity: binary_sensor.living_window          # on when tilted or open
-  tiltEntity: sensor.living_window_rotation    # 0° shut or swung, about 5° tilted
-```
-
-A Shelly BLU Door/Window reports its rotation as 0° shut, about 5° tilted and 0° again
-swung open, so the default `tiltThreshold` of 2° separates them. Raise it if a sensor
-drifts. The angle also sets how far the sash leans: fully at `tiltFull` (5° by default),
-and in proportion below it, so a window part way to its tilt stop draws part tilted. Set
-`tiltFull` to what your sensor reads with the window tilted fully. In the editor, these
-are under **Sensors → Sensor readings** as **Tilt sensor**, **Tilted from** and **Fully tilted at**.
-
-How far a window is *swung* open comes from `entity`, as for any window: a contact is
-shut or open, and a `cover` with a `current_position` draws part open. An accelerometer
-like the Shelly's reads the lean against gravity, so it measures the tilt and not the
-swing.
+See [Tilt-and-turn windows](elements.md#tilt-and-turn-windows) in the elements guide.
 
 ## Item (device)
 
@@ -375,7 +349,7 @@ swing.
 | `area`        | string                                 | the polygon it's in | The room this device belongs to — an area `id` or `name` — for `showOnlyWhenZoomed` to read instead of asking where the device is drawn. For the one that belongs to a room without sitting inside it. |
 | `showState`   | boolean                                | sensors only | Show the entity state in the label line. Governs this device's **own** state only — `readings` show regardless. |
 | `showName`    | boolean                                | `false`      | Show the device's name in the label line (`Name · state` when combined). |
-| `readings`    | `{ entity?, attribute?, showState? }[]` | —           | Everything this device reads beyond its own state — a sensor's humidity and pressure, a plug's power, link quality and battery. These print whatever the **device's** `showState` says, since that one is about the device's own entity. To hide one of *these*, set its **own** `showState: false`, which keeps it bound (the badge can still read it) without printing it. See [More readings per device](configuration.md#more-readings-per-device). |
+| `readings`    | `{ entity?, attribute?, showState? }[]` | —           | Everything this device reads beyond its own state — a sensor's humidity and pressure, a plug's power, link quality and battery. These print whatever the **device's** `showState` says, since that one is about the device's own entity. To hide one of *these*, set its **own** `showState: false`, which keeps it bound (the badge can still read it) without printing it. See [More readings per device](elements.md#more-readings-per-device). |
 | `labelPosition` | `below` \| `above` \| `left` \| `right` \| `auto` | `below`      | Where the label sits relative to the badge. `auto` picks, per device, the side that covers the least wall, opening, other badge or label, room name and plan edge (ties go below, right, left, above), and keeps it until another side is clearly better; the 3D view keeps it below. With `badgeContent: none`, `above`, `left` and `right` keep the badge's space empty, so hiding the badge does not move the label; `below` centres the label on the device's point. |
 | `labelSize`   | number                                 | `12`         | Label line font size (px).                             |
 | `labelBreak`  | boolean                                | `false`      | Put the label's parts (name, state, readings) on their own lines, centred, instead of one line joined by ` · `. Breaks only between parts, never inside a name. Editor: Label → One line each. |
@@ -605,32 +579,12 @@ Detailed models use `elevation.from` as their bottom height in canvas units.
 Their top is the bottom plus `height3d` (or the authored model height).
 `elevation.to` is retained but ignored by detailed models.
 
-The editor's **+ Add** picker draws every symbol at its real size and is searchable — type
-`couch` and you get the sofa and the sectional.
+**`entity`** with `stateColor` / `activeColor` recolors the piece. An `awning` or `curtain`
+bound to a `cover` follows its position, and takes `invert: true` for a cover that reports 100%
+when retracted. See [Furniture](elements.md#furniture).
 
-Bind an **entity** and `stateColor` / `activeColor` recolor the whole diagram — a plant
-goes red when its soil sensor says it needs watering, a cabinet highlights while its
-contact sensor is open.
-
-An **`awning`** or **`curtain`** bound to a `cover` entity is drawn at the cover's position
-(issue #196). Its `w × h` is the fully extended size: an awning at 100 % open, a curtain
-fully closed. As the cover moves, the moving side shrinks toward the edge that stays on
-the wall — an awning folds back to its top edge, a curtain gathers at one end. `hand`
-picks which end a curtain gathers at: the left by default (`hand: right`), the right with
-`hand: left`. `hand: center`
-makes it a pair that meets in the middle and gathers at both ends, still one piece with
-one entity. If the cover drops out, an awning draws retracted and a curtain draws closed.
-A cover that reports 100 % where the piece is retracted (some awnings driven as blinds do)
-takes `invert: true`, **Invert cover position** in the editor; a dropout still draws it
-retracted.
-In 3D the awning hangs under the eaves rather than standing on the floor. Unbound, either
-piece is drawn at full size.
-
-```yaml
-- { id: awning, type: awning, 'x': 400, 'y': 40, w: 300, h: 120, entity: cover.patio_awning }
-- { id: curtains, type: curtain, 'x': 200, 'y': 300, w: 160, h: 12, hand: center,
-    entity: cover.living_room_curtains }
-```
+**`elevation: { from }`** raises a detailed 3D model above the floor. See
+[Per-piece mounting height](elements.md#per-piece-mounting-height).
 
 **`goToFloor`** makes tapping the piece's icon change floor: `up` / `down` move one
 floor, `top` / `bottom` choose the last / first floor, and `main` uses `defaultFloor`
@@ -652,41 +606,10 @@ room. Default `true`.
 card visibility rules (state, numeric_state, screen, user, time, location, and logical groups). See
 [Conditional furniture visibility](behavior.md#conditional-furniture-visibility).
 
-```yaml
-{ id: plant1, type: plant, 'x': 300, 'y': 220, w: 40, h: 40,
-  entity: sensor.ficus_soil_moisture,
-  stateColor: [ { above: 80, color: green }, { above: 65, color: yellow }, { color: red } ] }
-```
-
 ### Drawing your own
 
-The library will never have every piece of furniture — someone always has a wardrobe with
-seven doors. So a symbol is **data**, not code: a list of primitives with numeric attributes
-only, which the card assembles into SVG itself. Nothing you paste is ever parsed as markup.
-
-Define one in a top-level `symbols:` block and use it like any other type:
-
-```yaml
-symbols:
-  wardrobe7:
-    name: wardrobe (7 doors)
-    category: bedroom
-    keywords: [closet, fitted]
-    size: { w: 420, h: 55 }
-    parts:
-      - { rect: [0, 0, 100, 100], rx: 7.3 }
-      - { repeat: 6, step: [14.29, 0], part: { line: [14.29, 0, 14.29, 100], role: line } }
-      - { repeat: 7, step: [14.29, 0], part: { line: [11.4, 40, 11.4, 60], role: line } }
-
-furniture:
-  - { id: w1, type: wardrobe7, 'x': 300, 'y': 90, w: 420, h: 55 }
-```
-
-You don't have to hand-write it: **Project → Symbols** in the editor takes pasted JSON,
-validates it, and drops it into `symbols:` — it then shows up in the picker beside the
-built-ins. If it turns out to be generally useful, the same JSON is what you contribute to
-[`furniture/`](../furniture). The full format is in
-[`furniture/README.md`](../furniture/README.md).
+See [Drawing your own](elements.md#drawing-your-own) in the elements guide, and the
+[symbol format](../furniture/README.md).
 
 ## Tracker
 
@@ -867,157 +790,7 @@ trackers:
 
 ## More readings per device
 
-One device, as many readings as it has. A sensor that reports temperature,
-humidity and pressure needs one badge, not three:
-
-```yaml
-items:
-  - id: study
-    entity: sensor.study_temperature
-    kind: sensor
-    showName: true
-    showState: true
-    readings:
-      - { entity: sensor.study_humidity }
-      - { entity: sensor.study_pressure }
-```
-
-→ `Study · 21.5 °C · 48% · 1013 hPa`, on one line, in the order written.
-
-Each row is `{ entity?, attribute?, showState? }`. `entity` and `attribute` say where the
-number comes from:
-
-| `entity` | `attribute` | reads |
-| --- | --- | --- |
-| set | — | that entity's state |
-| set | set | that attribute of that entity |
-| — | set | that attribute of **this device's own** entity |
-| — | — | nothing — a blank row draws no text |
-
-The third row is what lets one climate entity show four of its own attributes without
-naming itself four times. The fourth is why the editor's **+ Add entity** can hand you an
-empty row without a `—` appearing on the plan.
-
-### Bound, but not printed
-
-`showState: false` on a row keeps the entity bound to the device without putting its value
-in the label:
-
-```yaml
-  - id: desk_plug
-    entity: switch.desk_plug
-    kind: switch
-    badgeContent: value
-    badgeEntity: 0             # the badge shows the power
-    readings:
-      - { entity: sensor.desk_plug_power, showState: false }
-```
-
-The badge reads `1.2 kW` in its circle and the label does not repeat it. The card still
-watches the entity, so the badge stays live.
-
-**Hiding a row does not renumber the others.** `badgeEntity` indexes the whole list,
-visible or not, so switching a row off cannot silently repoint the badge at a different
-entity. A device whose every extra row is hidden draws no label at all, and the editor
-stops offering the label's size and position for it.
-
-### Readings ignore the device's "Show state"
-
-That is the point of them. A smart plug already says on/off through its badge colour, so
-its label should carry the *other* numbers and not the word "on":
-
-```yaml
-  - id: desk_plug
-    entity: switch.desk_plug
-    kind: switch
-    showName: true
-    showState: false          # the badge colour already says on/off
-    readings:
-      - { entity: sensor.desk_plug_power }
-      - { entity: sensor.desk_plug_lqi }
-      - { attribute: battery }
-```
-
-→ `Desk plug · 1.2 kW · 84 · 84`. The device's `showState` is about its **own** entity;
-the readings are their own statement, and each carries its own `showState` for the times
-you want one bound but not printed (above).
-
-### One list, not two mechanisms
-
-There used to be a `secondaryEntity` / `secondaryAttribute` pair — one extra reading, with
-its own pair of dropdowns and its own rule about when it showed. It is now simply the
-**first row of `readings`**: still read, so no existing plan breaks, but with no field of
-its own in the editor, and rewritten into `readings` the first time you touch a device's
-readings. The order on the label is `entity`, then that legacy row, then the rest.
-
-The badge follows the same list. **Badge reads** offers one option per reading rather than
-just "the second one", so a plug reporting power, link quality and battery can badge
-whichever it likes:
-
-```yaml
-    badgeContent: value
-    badgeEntity: 1            # index into readings; "primary" is the device itself
-```
-
-`badgeEntity: secondary` still works and means index `0`.
-
-A thermostat that should show tenths reads them off its temperature sensor, or rounds its
-own reading to a fixed count:
-
-```yaml
-  - id: hall_thermostat
-    entity: climate.hall
-    kind: climate
-    badgeContent: value
-    badgeEntity: 0            # the first reading below
-    badgeDecimals: auto       # that sensor's display precision: 18.4°
-    readings:
-      - { entity: sensor.hall_temperature, showState: false }
-```
-
-`badgeDecimals: 1` on the thermostat alone shows its `current_temperature` as `18.4°` too.
-
-> **Upgrading?** One behaviour changed with the merge. `secondaryEntity` used to be part of
-> the state line, so it only showed while **Show state** was on — which is off by default
-> for anything that isn't a `sensor`. As a reading it now shows on its own terms. If you
-> have a light or a switch with a second entity and Show state off, a reading will appear
-> under it that wasn't there before; delete that row, or leave it — it is the number you
-> pointed the device at. Sensors, which show state by default, are unaffected.
-
-In the editor these sit **directly under the entity** as **Other entities**, added one at a
-time with **+ Add entity** rather than by putting four entity dropdowns on every device
-that will never use them. Each row's attribute box is HA's own attribute picker, listing
-what that entity actually has.
-
-Every element's inspector opens on **Properties** (dimensions and main fields) and
-puts the rest into tabs — **Sensors** or **Readings**, **Style**, **Actions** and
-**Visibility**, where applicable. Groups with nothing to offer are left out — a sensor
-gets no Effects group, a device that draws no label gets no Label group, and an opening
-with no shutter gets no Shutter group.
-
-| Element | Tabs and groups |
-| --- | --- |
-| Device | **Properties** · **Readings** (Sensor readings) · **Style** (Label, Badge, State colors, Effects) · **Actions** (Tap, hold & double-tap) · **Visibility** |
-| Door / window / skylight / passage | **Properties** · **Sensors** (Sensor readings, Shutter) · **Style** (Badge, State colors, Sunlight) · **Actions** (Tap, hold & double-tap) |
-| Furniture | **Properties** · **Sensors** (Sensor readings, State colors) · **Actions** (Tap, hold & double-tap) · **Visibility** |
-| Room | **Properties** · **Sensors** (Sensor readings, State colors, Home Assistant area) · **Actions** (Tap, hold & double-tap) |
-| Tracker | **Properties** · **Sensors** · **Marker** |
-| Project | **Plan** (Canvas, Storey, Background, Trace template, Floor switcher) · **Style** (Plan style, Named colors) · **View** (View, Rotation, Size, Rooms) · **Lighting** (Sunlight, Night dimming) · **Devices** · **Symbols** |
-
-Walls and text keep a plain list: a wall is thickness and length, a text is its words, size
-and angle. A heading over one or two fields is chrome rather than structure.
-
-### Per-piece mounting height
-
-A furniture entry can set `elevation: { from: 100 }` to place its detailed model
-100 canvas units above the floor. The editor calls this **Height above floor**.
-The placed value overrides the symbol's `elevation.from`, which defaults to zero.
-Zero explicitly places the piece on the floor; clearing the field restores the
-symbol default. `height3d` remains the piece's independent physical height.
-`elevation.to` is preserved but ignored for detailed rendering.
-
-```yaml
-furniture:
-  - { id: tv_living, type: tv, x: 400, "y": 300, w: 120, h: 10, elevation: { from: 100 } }
-  - { id: tv_bedroom, type: tv, x: 800, "y": 300, w: 90, h: 10, elevation: { from: 140 } }
-```
+<a name="bound-but-not-printed"></a><a name="readings-ignore-the-devices-show-state"></a><a name="one-list-not-two-mechanisms"></a><a name="per-piece-mounting-height"></a>
+See [More readings per device](elements.md#more-readings-per-device) and
+[Per-piece mounting height](elements.md#per-piece-mounting-height) in the elements guide, and
+[Inspector tabs](editor.md#inspector-tabs) in the editor guide.

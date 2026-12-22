@@ -24,6 +24,22 @@ destinations together. Tabs stay visible while fields scroll; Left/Right, Home a
 End move keyboard focus between tabs. **Choose a sensor** on an unbound opening's
 Actions page opens Sensors and moves focus to that tab.
 
+### Inspector tabs
+
+Every element opens on **Properties**. The other settings are in tabs, and a group with nothing
+to offer is left out:
+
+| Element | Tabs and groups |
+| --- | --- |
+| Device | **Properties** · **Readings** (Sensor readings) · **Style** (Label, Badge, State colors, Effects) · **Actions** (Tap, hold & double-tap) · **Visibility** |
+| Door / window / skylight / passage | **Properties** · **Sensors** (Sensor readings, Shutter) · **Style** (Badge, State colors, Sunlight) · **Actions** (Tap, hold & double-tap) |
+| Furniture | **Properties** · **Sensors** (Sensor readings, State colors) · **Actions** (Tap, hold & double-tap) · **Visibility** |
+| Room | **Properties** · **Sensors** (Sensor readings, State colors, Home Assistant area) · **Actions** (Tap, hold & double-tap) |
+| Tracker | **Properties** · **Sensors** · **Marker** |
+| Project | **Plan** (Canvas, Storey, Background, Trace template, Floor switcher) · **Style** (Plan style, Named colors) · **View** (View, Rotation, Size, Rooms) · **Lighting** (Sunlight, Night dimming) · **Devices** · **Symbols** |
+
+Walls and text have one plain list of settings.
+
 ### Drawing and zoom
 
 At wide desktop sizes the drawing tools sit in a rail beside the plan.

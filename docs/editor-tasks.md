@@ -51,7 +51,7 @@ door. See [Wall](configuration.md#wall).
 A **passage** is a doorway with no door in it: the card draws the gap and nothing else, and
 it is always open. A **skylight** is a hole in the ceiling, so it has two sizes,
 **Length** and **Width**, and reads a slightly different set of fields — see
-[Roof windows](appearance.md#roof-windows) and [Skylights](lighting.md#skylights).
+[Roof windows](elements.md#roof-windows) and [Skylights](lighting.md#skylights).
 
 ```yaml
 openings:

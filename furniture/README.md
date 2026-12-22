@@ -262,5 +262,5 @@ fallback. The 2D drawing remains unchanged.
 
 ### Per-piece mounting height
 
-See [Per-piece mounting height](../docs/configuration.md#per-piece-mounting-height)
+See [Per-piece mounting height](../docs/elements.md#per-piece-mounting-height)
 for instance overrides and editor settings.

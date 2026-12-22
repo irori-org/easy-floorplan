@@ -90,9 +90,12 @@ quotes when saving while retaining the required quotes around `'y'`.
 | `symbols`    | map      | —                  | Furniture symbols this plan defines for itself, merged over the shipped library. See [Drawing your own](#drawing-your-own). |
 | `historyReplay` | object | disabled | Optional history replay controls. Set `enabled: true` to show replay controls and load Home Assistant history for mapped entities only. |
 
-When `floors` is present each floor carries its own `walls`, `openings`, `items`, `texts`,
-`furniture`, `trackers`, `areas` and `panels`. The top-level arrays describe a single implicit floor
-and remain valid for backward compatibility.
+Without `floors`, the card groups top-level `walls`, `openings`, `items`, `texts`,
+`furniture`, `trackers`, `areas`, `roofs` and `panels` into a single floor. Once you
+list a floor under `floors:`, the card reads those lists from each floor instead.
+[Screens](#screens), [light layers](lighting.md#rendered-light-layers) and
+[overlays](lighting.md#things-that-come-and-go-overlays) require `floors:` even
+on a single-floor plan.
 
 ### Palette
 
@@ -156,7 +159,7 @@ every value it loaded either way; the cap only decides what gets a marker.
 
 ## Floor
 
-`{ id, name, short?, color?, haFloor?, image?, imageFit?, imageOpacity?, walls, openings, items, texts, furniture, trackers, areas, panels }`
+`{ id, name, short?, color?, haFloor?, image?, imageFit?, imageOpacity?, lightLayers?, overlays?, screens?, walls, openings, items, texts, furniture, trackers, areas, panels }`
 — a named floor with its own elements. Add, rename, reorder, switch and delete floors from
 the editor's **floor** controls; the card shows a switcher when there is more than one.
 
@@ -196,28 +199,41 @@ distorted anyway.
 - **`overlays`** — cut-outs of things that come and go (a car on the driveway, a door
   drawn open), shown while an entity is in a given state and lit by their own light
   layers. See [Things that come and go](lighting.md#things-that-come-and-go-overlays).
-- **`screens`** — a media player's picture shown on a TV in the plan: `{ entity, corners:
-  { tl, tr, bl }, states?, opacity?, showBlank? }`. The picture (`entity_picture`, e.g. the screen
-  capture of an Android TV / Fire TV media player, or album art) is stretched onto the
-  parallelogram given by the screen's top-left, top-right and bottom-left corners on the
-  canvas, and follows the entity as the picture changes. It shows in any state but `off`,
-  `standby`, `unavailable` and `unknown`, or only in the listed `states`. A capture that is entirely
-  black (a streaming app that blocks screen capture) is not drawn unless `showBlank: true`,
-  so a TV light layer (`flicker: true`) can stand in for it. During [History Replay](#history-replay)
-  no picture is drawn: the player's picture is not part of its history, so live content would
-  pass as the past. On a plan rendered with an
-  orthographic camera every flat rectangle is a parallelogram on the canvas, so three
-  corners place it exactly.
 
-  Screens are set in YAML only for now: the visual editor has no fields for them yet.
+### Screens
 
-  ```yaml
-  screens:
-    - entity: media_player.living_room_tv
-      corners: { tl: { x: 675, 'y': 88 }, tr: { x: 703, 'y': 144 }, bl: { x: 675, 'y': 112 } }
-  ```
+**YAML only.** To show a media player's picture on a TV in the plan, add `screens`
+to an entry in `floors:`, even for a single floor. The card ignores `screens` at
+the top level. If your plan uses top-level `walls`, `items` or other element lists,
+move them into that floor too.
 
-  ![A TV in a rendered demo apartment showing the player's picture, changing with it, and an all-black capture skipped](img/screens.gif)
+```yaml
+floors:
+  - id: ground
+    name: Ground floor
+    screens:
+      - entity: media_player.living_room_tv
+        corners:
+          tl: { x: 675, 'y': 88 }
+          tr: { x: 703, 'y': 144 }
+          bl: { x: 675, 'y': 112 }
+```
+
+`{ entity, corners: { tl, tr, bl }, states?, opacity?, showBlank? }`
+
+The player's `entity_picture` (e.g. an Android TV or Fire TV screen capture, or album
+art) updates live. Mark the top-left, top-right and bottom-left corners of the screen
+on the canvas. The card stretches the picture onto that parallelogram. On a plan
+rendered with an orthographic camera, three corners place it exactly.
+
+The picture shows in any state but `off`, `standby`, `unavailable` and `unknown`, or
+only in the listed `states`. A capture that is entirely black (a streaming app that
+blocks screen capture) is not drawn unless `showBlank: true`, so a TV light layer
+(`flicker: true`) can stand in for it. During [History Replay](#history-replay) no
+picture is drawn: the player's picture is not part of its history, so live content
+would pass as the past.
+
+![A TV in a rendered demo apartment showing the player's picture, changing with it, and an all-black capture skipped](img/screens.gif)
 
 ### Background images on older WebViews
 
@@ -392,6 +408,9 @@ domain stays raw.
 
 ### Follow a room
 
+**YAML only.** Add `follow` to a device in `items`. On a plan with `floors:`,
+put the device in the `items` list of the floor where it should appear.
+
 `follow` moves a device to whichever room an entity names: a room-presence sensor
 (Bermuda, ESPresense, a vacuum's "current room") whose state is a room's name. With a
 person and `badgeContent: picture`, their photo floats in the room they are in and glides
@@ -401,6 +420,8 @@ to the next one as they move.
 items:
   - id: florian
     entity: person.florian
+    x: 120
+    'y': 80
     badgeContent: picture
     follow:
       entity: sensor.bermuda_florian_phone_area   # state: "Kitchen", "Guest Room", …
@@ -414,8 +435,8 @@ items:
 ![Two people's photos following their room sensors: one moves from the living room to the kitchen and back, the other from the kitchen to the bedroom; two in the same room line up side by side.](img/follow-room.gif)
 
 - The device sits at the label point of the [area](#area) whose `name` (or `id`) matches the
-  state, ignoring case, or at the `at` position given for that state. `x` / `y` are not used
-  while it follows.
+  state, ignoring case, or at the `at` position given for that state. Keep the device's
+  `x` and [quoted `'y'`](#writing-coordinates-in-yaml) even though `follow` positions the badge.
 - A state that names no room (`unknown`, `not_home`, a room this plan doesn't have) hides
   the device. Add a `visibility` condition to show it only while the person is home.
 - Devices in the same room line up side by side around its point, in list order.

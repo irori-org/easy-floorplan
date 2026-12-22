@@ -212,6 +212,7 @@ door back. A type you chose by hand is never overruled.
   default when the opening has its own entity too, since it's how you find the second one.
   Off for a shutter bound alone — switch it on for a roll-up shutter without a window
   contact behind it, whose raised curtain leaves only its track line.
+  ![A shutter alone has no badge by default. Turning on Shutter icon shows the same badge as a shutter paired with a door.](img/shutter-icon-alone.png)
 - **Invert door animation** (**Invert window animation** on a window) — flip the
   open/closed interpretation (and the percentage) for sensors wired the other way. A bound
   shutter gets its own **Invert shutter animation**, since a reed contact on the panels

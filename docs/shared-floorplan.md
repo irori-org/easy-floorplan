@@ -63,6 +63,10 @@ are locked. Edit them in the original source card. The receiving editor saves on
 changed display settings and local device items, without copying the shared drawing.
 Removing an override in YAML restores inheritance.
 
+| Add a local device | Select an inherited wall |
+| --- | --- |
+| ![The Area editor with a source floor selected and Device as the only option under Add.](img/area-editor-source.png) | ![The selected wall is highlighted in blue. The Selection tab directs you to edit it in the source card.](img/area-editor-inherited.png) |
+
 Add devices using the canvas editor. On a single selected floor they are stored in
 `items`; for multiple floors they are stored under `floors: [{id, items}]`. IDs must
 be unique within each floor, including inherited items. Local devices can be moved,

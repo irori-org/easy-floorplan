@@ -294,6 +294,10 @@ renderer contract.
 
 ## Rendered light layers
 
+**YAML only.** Put `lightLayers` and [`overlays`](#things-that-come-and-go-overlays)
+alongside `image` in the same [floor](configuration.md#floor) under `floors:`,
+even for a single floor. The card ignores both at the top level.
+
 The sunlight, glows and spots above are drawn by the card: they suit a plan drawn as walls
 and openings. A background **rendered from a 3D model** (Blender, SketchUp, an architect's
 visualisation) already has walls, furniture and shadows in the picture, and painted glows
@@ -358,10 +362,14 @@ renderer's shadows, bounce light and the way light stops at a wall all stay exac
 
 ### Things that come and go: overlays
 
-A car on the driveway, the garage door standing open: `overlays` draws a **cut-out** of
-the object over the plan while an entity says it is there.
+**YAML only.** Add `overlays` to the same entry in `floors:` as the background
+`image`. Each overlay draws a **cut-out** over the plan while an entity says it is
+there, such as a car on the driveway or an open garage door.
 
 ```yaml
+floors:
+  - id: ground
+    image: /local/plan/base.jpg
     overlays:
       - image: /local/plan/car_explorer.png     # PNG with alpha, same framing as the floor image
         entity: person.ford_explorer

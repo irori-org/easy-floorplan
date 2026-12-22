@@ -27,7 +27,7 @@ export class AreaFloorplanCard extends LitElement {
   getCardSize() { return this._card.getCardSize(); }
   getGridOptions() { return this._card.getGridOptions(); }
   public setConfig(config: FloorplanCardConfig): void {
-    if (!config?.source) throw new Error("Area Floorplan requires a source card. Set source.dashboard and source.view in YAML.");
+    if (!config?.source) throw new Error("Choose a Source view in the Area card editor or set source.view in YAML.");
     ++this._request;
     this._stopWatch();
     this._raw = structuredClone(config);
@@ -95,7 +95,7 @@ export class AreaFloorplanCard extends LitElement {
   }
   protected render() {
     if (this._error) return html`<ha-card><p role="alert">${this._error}</p><ha-button @click=${() => this._load()}>Retry source</ha-button></ha-card>`;
-    if (!this._config) return html`<ha-card><p role="status">${typeof this._raw?.source?.view === "string" && this._raw.source.view.trim() ? "Loading floorplan source…" : "Set source.view in YAML to choose a source floorplan."}</p></ha-card>`;
+    if (!this._config) return html`<ha-card><p role="status">${typeof this._raw?.source?.view === "string" && this._raw.source.view.trim() ? "Loading floorplan source…" : "Choose a Source view in the Area card editor to load a floorplan."}</p></ha-card>`;
     return html`${this._card}`;
   }
 }

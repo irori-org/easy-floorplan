@@ -1932,14 +1932,14 @@ export function itemHiddenWhenInactive(
  * fixable rather than becoming furniture the user cannot get back.
  */
 export function itemHiddenUntilZoomed(
-  item: Pick<FloorItem, "showOnlyWhenZoomed" | "planArea" | "plan_area" | "area" | "x" | "y">,
+  item: Pick<FloorItem, "showOnlyWhenZoomed" | "planArea" | "area" | "x" | "y">,
   zoomedArea: Area | undefined
 ): boolean {
   if (!item.showOnlyWhenZoomed) return false;
   if (!zoomedArea) return true;
   // Named room wins over geometry: it is the explicit answer, and it is the
   // only one available for a device drawn outside every polygon.
-  const planArea = item.planArea ?? item.plan_area ?? item.area;
+  const planArea = item.planArea ?? item.area;
   if (planArea) return planArea !== zoomedArea.id && planArea !== zoomedArea.name;
   return !pointInPolygon(zoomedArea.points ?? [], item.x, item.y);
 }

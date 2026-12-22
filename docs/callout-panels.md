@@ -1,12 +1,12 @@
-# Spatial Telemetry Callout Info-Panels
+# Callout panels
 
-Spatial telemetry callout info-panels ([GitHub Issue #398](https://github.com/irori-org/easy-floorplan/issues/398)) bring floating HUD cards and multi-metric telemetry into `easy-floorplan` without cluttering your floorplan layout.
+Back to the [README](../README.md).
 
-Each panel is anchored to a room, furniture piece, roof, or fixed coordinate on your plan, connected by an orthogonal or angled SVG leader line in both 2D and 3D views.
+A callout panel is a small card on the plan that lists readings, with a line to the room, furniture or roof they belong to. It works in 2D and 3D.
 
-![Spatial Telemetry Callout Panels on 2D Floorplan](img/2d-panels.png)
+![Callout panels on a 2D floorplan](img/2d-panels.png)
 
-## Example Configuration
+## Example configuration
 
 ```yaml
 floors:
@@ -50,9 +50,9 @@ floors:
             label: CPU Temp
 ```
 
-## Configuration Reference
+## Configuration reference
 
-### Panel Options
+### Panel options
 
 | Key | Type | Default | Description |
 | --- | --- | --- | --- |
@@ -60,21 +60,21 @@ floors:
 | `x` | `number` | *(required)* | Horizontal center coordinate on the canvas. |
 | `y` | `number` | *(required)* | Vertical center coordinate on the canvas. |
 | `title` | `string` | optional | Header title. Defaults to the linked area name, furniture type, or `Telemetry`. |
-| `style` | `string` | `"card"` | Visual presentation: `"card"` (HA theme card, default), `"minimal"` (rounded dark card), `"pill"` (compact single-row pill), or `"hud"` (chamfered sci-fi HUD). |
+| `style` | `string` | `"card"` | `"card"` (follows your theme), `"minimal"` (rounded dark card), `"pill"` (one compact row) or `"hud"` (dark, with cut corners). |
 | `color` | `string` | optional | Accent hex/CSS color for borders, leader line, icons, and indicator glow. |
-| `targetType` | `string` | `"floor"` | Spatial anchoring behavior: `"area"`, `"furniture"`, `"roof"`, `"fixed"`, or `"floor"`. |
+| `targetType` | `string` | `"floor"` | What the panel points to: `"area"`, `"furniture"`, `"roof"`, `"fixed"`, or `"floor"`. |
 | `targetId` | `string` | optional | Target ID of the referenced area, furniture piece, or roof. |
 | `anchor` | `{ x: number, y: number }` | optional | Explicit canvas coordinates for the leader line anchor point (used with `fixed` or as an override). |
 | `showTitle` | `boolean` | `true` | Set to `false` to hide the panel header title row. |
 | `showIcons` | `boolean` | `true` | Set to `false` to hide icons across all metrics in this panel. |
-| `showLabels` | `boolean` | `true` | Set to `false` to hide metric labels / friendly names for clean number-only readouts. |
+| `showLabels` | `boolean` | `true` | Set to `false` to hide metric labels / friendly names and show only the numbers. |
 | `showLeaderLine` | `boolean` | `true` | Set to `false` to hide the SVG connecting line to the anchor point. |
 | `showIn2D` | `boolean` | `true` | Set to `false` to hide the panel in 2D top-down view. |
 | `showIn3D` | `boolean` | `true` | Set to `false` to hide the panel in 3D perspective / stacked view. |
 | `showOnlyWhenZoomed` | `boolean` | `false` | When `true`, only renders when zoomed into the associated room. |
 | `metrics` | `FloorInfoPanelMetric[]` | `[]` | List of metric rows displayed inside the panel. |
 
-### Metric Options
+### Metric options
 
 | Key | Type | Default | Description |
 | --- | --- | --- | --- |
@@ -85,30 +85,31 @@ floors:
 | `icon` | `string` | optional | MDI icon override (e.g., `mdi:thermometer`). Defaults to entity `icon`. Set to `"none"` to hide. |
 | `showIcon` | `boolean` | `true` | Set to `false` to hide the icon for this specific metric row. |
 
-### Anchor Targets (`targetType`)
+### Anchor targets (`targetType`)
 
-Each panel connects to a spatial anchor point via an SVG leader line:
+`targetType` sets what the panel's line points to:
 
-| `targetType` | Leader Line Target | Room Zoom Interaction |
+| `targetType` | The line points to | Clicking the panel |
 | --- | --- | --- |
-| `area` | Centroid / label point of `targetId`. If omitted, defaults to enclosing room or nearest room. | Clicking the panel zooms into the room. |
-| `furniture` | Center point of the referenced furniture piece. Automatically tracks furniture movement. | Zooms into enclosing room if present. |
-| `roof` | Centroid of referenced roof polygon. In 3D, projects onto the physical roof surface. | Zooms into room beneath roof if present. |
-| `fixed` | Fixed canvas coordinates specified via `anchor: { x, y }`. | No zoom action. |
-| `floor` | Unanchored free-floating panel (no leader line unless explicit `anchor` is supplied). | No zoom action. |
+| `area` | The room in `targetId`, or the room the panel is in or nearest to. | Zooms into the room. |
+| `furniture` | The furniture piece, and follows it when you move it. | Zooms into the room around it, if any. |
+| `roof` | The middle of the roof. | Zooms into the room under it, if any. |
+| `fixed` | The point in `anchor: { x, y }`. | Does nothing. |
+| `floor` | Nothing, unless you set an `anchor`. | Does nothing. |
 
-## 3D Perspective & Roof Stacking
+## In the 3D view
 
-In 3D view (`view: 3d`) and multi-floor outdoor stacking:
-- Panels anchored to floors or rooms project at their floor's physical elevation.
-- Roof panels (`targetType: roof` or linked to a roof) appear exclusively in the outside 3D house view (`active.isOutdoor && iso`) and only while that roof is visible. They are never rendered in 2D top-down or single-floor indoor 3D views, and automatically hide when zooming into the room beneath the roof.
-- When visible in outside 3D view, roof panels project at the physical roof ridge and eaves elevation, ideal for exterior rooftop telemetry (e.g., solar PV generation, rooftop weather stations), with leader lines connecting directly to the 3D surface point.
+<a name="3d-perspective--roof-stacking"></a>
+Panels stand at the height of their floor. A panel on a roof shows only in the 3D view of an outdoor
+floor, and hides together with its roof when you zoom into the room below. It suits solar output or
+a weather station.
 
-![Spatial Telemetry Callout Panels in 3D Perspective View](img/3d-panels.png)
+![Callout panels in the 3D view](img/3d-panels.png)
 
-## Theming & CSS Custom Properties
+## Theming and CSS custom properties
 
-Info-panels maintain high legibility across dark and light themes:
+<a name="theming--css-custom-properties"></a>
+Set these variables with card-mod or in a theme:
 
 | CSS Variable | Default | Description |
 | --- | --- | --- |
@@ -117,12 +118,11 @@ Info-panels maintain high legibility across dark and light themes:
 | `--fp-panel-accent` | `#00e5ff` (or panel `color`) | Accent glow, borders, status dots, and leader lines |
 | `--fp-panel-border` | Translucent border | Card border styling |
 
-In the `line-art` appearance mode, panels automatically adapt with ink-line borders and crisp monochrome styling.
+With `appearance: line-art`, panels are drawn in black and white.
 
-## Visual Editor Support
+## Visual editor support
 
-1. **Add Panel**: Click **+ Add → Panel** in the editor toolbar to drop a panel onto the active floor. It automatically links to the room it sits within.
-2. **Move Panel**: Drag the panel card anywhere on the canvas.
-3. **Inspector**: Select the panel to configure title, style (`card`, `minimal`, `pill`, `hud`), accent color, target type, visibility flags, leader lines, and metric rows with live entity autocomplete and attribute selection.
+Choose **+ Add → Panel**. The new panel links to the room it is in. Drag it where you want it, then
+set its title, style, color, target and readings in the inspector.
 
-![Configuring an Info-Panel in the Visual Editor Inspector](img/panel-configuration.png)
+![A panel selected in the editor, with its settings in the inspector](img/panel-configuration.png)

@@ -105,8 +105,8 @@ describe("device room migration", () => {
       { id: "both", kind: "light", entity: "light.test", x: 30, y: 20, area: "Old", planArea: "New" },
       { id: "plain", kind: "light", entity: "light.test", x: 40, y: 20 },
       { id: "null", kind: "light", entity: "light.test", x: 40, y: 20, planArea: null, area: "Room" },
-      { id: "preview", kind: "light", entity: "light.test", x: 40, y: 20, plan_area: "Kitchen" },
-      { id: "legacy", kind: "light", entity: "light.test", x: 40, y: 20, plan_area: null, area: "Hall" },
+      { id: "nullOnly", kind: "light", entity: "light.test", x: 40, y: 20, planArea: null },
+      { id: "legacy", kind: "light", entity: "light.test", x: 40, y: 20, area: null },
     ];
     if (multi) {
       input.floors![0].items = items as any;
@@ -127,8 +127,10 @@ describe("device room migration", () => {
       expect(saved.floors[1].items[0]).not.toHaveProperty("area");
     }
     const output = saved.floors[0].items;
-    expect(output.map((i: any) => i.planArea)).toEqual(["Room", "New", undefined, "Room", "Kitchen", "Hall"]);
-    expect(output.every((i: any) => !("area" in i) && !("plan_area" in i))).toBe(true);
+    expect(output.map((i: any) => i.planArea)).toEqual(["Room", "New", undefined, "Room", undefined, undefined]);
+    expect(output.every((i: any) => !("area" in i))).toBe(true);
+    expect(output[4]).not.toHaveProperty("planArea");
+    expect(output[5]).not.toHaveProperty("planArea");
     expect(output[0].tap_action.target.area_id).toBe("real_ha_area");
     expect(input).toEqual(before);
     ed.setConfig(saved);

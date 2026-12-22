@@ -975,8 +975,6 @@ export interface FloorItem {
    * doorbell on the porch, a thermostat out in the hall.
    */
   planArea?: string;
-  /** Preview spelling. Migrated on save. */
-  plan_area?: string;
   /** @deprecated Use planArea. Read for compatibility; migrated when saved in the editor. */
   area?: string;
   /**
@@ -2098,6 +2096,12 @@ export interface FloorLightLayer {
    * reduced motion.
    */
   flicker?: boolean;
+  /**
+   * Let the light breathe clearly, fading between about a third and full
+   * every 2.4 s: an alert, e.g. a car that is unlocked. Wins over `flicker`.
+   * Off with reduced motion (shown steady).
+   */
+  pulse?: boolean;
 }
 
 /**

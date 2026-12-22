@@ -7580,9 +7580,8 @@ describe("device room compatibility", () => {
   it.each(["room", "Living"])("resolves the new room reference %s", planArea => {
     expect(itemHiddenUntilZoomed({ ...device, planArea }, room)).toBe(false);
   });
-  it("uses the current key before preview and legacy keys", () => {
+  it("prefers planArea and falls back to the legacy area key", () => {
     expect(itemHiddenUntilZoomed({ ...device, planArea: "other", area: "room" }, room)).toBe(true);
-    expect(itemHiddenUntilZoomed({ ...device, plan_area: "room", area: "other" }, room)).toBe(false);
     expect(itemHiddenUntilZoomed({ ...device, area: "room" }, room)).toBe(false);
   });
   it("falls back to geometry when the explicit reference is empty", () => {

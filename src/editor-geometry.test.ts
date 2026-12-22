@@ -102,6 +102,19 @@ describe("elementsInRect", () => {
     const hits = elementsInRect(floor, { x0: 60, y0: 60, x1: 0, y1: 0 });
     expect(hits.length).toBe(3);
   });
+
+  it("includes callout panels inside the marquee rect", () => {
+    const withPanels = {
+      ...floor,
+      panels: [
+        { id: "p-in", x: 30, y: 30, title: "Inside" },
+        { id: "p-out", x: 300, y: 300, title: "Outside" },
+      ],
+    } as unknown as Floor;
+    const hits = elementsInRect(withPanels, { x0: 0, y0: 0, x1: 60, y1: 60 });
+    expect(hits).toContainEqual({ kind: "panel", id: "p-in" });
+    expect(hits).not.toContainEqual({ kind: "panel", id: "p-out" });
+  });
 });
 
 describe("applyDelta", () => {

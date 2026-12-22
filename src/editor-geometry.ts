@@ -925,6 +925,7 @@ export function elementsInRect(f: Floor, m: Rect): Sel[] {
     const c = polygonCentroid(r.points);
     if (inside(c.x, c.y)) out.push({ kind: "roof", id: r.id });
   }
+  for (const p of floorPanels(f)) if (inside(p.x, p.y)) out.push({ kind: "panel", id: p.id });
   return out;
 }
 

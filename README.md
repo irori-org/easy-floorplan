@@ -20,8 +20,8 @@ https://github.com/user-attachments/assets/ee1d5fb9-e40e-43af-a748-70698e2e455e
 
 ## Features
 
-- **Visual editor** — draw walls, doors, windows and furniture, or [trace an existing plan](docs/editor.md#tracing-over-an-existing-plan).
-- **Live devices** — control lights and switches, and watch doors, windows and covers move, with [badges](docs/elements.md#devices) for readings and [visibility conditions](docs/behavior.md#conditional-device-visibility).
+- **Visual editor** — draw walls, doors, windows and furniture, [trace an existing plan](docs/editor.md#tracing-over-an-existing-plan) or [import a room scan](docs/editor.md#importing-a-room-scan).
+- **Live devices** — control lights and switches, and watch doors, windows and covers move, with [badges](docs/elements.md#devices) for readings, [visibility conditions](docs/behavior.md#conditional-device-visibility) and a TV that [shows what is playing](docs/configuration.md#floor).
 - **Lighting** — light from your lamps, day/night dimming, [sunlight](docs/lighting.md), moonlight and [ambient daylight](docs/ambient-daylight.md), and [rendered light layers and overlays](docs/lighting.md#rendered-light-layers) for plans rendered from a 3D model.
 - **Rooms and presence** — zoom into [rooms](docs/elements.md#areas), show presence, [track positions](docs/elements.md#live-position-trackers) and let a person or device [follow the room](docs/configuration.md#follow-a-room) a presence sensor reports.
 - **Multiple floors** — switch floors, [take the stairs](docs/behavior.md#stairs-that-change-floor) or open one from a [`?floor=` link](docs/configuration.md#floor), with [summary badges](docs/floor-summaries.md) per floor.
@@ -36,13 +36,13 @@ The [guides](#documentation) cover every feature and option.
 
 Distributed as a **custom repository**. Add it in one click:
 
-[![Open Easy Floorplan in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=nicosandller&repository=easy-floorplan&category=frontend)
+[![Open Easy Floorplan in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=irori-org&repository=easy-floorplan&category=frontend)
 
 Or add it manually:
 
 1. In Home Assistant, open **HACS**.
 2. Open **⋮ → Custom repositories**.
-3. Add `https://github.com/nicosandller/easy-floorplan` with category
+3. Add `https://github.com/irori-org/easy-floorplan` with category
    **Dashboard** (also called Plugin).
 4. Find **Easy Floorplan** and click **Download**.
 5. Hard-refresh your browser (Cmd/Ctrl-Shift-R).
@@ -90,13 +90,12 @@ editor and locking finished elements in place.
 | --- | --- |
 | [Shared floorplans](docs/shared-floorplan.md) | Display one source drawing across dashboards with independent view settings. |
 | [Editor tasks](docs/editor-tasks.md) | Five walkthroughs: draw walls, place a door or window, bind a sensor, make a light glow, add a floor. |
-| <a name="locking-elements-in-place"></a>[Editor](docs/editor.md) | Applying changes, plan check and locking elements in place. |
-| [Editor workspace](docs/editor-workspace.md) | Drawing tools, settings tabs, zoom and phone layouts, with screenshots. |
+| <a name="locking-elements-in-place"></a>[Editor](docs/editor.md) | The workspace, zoom and phone layouts with screenshots, applying changes, plan check, locking and tracing. |
 | <a name="elements"></a><a name="devices"></a><a name="animations"></a><a name="press-feedback"></a><a name="doors-windows-skylights--passages"></a><a name="areas"></a><a name="live-position-trackers"></a><a name="presence-ripples"></a><a name="fans"></a>[Elements and controls](docs/elements.md) | Devices, openings, rooms, trackers and animations, with examples. |
 | <a name="configuration-reference"></a><a name="more-readings-per-device"></a>[Configuration](docs/configuration.md) | YAML keys, defaults, coordinates and a complete example. |
 | <a name="follow-the-sun"></a><a name="sunlight"></a>[Lighting](docs/lighting.md) | Device light, sun, moon, skylights, ambient daylight and clouds. |
 | <a name="skins"></a><a name="overlay-scale"></a><a name="compact-header"></a><a name="rotation-that-follows-the-screen"></a><a name="styling-hooks-card-mod"></a>[Appearance](docs/appearance.md) | Skins, colors, line art, SVG export, 3D view, room navigation, scaling and styling. |
-| <a name="dead-spaces"></a><a name="doors-on-locks"></a><a name="actions-on-rooms"></a><a name="stairs-that-change-floor"></a><a name="offline-devices"></a><a name="advanced-hiding-logic"></a>[Behaviour](docs/behavior.md) | Actions, visibility, floor navigation and unavailable entities. **Behavior → Show code editor** sets YAML-only actions, such as popup-card's `fire-dom-event`, on one element without the whole-card YAML. |
+| <a name="dead-spaces"></a><a name="doors-on-locks"></a><a name="actions-on-rooms"></a><a name="stairs-that-change-floor"></a><a name="offline-devices"></a><a name="advanced-hiding-logic"></a>[Behaviour](docs/behavior.md) | Actions, visibility, floor navigation and unavailable entities. **Actions → Show code editor** sets YAML-only actions, such as popup-card's `fire-dom-event`, on one element without the whole-card YAML. |
 | [Roofs](docs/roofs.md) | Roof styles (gable, hip, shed, flat), configuration, overhang, and editing |
 | [Outdoor 3D Stacking](docs/outdoor-3d-stacking.md) | Multi-floor exterior elevation, ground slabs, and roof rendering. |
 | [Floor summaries](docs/floor-summaries.md) | Aggregated switcher badges (climate, presence, lights, openings) with sensor discovery. |
@@ -114,8 +113,8 @@ its sample plan and the development workflow.
 
 ## Support
 
-Use [Issues](https://github.com/nicosandller/easy-floorplan/issues) to report bugs
-or request features, and [Discussions](https://github.com/nicosandller/easy-floorplan/discussions)
+Use [Issues](https://github.com/irori-org/easy-floorplan/issues) to report bugs
+or request features, and [Discussions](https://github.com/irori-org/easy-floorplan/discussions)
 to ask questions and share your setup.
 
 ## License
@@ -124,6 +123,6 @@ to ask questions and share your setup.
 
 [hacs-badge]: https://img.shields.io/badge/HACS-Custom-41BDF5.svg
 [hacs-url]: https://github.com/hacs/integration
-[release-badge]: https://img.shields.io/github/v/release/nicosandller/easy-floorplan
-[release-url]: https://github.com/nicosandller/easy-floorplan/releases
-[license-badge]: https://img.shields.io/github/license/nicosandller/easy-floorplan
+[release-badge]: https://img.shields.io/github/v/release/irori-org/easy-floorplan
+[release-url]: https://github.com/irori-org/easy-floorplan/releases
+[license-badge]: https://img.shields.io/github/license/irori-org/easy-floorplan

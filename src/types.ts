@@ -848,6 +848,11 @@ export interface FloorItem {
   readings?: ItemReading[];
   /** Where the label sits relative to the badge (issue #180). Default `below`. */
   labelPosition?: LabelPosition;
+  /**
+   * Put each part of the label (name, state, readings) on its own line instead
+   * of joining them with " · ". Lines are centred. Default false.
+   */
+  labelBreak?: boolean;
   /** Label line font size in pixels (issue #59). Default 12. */
   labelSize?: number;
   /**
@@ -1744,6 +1749,8 @@ export interface Area {
    * zooming *out* past the whole plan is what the zoom-out button does.
    */
   zoom?: number;
+  /** Defaults to tap. A configured action on this gesture, including none, takes precedence. */
+  zoomGesture?: "tap" | "hold" | "double_tap" | "none";
   /** Fill color. Falls back to the theme primary color. */
   color?: string;
   /** Fill opacity, 0-1. Default {@link DEFAULT_AREA_OPACITY}. */
@@ -1807,15 +1814,9 @@ export interface Area {
    * Lovelace actions for the room itself (issue #181) — tapping the floor of a
    * room to run a scene, toggle its lights, or open a dashboard for it.
    *
-   * Same shape as {@link FloorItem.tap_action}, with one difference that comes
-   * from a room already doing something when you tap it: **tap defaults to
-   * zoom-to-room**, which is what an area has done since zooming existed.
-   * Setting `tap_action` replaces that zoom; leaving it unset keeps it. Hold
-   * and double-tap have no default and are free.
-   *
-   * So a room can zoom *and* act: put the action on hold or double-tap. A room
-   * that should act on tap and never zoom sets `tap_action`; a room that should
-   * do neither sets `tap_action: { action: "none" }`.
+   * By default a tap zooms to the room. Set {@link zoomGesture} to move
+   * the zoom to hold or double-tap. An explicit action on the same gesture
+   * replaces the zoom, including `{ action: "none" }`.
    *
    * An action's `entity` falls back to the area's own {@link entity}, so a room
    * already bound to a presence sensor needs no second mention of it. With no
@@ -2089,6 +2090,12 @@ export interface FloorLightLayer {
   intensity?: number;
   /** Colour the light from the entity (`rgb_color`). Default true. */
   tint?: boolean;
+  /**
+   * Let the light pulse gently (a TV changing scenes, a fire): the layer's
+   * opacity wanders between about 65 % and 100 % of its strength. Off with
+   * reduced motion.
+   */
+  flicker?: boolean;
 }
 
 /**
@@ -2113,6 +2120,23 @@ export interface FloorOverlay {
   lightLayers?: FloorLightLayer[];
 }
 
+/**
+ * A media player's picture shown on a TV in the plan (see {@link Floor.screens}).
+ * `corners` are the screen's top-left, top-right and bottom-left corners on the
+ * canvas; the picture is stretched onto that parallelogram.
+ */
+export interface FloorScreen {
+  /** Entity whose `entity_picture` is shown (e.g. an Android TV media player with screen capture). */
+  entity: string;
+  corners: { tl: { x: number; y: number }; tr: { x: number; y: number }; bl: { x: number; y: number } };
+  /** States in which it shows. Default: any state but off, standby, unavailable or unknown. */
+  states?: string[];
+  /** 0–1, default 1. */
+  opacity?: number;
+  /** Draw a capture that is entirely black (blocked by the app) too. Default false. */
+  showBlank?: boolean;
+}
+
 export interface Floor {
   id: string;
   name: string;
@@ -2131,6 +2155,11 @@ export interface Floor {
    * plan the same light is aimed by the bearing alone.
    */
   sectionFacing?: number;
+  /**
+   * TVs that show a media player's picture (a screen capture, album art).
+   * See {@link FloorScreen} and docs/configuration.md.
+   */
+  screens?: FloorScreen[];
   /**
    * Explicit level number for 3D stacking (0 for ground floor, 1 for 1st floor, -1 for basement).
    * When omitted, defaults to Home Assistant's floor level or its relative order in the floor list.

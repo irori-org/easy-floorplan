@@ -794,4 +794,33 @@ describe("responsive editor workspace", () => {
     expect(overlaps).toBe(false);
   });
 
+  it("switches back to Select on Escape when a drawing tool is active without bubbling to a dialog", async () => {
+    const t = await mount(1300);
+    let escapedToDialog = 0;
+    const onDialogKey = (ev: KeyboardEvent) => {
+      if (ev.key === "Escape") escapedToDialog++;
+    };
+    document.body.addEventListener("keydown", onDialogKey);
+    try {
+      t.el('.tool-rail button[title="Wall"]').click();
+      await settle(t.editor);
+      expect(t.el('.tool-rail button[title="Wall"]').getAttribute("aria-pressed")).toBe("true");
+
+      const canvas = t.el(".canvas-wrap");
+      canvas.focus();
+      canvas.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, composed: true, cancelable: true }));
+      await settle(t.editor);
+
+      expect(t.el('.tool-rail button[title="Select"]').getAttribute("aria-pressed")).toBe("true");
+      expect(escapedToDialog).toBe(0);
+
+      // Once back on Select with nothing selected and not fullscreen, Escape still reaches the dialog.
+      canvas.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, composed: true, cancelable: true }));
+      await settle(t.editor);
+      expect(escapedToDialog).toBe(1);
+    } finally {
+      document.body.removeEventListener("keydown", onDialogKey);
+    }
+  });
+
 });

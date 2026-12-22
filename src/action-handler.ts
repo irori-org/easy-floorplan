@@ -40,8 +40,6 @@ class ActionHandler extends HTMLElement {
   /** Set when the gesture turned into a scroll/drag — suppresses the tap. */
   private cancelled = false;
 
-  private dblClickTimeout?: number;
-
   public connectedCallback(): void {
     Object.assign(this.style, {
       position: "fixed",
@@ -95,6 +93,9 @@ class ActionHandler extends HTMLElement {
       }
     };
 
+    // Two quick touches on different controls are two taps, even when both
+    // controls recognize double-taps. Keep the pending tap on this binding.
+    let dblClickTimeout: number | undefined;
     element.actionHandler.end = (ev: Event) => {
       // A gesture that scrolled/dragged since start is not a tap.
       if (["touchend", "touchcancel"].includes(ev.type) && this.cancelled) {
@@ -119,14 +120,14 @@ class ActionHandler extends HTMLElement {
       if (options.hasHold && this.held) {
         fireActionEvent(target, "hold");
       } else if (options.hasDoubleClick) {
-        if ((ev.type === "click" && (ev as MouseEvent).detail < 2) || !this.dblClickTimeout) {
-          this.dblClickTimeout = window.setTimeout(() => {
-            this.dblClickTimeout = undefined;
+        if ((ev.type === "click" && (ev as MouseEvent).detail < 2) || !dblClickTimeout) {
+          dblClickTimeout = window.setTimeout(() => {
+            dblClickTimeout = undefined;
             fireActionEvent(target, "tap");
           }, DOUBLE_TAP_TIME);
         } else {
-          clearTimeout(this.dblClickTimeout);
-          this.dblClickTimeout = undefined;
+          clearTimeout(dblClickTimeout);
+          dblClickTimeout = undefined;
           fireActionEvent(target, "double_tap");
         }
       } else {

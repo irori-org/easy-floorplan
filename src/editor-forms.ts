@@ -69,6 +69,7 @@ import {
   MAX_OVERLAY_MIN_WIDTH,
   normalizePlanRotation,
   openingActionForGesture,
+  areaZoomGesture,
   openingMotion,
   skylightWidth,
   skylightCeilingHeight,
@@ -438,12 +439,18 @@ export function openingForm(o: Opening, featuresOf: (entityId: string) => number
     });
   }
   if (o.type === "window") {
-    fields.push({ name: "openingHeight", label: "Glass height (plan units)",
+    fields.push({
+      name: "openingHeight",
+      label: "Glass height",
       helper: "Use the same scale as wall height; leave empty for the default height",
-      selector: { number: { min: 0, mode: "box" } } });
-    fields.push({ name: "paneCount", label: "Window – Multipane",
-      helper: "0 keeps the ordinary window; panes are ordered bottom to top",
-      selector: { number: { min: 0, max: MAX_WINDOW_PANES, step: 1, mode: "box" } } });
+      selector: { number: { min: 0, mode: "box", unit_of_measurement: CANVAS_UNITS } },
+    });
+    fields.push({
+      name: "paneCount",
+      label: "Panes",
+      helper: "0 keeps a single-pane window; panes are ordered bottom to top",
+      selector: { number: { min: 0, max: MAX_WINDOW_PANES, step: 1, mode: "box" } },
+    });
     windowPanes(o).forEach((_p, i) => {
       const label = `Pane ${i + 1} (${i === 0 ? "bottom" : i === windowPanes(o).length - 1 ? "top" : "middle"})`;
       fields.push({ name: `pane${i}Height`, label: `${label}: relative height`, selector: { number: { min: 0.01, mode: "box" } } },
@@ -453,7 +460,12 @@ export function openingForm(o: Opening, featuresOf: (entityId: string) => number
     });
   }
   if (o.type === "door") {
-    fields.push({ name: "doorPanelCount", label: "Door panels (bottom to top)", selector: { number: { min: 0, max: 8, step: 1, mode: "box" } } });
+    fields.push({
+      name: "doorPanelCount",
+      label: "Door panels",
+      helper: "0 keeps a solid door leaf; panels are ordered bottom to top",
+      selector: { number: { min: 0, max: 8, step: 1, mode: "box" } },
+    });
     (o.panels ?? []).slice(0, 8).forEach((_p, i) => fields.push(
       { name: `doorPanel${i}Height`, label: `Panel ${i + 1}: relative height`, selector: { number: { min: 0.01, mode: "box" } } },
       { name: `doorPanel${i}Material`, label: `Panel ${i + 1}: material`, selector: dropdown(opt("solid", "Solid infill"), opt("glass", "Glass")) }));
@@ -1418,6 +1430,12 @@ export function itemLabelForm(it: FloorItem, overlayScale?: OverlayScale): FormS
       selector: { number: { min: 8, max: 40, step: 1, mode: "slider", unit_of_measurement: overlayUnit(overlayScale) } },
     },
     {
+      name: "labelBreak",
+      label: "One line each",
+      helper: "Name, state and readings on their own lines, centred, instead of one line joined by \" · \"",
+      selector: { boolean: {} },
+    },
+    {
       name: "disableLabelColor",
       label: "Disable label color",
       helper: "Keeps the text in its default color even if the icon changes color",
@@ -1439,6 +1457,7 @@ export function itemLabelForm(it: FloorItem, overlayScale?: OverlayScale): FormS
     data: {
       labelPosition: labelPositionOf(it),
       labelSize: it.labelSize ?? DEFAULT_LABEL_SIZE,
+      labelBreak: it.labelBreak ?? false,
       disableLabelColor: it.disableLabelColor ?? false,
       useCustomLabelColor: it.useCustomLabelColor ?? false,
       labelCustomColor: it.labelCustomColor ?? "",
@@ -1451,6 +1470,7 @@ export function itemLabelForm(it: FloorItem, overlayScale?: OverlayScale): FormS
       const isCustom = out.useCustomLabelColor ?? it.useCustomLabelColor ?? false;
 
       if (out.labelPosition === "below") out.labelPosition = undefined;
+      if (out.labelBreak === false) out.labelBreak = undefined;
       if (out.disableLabelColor === false) out.disableLabelColor = undefined;
       if (out.useCustomLabelColor === false) out.useCustomLabelColor = undefined;
 
@@ -2508,6 +2528,8 @@ export function areaNameForm(a: Area, haAreaNames: readonly string[] = []): Form
  * describes; both halves still render through `ha-form`.
  */
 export function areaForm(a: Area, overlayScale?: OverlayScale): FormSpec {
+  const zoomGesture = a.zoomGesture ?? "tap";
+  const zooms = areaZoomGesture(a) !== undefined;
   return {
     fields: [
       {
@@ -2544,23 +2566,29 @@ export function areaForm(a: Area, overlayScale?: OverlayScale): FormSpec {
         label: "Fill opacity",
         selector: { number: { min: 0, max: 1, step: 0.05, mode: "slider" } },
       },
-      // How close tapping the room goes (issue #222). Only worth asking while
-      // a tap still zooms: an area with its own `tap_action` has replaced the
-      // zoom outright, and a number that does nothing is worse than no number.
-      //
+      {
+        name: "zoomGesture",
+        label: "Zoom to room",
+        helper: !zooms && zoomGesture !== "none"
+          ? "An action on this gesture overrides zoom, even Nothing. Clear the action or choose another gesture."
+          : "Use double-tap to avoid zooming when you miss a device",
+        selector: dropdown(
+          opt("tap", "Tap"), opt("hold", "Hold"), opt("double_tap", "Double-tap"), opt("none", "Off")
+        ),
+      },
       // A toggle *and* a slider, rather than the slider alone resting at the
       // fit's ceiling. That earlier shape made "fit" and an explicit 4 the
       // same position, so a room whose fit is 1.15 — the ordinary case, and
       // the one this feature exists for — could not be told to zoom to 4 at
       // all. "Fit" is not a number on this scale; it is the absence of one,
       // and it needs its own control to say so.
-      ...(a.tap_action
+      ...(!zooms
         ? []
         : [
             {
               name: "fitZoom",
               label: "Fit the room to the card",
-              helper: "Off lets you set how close a tap goes",
+              helper: "Off lets you set the zoom level",
               selector: { boolean: {} },
             },
             ...(a.zoom === undefined
@@ -2569,7 +2597,7 @@ export function areaForm(a: Area, overlayScale?: OverlayScale): FormSpec {
                   {
                     name: "zoom",
                     label: "Zoom level",
-                    helper: "How close a tap goes",
+                    helper: "How close the room gets",
                     selector: {
                       number: {
                         min: 1,
@@ -2613,14 +2641,10 @@ export function areaForm(a: Area, overlayScale?: OverlayScale): FormSpec {
             },
           ]
         : []),
-      // Actions on the room itself (issue #181). Tap already does something —
-      // it zooms — so its default is named here rather than left blank: the
-      // dropdown says "Zoom to room", which is what leaving it alone gives
-      // you, on the same principle as the opening's "Tap opens".
       {
         name: "tap_action",
         label: "Tap action",
-        helper: "Replaces the zoom. Put an action on hold or double-tap to keep both",
+        helper: "For tap and zoom together, set Zoom to room to hold or double-tap",
         selector: { ui_action: { default_action: "none" } },
       },
       { name: "hold_action", label: "Hold action", selector: { ui_action: { default_action: "none" } } },
@@ -2638,6 +2662,7 @@ export function areaForm(a: Area, overlayScale?: OverlayScale): FormSpec {
       entity: a.entity ?? "",
       activeOpacity: a.activeOpacity ?? a.opacity ?? DEFAULT_AREA_OPACITY,
       highlight: a.highlight ?? "fill",
+      zoomGesture,
       // "Fit" is the absence of a number, so it gets its own boolean; the
       // slider only appears once that is off, and then always shows a real
       // stored value.
@@ -2649,6 +2674,7 @@ export function areaForm(a: Area, overlayScale?: OverlayScale): FormSpec {
     },
     toPatch: (p) => {
       let out = p;
+      if (out.zoomGesture === "tap") out = { ...out, zoomGesture: undefined };
       if ("zoneKind" in out && (out.zoneKind === "indoor" || !out.zoneKind)) out = { ...out, zoneKind: undefined };
       // "fill" is the default, so keep it out of the YAML.
       if ("highlight" in out && out.highlight === "fill") out = { ...out, highlight: undefined };

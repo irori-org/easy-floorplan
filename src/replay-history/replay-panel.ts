@@ -3,7 +3,8 @@ import { LitElement, css, html, nothing, type TemplateResult } from "lit";
 import { customElement, property } from "lit/decorators.js";
 import { repeat } from "lit/directives/repeat.js";
 import { cssColor } from "../css-safe";
-import { formatReplayInputValue, sliderValueToReplaySpeed } from "./replay-utils";
+import { entityNameText } from "../render";
+import { formatReplayInputValue, replayEventName, sliderValueToReplaySpeed } from "./replay-utils";
 import { resolveReplayEventColor, type HistoryEventInput } from "./history-service";
 
 export interface ReplayPanelRenderProps {
@@ -554,6 +555,7 @@ export class ReplayPanel extends LitElement {
   }
 
   private _renderEventItem(event: HistoryEventInput, isCurrent: boolean): TemplateResult {
+    const label = replayEventName(event, entityNameText(this.hass, event.entityId)) || event.entityId;
     const passed = event.timestamp <= this.currentTime;
     const rawColor =
       (typeof event.color === "string" ? event.color : undefined)
@@ -566,7 +568,7 @@ export class ReplayPanel extends LitElement {
         <span class="replay-event-dot" style=${dotStyle}></span>
         <span class="replay-event-time">${new Date(event.timestamp * 1000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" })}</span>
         <span class="replay-event-icon"><ha-icon icon="mdi:swap-horizontal"></ha-icon></span>
-        <span class="replay-event-entity">${event.entityId}</span>
+        <span class="replay-event-entity">${label}</span>
         <span class="replay-event-change">${event.oldState} → ${event.newState}</span>
       </li>
     `;
@@ -655,9 +657,9 @@ export class ReplayPanel extends LitElement {
             <button class="replay-icon-button" aria-label="Step back one event" title="Step back" @click=${() => this._dispatch("step", { direction: -1 })}>
               <ha-icon icon="mdi:skip-previous"></ha-icon>
             </button>
-            <button class="replay-run-button" title=${this.playing ? "Pause replay" : "Run replay"} @click=${() => this._dispatch("play-toggle") }>
+            <button class="replay-run-button" title=${this.playing ? "Pause replay" : "Play replay"} @click=${() => this._dispatch("play-toggle") }>
               <ha-icon icon=${this.playing ? "mdi:pause" : "mdi:play"}></ha-icon>
-              <span>${this.playing ? "Pause" : "Run"}</span>
+              <span>${this.playing ? "Pause" : "Play"}</span>
             </button>
             <button class="replay-icon-button" aria-label="Step forward one event" title="Step forward" @click=${() => this._dispatch("step", { direction: 1 })}>
               <ha-icon icon="mdi:skip-next"></ha-icon>
@@ -724,7 +726,7 @@ export class ReplayPanel extends LitElement {
           <button class="replay-log-toggle" @click=${() => this._dispatch("toggle-log") }>
             ${this.logExpanded ? "Hide log" : "Show log"}
           </button>
-          ${this.logExpanded
+          ${this.logExpanded && this.events.length
             ? html`<ul
                 class="replay-event-list"
                 ${((ref: Element | undefined) => {
@@ -733,7 +735,7 @@ export class ReplayPanel extends LitElement {
                 }) as any}
               >${repeat(this.events, (event, index) => `${event.timestamp}-${event.entityId}-${event.newState}-${index}`, (event) => this._renderEventItem(event, currentEvent?.timestamp === event.timestamp))}</ul>`
             : nothing}
-          ${!this.logExpanded && !this.events.length ? html`<div class="replay-empty">No history events yet.</div>` : nothing}
+          ${this.logExpanded && !this.events.length ? html`<div class="replay-empty">No history events yet.</div>` : nothing}
         </div>
       </div>
     `;

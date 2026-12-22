@@ -7,7 +7,7 @@ Back to the [README](../README.md).
 ## Skins
 
 A skin restyles the whole plan at once — paper, walls, badges, accents — from one line.
-Pick one under **Project → Skin**, or set it by hand:
+Pick one under **Project → Style → Plan style → Skin**, or set it by hand:
 
 ```yaml
 type: custom:easy-floorplan-card
@@ -99,7 +99,7 @@ If every temperature sensor on a plan turns red above 25°, that hex code is wri
 every one of them — and changing your mind means finding them all again. Name the colour
 once instead, and point the fields at the name.
 
-Add names under **Project → Named colors**. Every colour field on the plan then grows a
+Add names under **Project → Style → Named colors**. Every colour field on the plan then grows a
 dropdown listing them; pick one and the field follows that name from then on. The dropdown
 only appears once a plan has a palette, so a plan that never names a colour sees the
 editor it always did.
@@ -155,7 +155,7 @@ palette:
 ## Room tints
 
 A plan whose rooms have no colour of their own draws them all in the same accent wash.
-Turn on **Look → Room tints** and each of those rooms gets a soft tint of its own instead:
+Turn on **Project → Style → Plan style → Room tints** and each of those rooms gets a soft tint of its own instead:
 
 ```yaml
 type: custom:easy-floorplan-card
@@ -367,7 +367,7 @@ stays thinner than the walls beside it.
 
 ## Floor button appearance
 
-Choose **Project → Floor switcher → Style → Dashboard buttons** for larger floor
+Choose **Project → Plan → Floor switcher → Style → Dashboard buttons** for larger floor
 buttons that use Home Assistant's theme colours and card radius. **Layout** chooses a
 horizontal row or vertical column independently of the compact header. Automatic keeps
 the existing behaviour: a column normally, a row with `compactHeader: true`.
@@ -477,7 +477,7 @@ way to change floor until you zoomed back out. It holds its place in the card in
 position you choose is measured against the unzoomed plan, which is the view people
 normally see.
 
-**Project → Floor switcher** carries X and Y fields and a *Back to the corner* button —
+**Project → Plan → Floor switcher** carries X and Y fields and a *Back to the corner* button —
 the coordinates because a drag needs a pointer and is aimed by eye, and the button because
 returning to the default is the one thing a drag cannot express. Leave it alone and nothing changes: a plan
 that stores no position emits no positioning at all and renders exactly as it always has.
@@ -627,7 +627,7 @@ compactHeader: true
 
 Off by default, because the title then sits over the drawing — the right trade only when
 there is room for it, which is the author's call. Set it in the editor under
-**Project → Compact header**.
+**Project → View → Size → Compact header**.
 
 ## Rotation that follows the screen
 

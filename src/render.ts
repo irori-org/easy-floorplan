@@ -222,6 +222,8 @@ export function collectWatchedEntities(c: FloorplanCardConfig): Set<string> {
       // or swung, so only this one moves between the two.
       if (o.tiltEntity) ids.add(o.tiltEntity);
     }
+    // Screens (Floor.screens): the picture changes with the entity.
+    for (const sc of f.screens ?? []) if (sc?.entity) ids.add(sc.entity);
     for (const it of f.items) {
       if (it.entity) ids.add(it.entity);
       // The room a device follows (FloorItem.follow).
@@ -2028,7 +2030,7 @@ export function itemBadgeLabel(
     }
   }
 
-  return parts.join(" · ");
+  return parts.join(item.labelBreak ? "\n" : " · ");
 }
 
 /**
@@ -3842,11 +3844,7 @@ export function openingActionForGesture(
  * What a gesture on a room resolves to (issue #181), or `undefined` for
  * "nothing configured".
  *
- * Tap is the one with a prior claim: an area has zoomed to itself on tap since
- * zooming existed, and plans rely on it. So this answers only for *configured*
- * actions, and the card falls back to the zoom when tap resolves to nothing —
- * which keeps every existing plan behaving exactly as it did, and leaves hold
- * and double-tap free for a room that wants both.
+ * Zoom is a fallback, so even an explicit "none" replaces it.
  *
  * The action's own `entity` wins, else the area's. A room bound to a presence
  * sensor can therefore say `tap_action: { action: toggle }` and mean it,
@@ -3860,6 +3858,12 @@ export function areaActionForGesture(
     gesture === "tap" ? a.tap_action : gesture === "hold" ? a.hold_action : a.double_tap_action;
   if (!configured) return undefined;
   return { entity: configured.entity ?? a.entity, config: configured };
+}
+
+/** The room's zoom gesture, unless disabled or claimed by a Lovelace action. */
+export function areaZoomGesture(a: Area) {
+  const gesture = a.zoomGesture ?? "tap";
+  return gesture === "none" || areaActionForGesture(a, gesture) ? undefined : gesture;
 }
 
 /**

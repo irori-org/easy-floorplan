@@ -24,7 +24,7 @@ openings themselves on every render, so they are never out of date:
 - drop a door or a window anywhere on its boundary and the hatching goes away;
 - move a wall and the hatching moves with it.
 
-Toggle it in the editor under **Project → Mark dead spaces**. The editor draws it on the
+Toggle it in the editor under **Project → Style → Plan style → Mark dead spaces**. The editor draws it on the
 canvas too, live as you draw — which is the quickest way to check the card agrees with you
 about what is actually sealed.
 
@@ -85,17 +85,23 @@ areas:
     hold_action: { action: toggle }
 ```
 
-**Tap already does something**: it zooms the plan to that room, and has since zooming
-existed. So `tap_action` *replaces* the zoom rather than joining it, and leaving it unset
-keeps the zoom exactly as it was — every plan drawn before this behaves identically.
+By default, tapping a room zooms in and tapping it again zooms out. If you often
+miss a device and hit the room beside it, open the room's **Tap, hold & double-tap**
+settings and set **Zoom to room** to **Double-tap** (`zoomGesture: double_tap`).
+A single tap now leaves the view alone. **Fit the room to the card** and **Zoom level**
+work the same way with any gesture.
 
-That gives three arrangements:
+![Room settings with double-tap zoom and a fixed zoom level of 2](img/room-zoom-gesture.png)
 
-| You want | Set |
+An action on the chosen gesture takes precedence, even **Nothing**. Leave that
+action unset to zoom. Changing the zoom gesture preserves all your actions.
+
+| You want | Set on the room |
 | --- | --- |
-| Zoom, and an action | the action on `hold_action` or `double_tap_action` |
-| An action instead of the zoom | `tap_action` |
-| Neither | `tap_action: { action: none }` |
+| Tap to zoom and hold to act | `hold_action` |
+| Double-tap to zoom and tap to act | `zoomGesture: double_tap` and `tap_action` |
+| Hold to zoom | `zoomGesture: hold` |
+| No gesture zoom | `zoomGesture: none` (**Off**) |
 
 An action's own `entity` wins; without one it falls back to the area's `entity`, so the
 example above toggles `light.kitchen_lights` without naming it twice. With no entity
@@ -194,7 +200,7 @@ and a gesture that could not run never supplies the name.
 ## Actions in YAML from the editor
 
 Some actions exist only in YAML — popup-card's `fire-dom-event`, for instance, carries
-keys HA's action dropdowns cannot show. In the editor, **Behavior → Show code editor**
+keys HA's action dropdowns cannot show. In the editor, **Actions → Show code editor**
 swaps the tap, hold and double-tap dropdowns for a YAML editor holding just those three
 actions, for the one device, opening, room or piece of furniture you have selected. There
 is no need to open the whole card's YAML:
@@ -269,7 +275,7 @@ wrap either: the loft is not above the cellar.
 
 The option is on **furniture generally**, not just the built-in `stairs` symbol — a plan
 can [draw its own](configuration.md#drawing-your-own) staircase, and a rule keyed on one symbol id would
-leave those out. It sits under **Behavior** in the furniture panel.
+leave those out. It sits under **Properties** on stairs, and under **Actions → Tap, hold & double-tap** on other furniture.
 
 This does not replace the floor switcher — by default in the plan's top-right corner, or
 [wherever you put it](appearance.md#where-the-floor-switcher-sits); the stairs are a second
@@ -369,7 +375,7 @@ markers, and there is nothing about them to be wrong.
 
 The default is `dim`, and that **is** a change on upgrade: until now a dead bulb and a
 bulb someone turned off were the same picture, and the plan gave that answer confidently.
-`none` keeps it for anyone who wants it. Set it in the editor under **Project → Offline
+`none` keeps it for anyone who wants it. Set it in the editor under **Project → Devices → Offline
 devices**.
 
 The mark's colour is `--fp-offline-mark`, falling back to the theme's `--error-color`, so
@@ -430,8 +436,8 @@ Two things worth knowing before you use it:
 - A device with the flag and **no room to be in** — no `plan_area`, and inside no polygon — never
   appears on the card. The editor still draws it, so it stays selectable and fixable; the card
   is simply doing what it was asked.
-- The way in is the room tap, so a room whose `tap_action` [replaces the zoom](#actions-on-rooms)
-  has no way to reveal its devices. Put that action on `hold_action` instead.
+- If a room already uses `tap_action`, [move zoom to double-tap](#actions-on-rooms)
+  to reveal its devices while keeping the tap action.
 
 The editor migrates legacy device `area` values to `plan_area` on save. If both keys exist, `plan_area` takes precedence. Home Assistant area targets in actions and visibility conditions stay unchanged.
 

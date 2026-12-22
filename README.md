@@ -24,9 +24,9 @@ https://github.com/user-attachments/assets/ee1d5fb9-e40e-43af-a748-70698e2e455e
 - **Live devices** — control lights and switches, and watch doors, windows and covers move, with [badges](docs/elements.md#devices) for readings, [visibility conditions](docs/behavior.md#conditional-device-visibility) and a TV that [shows what is playing](docs/configuration.md#floor).
 - **Lighting** — light from your lamps, day/night dimming, [sunlight](docs/lighting.md), moonlight and [ambient daylight](docs/ambient-daylight.md), and [rendered light layers and overlays](docs/lighting.md#rendered-light-layers) for plans rendered from a 3D model.
 - **Rooms and presence** — zoom into [rooms](docs/elements.md#areas), show presence, [track positions](docs/elements.md#live-position-trackers) and let a person or device [follow the room](docs/configuration.md#follow-a-room) a presence sensor reports.
-- **Multiple floors** — switch floors, [take the stairs](docs/behavior.md#stairs-that-change-floor) or open one from a [`?floor=` link](docs/configuration.md#floor), with [summary badges](docs/floor-summaries.md) per floor.
-- **2D and 3D** — the same plan flat or [raised](docs/appearance.md#3d-view), with [multipane windows and doors](docs/window-multipane.md), [roofs](docs/roofs.md) and a [whole-house view](docs/outdoor-3d-stacking.md).
-- **Appearance** — [skins](docs/appearance.md#skins), named colors, [wall colors and textures](docs/configuration.md), [zoom and pan](docs/appearance.md#zoom-buttons-and-dragging), and a plan that scales to your screen.
+- **Multiple floors** — switch floors, [take the stairs](docs/behavior.md#stairs-that-change-floor) or open one from a [`?floor=` link](docs/configuration.md#floor), with [summary badges](docs/floors-and-3d.md#floor-summaries) per floor.
+- **2D and 3D** — the same plan flat or [raised](docs/floors-and-3d.md#3d-view), with [multipane windows and doors](docs/window-multipane.md), [roofs](docs/floors-and-3d.md#roofs) and a [whole-house view](docs/floors-and-3d.md#the-whole-house-in-3d).
+- **Appearance** — [skins](docs/appearance.md#skins), named colors, [wall colors and textures](docs/configuration.md#wall), [zoom and pan](docs/appearance.md#zoom-buttons-and-dragging), and a plan that scales to your screen.
 
 The [guides](#documentation) cover every feature and option.
 
@@ -96,9 +96,7 @@ editor and locking finished elements in place.
 | <a name="follow-the-sun"></a><a name="sunlight"></a>[Lighting](docs/lighting.md) | Device light, sun, moon, skylights, ambient daylight and clouds. |
 | <a name="skins"></a><a name="overlay-scale"></a><a name="compact-header"></a><a name="rotation-that-follows-the-screen"></a><a name="styling-hooks-card-mod"></a>[Appearance](docs/appearance.md) | Skins, colors, line art, SVG export, 3D view, room navigation, scaling and styling. |
 | <a name="dead-spaces"></a><a name="doors-on-locks"></a><a name="actions-on-rooms"></a><a name="stairs-that-change-floor"></a><a name="offline-devices"></a><a name="advanced-hiding-logic"></a>[Behaviour](docs/behavior.md) | Actions, visibility, floor navigation and unavailable entities. **Actions → Show code editor** sets YAML-only actions, such as popup-card's `fire-dom-event`, on one element without the whole-card YAML. |
-| [Roofs](docs/roofs.md) | Roof styles (gable, hip, shed, flat), configuration, overhang, and editing |
-| [Outdoor 3D Stacking](docs/outdoor-3d-stacking.md) | Multi-floor exterior elevation, ground slabs, and roof rendering. |
-| [Floor summaries](docs/floor-summaries.md) | Aggregated switcher badges (climate, presence, lights, openings) with sensor discovery. |
+| [Floors and 3D](docs/floors-and-3d.md) | Floor switcher and summaries, 3D view, roofs and the whole house in 3D. |
 | [Callout info-panels](docs/callout-panels.md) | Spatial telemetry HUD cards with leader lines anchored to elements in 2D/3D. |
 | [Furniture symbols](furniture/README.md) | Creating and contributing your own symbols. |
 | [Video walkthrough](https://youtu.be/M-b7xK-4Bpw) | A community setup guide in Italian. |

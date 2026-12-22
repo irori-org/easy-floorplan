@@ -2101,6 +2101,12 @@ export interface FloorLightLayer {
    * reduced motion.
    */
   flicker?: boolean;
+  /**
+   * Let the light breathe clearly, fading between about a third and full
+   * every 2.4 s: an alert, e.g. a car that is unlocked. Wins over `flicker`.
+   * Off with reduced motion (shown steady).
+   */
+  pulse?: boolean;
 }
 
 /**

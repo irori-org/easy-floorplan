@@ -11,7 +11,7 @@ only demonstration geometry and names. No live household data is used.
   position is `{x: 200, y: 250}`; all three buttons are 44px high and fit inside
   the plan. This is browser viewport testing, not physical phone testing.
 - [Custom CSS](custom-phone.jpg): the same phone viewport with the
-  [documented card-mod variables](../../docs/appearance.md#floor-button-appearance),
+  [documented card-mod variables](../../docs/floors-and-3d.md#floor-button-appearance),
   verified with card-mod 4.2.1. Selecting First floor also applies the documented
   per-floor gradient selector.
 - [Visual editor](editor.jpg): Style, Layout, coordinates, and the live preview

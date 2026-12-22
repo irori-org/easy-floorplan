@@ -128,6 +128,9 @@ setting and no mode to be stuck in: open means replay, closed means live. The pa
 clock — the highlighted timestamp in its header, and the one riding the timeline
 playhead — is where in time the plan is being drawn from.
 
+Choose **Show log** and click a row to jump to that event, or tab to it and press
+**Enter** or **Space**. Dragging across the text selects it without moving the playhead.
+
 Closing keeps the window loaded, so reopening on the same range does not fetch it
 again.
 

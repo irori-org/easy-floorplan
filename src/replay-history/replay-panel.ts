@@ -447,6 +447,11 @@ export class ReplayPanel extends LitElement {
       overscroll-behavior: contain;
     }
     .replay-event-item {
+      width: 100%;
+      border: none;
+      background: none;
+      font: inherit;
+      text-align: start;
       display: grid;
       grid-template-columns: auto auto auto minmax(0, 1fr) auto;
       gap: 8px;
@@ -454,8 +459,12 @@ export class ReplayPanel extends LitElement {
       font-size: 12px;
       color: var(--secondary-text-color, #666);
       user-select: text;
-      cursor: text;
-      padding: 2px 0;
+      cursor: pointer;
+      padding: 2px 6px;
+      outline-offset: -2px;
+    }
+    .replay-event-item:hover .replay-event-time {
+      text-decoration: underline;
     }
     .replay-event-passed {
       color: var(--primary-text-color);
@@ -463,8 +472,6 @@ export class ReplayPanel extends LitElement {
     .replay-event-current {
       background: var(--secondary-background-color, rgba(0, 0, 0, 0.03));
       border-radius: 6px;
-      padding: 4px 6px;
-      margin: -4px -6px;
     }
     .replay-event-dot {
       width: 7px;
@@ -554,6 +561,15 @@ export class ReplayPanel extends LitElement {
     return best >= 0 ? this.events[best] : undefined;
   }
 
+  private _onEventClick(ev: MouseEvent): void {
+    const row = ev.currentTarget as HTMLButtonElement;
+    // Dragging to copy also fires a click. In a shadow tree isCollapsed can
+    // be true even with text selected. Keyboard clicks (detail 0) always seek.
+    const selection = window.getSelection();
+    if (ev.detail > 0 && selection?.containsNode(row, true) && selection.toString()) return;
+    this._dispatch("seek", { timestamp: Number(row.dataset.timestamp) });
+  }
+
   private _renderEventItem(event: HistoryEventInput, isCurrent: boolean): TemplateResult {
     const label = replayEventName(event, entityNameText(this.hass, event.entityId)) || event.entityId;
     const passed = event.timestamp <= this.currentTime;
@@ -564,12 +580,20 @@ export class ReplayPanel extends LitElement {
     const color = cssColor(rawColor);
     const dotStyle = color ? `background:${color}; box-shadow:0 0 0 2px ${color}22;` : nothing;
     return html`
-      <li class="replay-event-item ${passed ? "replay-event-passed" : ""} ${isCurrent ? "replay-event-current" : ""}" data-timestamp=${event.timestamp}>
-        <span class="replay-event-dot" style=${dotStyle}></span>
-        <span class="replay-event-time">${new Date(event.timestamp * 1000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" })}</span>
-        <span class="replay-event-icon"><ha-icon icon="mdi:swap-horizontal"></ha-icon></span>
-        <span class="replay-event-entity">${label}</span>
-        <span class="replay-event-change">${event.oldState} → ${event.newState}</span>
+      <li>
+        <button
+          type="button"
+          class="replay-event-item ${passed ? "replay-event-passed" : ""} ${isCurrent ? "replay-event-current" : ""}"
+          data-timestamp=${event.timestamp}
+          title="Seek to this event"
+          @click=${this._onEventClick}
+        >
+          <span class="replay-event-dot" style=${dotStyle}></span>
+          <span class="replay-event-time">${new Date(event.timestamp * 1000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" })}</span>
+          <span class="replay-event-icon"><ha-icon icon="mdi:swap-horizontal"></ha-icon></span>
+          <span class="replay-event-entity">${label}</span>
+          <span class="replay-event-change">${event.oldState} → ${event.newState}</span>
+        </button>
       </li>
     `;
   }

@@ -1,13 +1,23 @@
 # Appearance
 
-How the plan presents itself: its colours, the size of what it draws, and the hooks to restyle it.
+How the plan looks and how people move around it: skins, colors, sizes, rotation, zoom and
+styling.
 
 Back to the [README](../README.md).
 
+- [Skins](#skins), [named colors](#named-colors) and [room tints](#room-tints)
+- [Overlay scale](#overlay-scale): the size of badges and labels
+- [Compact header](#compact-header)
+- [Rotation that follows the screen](#rotation-that-follows-the-screen)
+- [View controls and line art](#live-appearance-and-view-controls) and [SVG export](#svg-export)
+- [Moving between rooms](#moving-between-rooms) and
+  [zoom buttons](#zoom-buttons-and-dragging)
+- [Styling hooks](#styling-hooks-card-mod) for card-mod
+
 ## Skins
 
-A skin restyles the whole plan at once — paper, walls, badges, accents — from one line.
-Pick one under **Project → Style → Plan style → Skin**, or set it by hand:
+A skin restyles the whole plan. Pick one under **Project → Style → Plan style → Skin**, or set it
+in YAML:
 
 ```yaml
 type: custom:easy-floorplan-card
@@ -16,28 +26,23 @@ skin: tron
 
 | Skin | What it looks like |
 | --- | --- |
-| `default` | Follows your Home Assistant theme, as the card always has. What you get with no `skin` set. |
-| `odnetnin` | Playful and chunky: thick charcoal outlines on warm cream, rounded-square badges with a printed-sticker shadow, red accent, bright yellow for anything on. |
-| `pastel` | Soft and low-contrast: muted mauve walls on blush paper, peach for active devices. Easy on a dashboard that stays on screen. |
-| `tron` | Neon on near-black: thin glowing cyan walls, amber for active devices, light text. Light pools read best here. |
+| `default` | Follows your Home Assistant theme. |
+| `odnetnin` | Thick charcoal outlines on warm cream, rounded-square badges, red accent, yellow for anything on. |
+| `pastel` | Soft and low-contrast: muted mauve walls on blush paper, peach for active devices. |
+| `tron` | Neon on near-black: thin glowing cyan walls, amber for active devices. Light pools read best here. |
 
 <img width="300" height="300" alt="Default skin" src="https://github.com/user-attachments/assets/ce2d6545-10f4-4aa2-bbd7-0dcae08c27f5" />
 <img width="300" height="300" alt="Odnetnin skin" src="https://github.com/user-attachments/assets/1d46f7a3-b894-4fcb-bdb9-a55270b8e4e4" />
 <img width="300" height="300" alt="Tron skin" src="https://github.com/user-attachments/assets/de5b0825-3bff-4817-8a26-8f887bab8c48" />
 
-A skin only supplies **fallbacks**, so anything you set on an element yourself still wins —
-a room's own `color`, a device's `activeColor`, a `background` on the plan. Switch skins
-freely without losing colors you chose by hand.
-
-It deliberately leaves two things alone: the **editor's own chrome** stays in your HA theme
-so the canvas reads as the plan, and a **background image** still covers the skin's paper.
+Colors you set yourself on a room, a device or the background win over the skin. A background
+image still covers the skin's paper, and the editor's own controls keep your Home Assistant theme.
 
 ### Rolling your own
 
-A skin is a set of CSS custom properties, so [card-mod](appearance.md#styling-hooks-card-mod) can set
-the same ones for the same result — including on top of a skin, to change one thing about
-it rather than replace it. A skinned card also carries its id as `data-skin` on the card
-element, so a rule can apply to one skin only:
+A skin is a set of CSS variables. Set them on `ha-card` with
+[card-mod](#styling-hooks-card-mod) to make your own, or to change one part of a skin. Any
+variable you leave out keeps its default.
 
 ```yaml
 type: custom:easy-floorplan-card
@@ -51,17 +56,27 @@ card_mod:
     }
 ```
 
-Values are plain CSS, so quoting them breaks the declaration rather than setting it:
-`--fp-skin-wall-width: 5` works, `--fp-skin-wall-width: "5"` draws hairline walls. The
-`var()` default can't catch that — a fallback only applies to a property that is *unset*,
-never to one set to something invalid.
+- **Do not quote the values.** `--fp-skin-wall-width: 5` works; `"5"` draws hairline walls.
+- **On top of a built-in skin, add `!important`**, or the skin wins:
+
+  ```yaml
+  type: custom:easy-floorplan-card
+  skin: tron
+  card_mod:
+    style: |
+      ha-card {
+        --fp-skin-accent: #f2aa4c !important;
+      }
+  ```
+
+- To style one skin only, use the `data-skin` attribute on the card element.
 
 | Token | Default | Paints |
 | --- | --- | --- |
 | `--fp-skin-bg` | card background | The canvas paper. |
 | `--fp-skin-card-bg` | card background | The card around the canvas. |
 | `--fp-skin-wall` | theme text color | Walls, and the jambs and leaves of openings. |
-| `--fp-skin-wall-width` | `8` | Wall stroke width. **Keep at 10 or below** — a doorway is a 12-unit gap cut through the wall layer, and a wider wall wouldn't be fully cleared by its own door. |
+| `--fp-skin-wall-width` | `8` | Wall stroke width. **Keep at 10 or below**, or doors do not fully clear the wall. |
 | `--fp-skin-wall-filter` | `none` | A CSS `filter` on the walls, e.g. `drop-shadow(0 0 4px #22d3ee)`. |
 | `--fp-skin-accent` | theme primary | Ripples, trackers, room fills, active doors, the floor switcher. |
 | `--fp-skin-accent-ink` | theme text-on-primary | Reading color on the accent. Set it whenever your accent is pale. |
@@ -76,33 +91,14 @@ never to one set to something invalid.
 | `--fp-skin-furniture` | `#9e9e9e` | Furniture with no color of its own. |
 | `--fp-skin-glow` | `#ffd9a0` | Light-pool color for a bulb that reports none. |
 
-Set them on `ha-card` and the whole plan follows, editor included. Any token you leave
-alone keeps its default, so you can restyle one thing without restating the rest.
-
-**On top of a built-in skin, add `!important`.** A `skin:` is applied as an inline `style`
-on the card, which outranks a card-mod rule — so without it your override is silently
-ignored, and only while a skin is set:
-
-```yaml
-type: custom:easy-floorplan-card
-skin: tron
-card_mod:
-  style: |
-    ha-card {
-      --fp-skin-accent: #f2aa4c !important;
-    }
-```
-
 ## Named colors
 
-If every temperature sensor on a plan turns red above 25°, that hex code is written into
-every one of them — and changing your mind means finding them all again. Name the colour
-once instead, and point the fields at the name.
+Name a color once and use the name throughout the plan. Change the color, and everything using it
+follows.
 
-Add names under **Project → Style → Named colors**. Every colour field on the plan then grows a
-dropdown listing them; pick one and the field follows that name from then on. The dropdown
-only appears once a plan has a palette, so a plan that never names a colour sees the
-editor it always did.
+Add names under **Project → Style → Named colors**. Every color field then has a dropdown that
+lists them. In YAML, a name becomes `var(--fp-color-<name>)`, in lowercase and with `-` for
+anything that is not a letter or digit: `Warm white` is `var(--fp-color-warm-white)`.
 
 ```yaml
 type: custom:easy-floorplan-card
@@ -126,59 +122,29 @@ floors:
             color: var(--fp-color-warm)
 ```
 
-A reference is an ordinary CSS custom property, which is what makes it work everywhere a
-colour does — room fills, badges, state rules, text, furniture, trackers, the floor
-buttons — with no separate syntax to learn. The name becomes the property by lowercasing
-it and turning anything that is not a letter or digit into a `-`, so `Warm white` is
-`var(--fp-color-warm-white)`.
-
-Two consequences worth knowing:
-
-- **Recolouring a name moves everything using it**, live. That is the point.
-- **Renaming or deleting one leaves nothing dangling.** A rename rewrites every reference
-  to the new name. A delete rewrites them to the colour the name held, so the plan looks
-  exactly as it did and has simply lost the link — a reference to a colour that no longer
-  exists is not a colour at all, and would paint black.
-
-The editor refuses a rename that would collide with another entry, since two names
-reducing to the same reference means one of them silently stops resolving.
-
-Because a reference is just CSS, you can also point one at a Home Assistant theme
-variable and let the palette follow your theme:
-
-```yaml
-palette:
-  - name: Accent
-    color: var(--primary-color)
-```
+- **Renaming** a color updates every reference to it.
+- **Deleting** one writes its color into the fields that used it, so the plan looks the same.
+- **Two names cannot share a reference.** The editor refuses a name that would clash.
+- **Following your theme:** a named color can be a theme variable, such as
+  `var(--primary-color)`.
 
 ## Room tints
 
-A plan whose rooms have no colour of their own draws them all in the same accent wash.
-Turn on **Project → Style → Plan style → Room tints** and each of those rooms gets a soft tint of its own instead:
+**Project → Style → Plan style → Room tints** gives each room without a color of its own a soft
+tint, different from the rooms it shares a wall with:
 
 ```yaml
 type: custom:easy-floorplan-card
 roomTints: auto
 ```
 
-Rooms that share a wall avoid sharing a tint (only a room with eight or more tinted
-neighbours can't), and a room keeps its tint from one load to the
-next — it is picked from the room's id, moving on round the palette only when a neighbour
-already holds it. Adding a room elsewhere on the plan leaves the others alone; adding one
-beside a room can move that neighbour. Rooms meeting only at a corner count as apart.
+A room keeps its tint when the card reloads. Adding a room can change the tint of the rooms next to
+it. A room's own `color`, an outdoor area's default color and a live `stateColor` or `activeColor`
+all win over the tint. A tinted room has an opacity of `0.18` unless you set its `opacity`.
 
-It only fills in a room's resting colour. A room with its own `color` keeps it, as does an
-outdoor zone with a default colour (a `zoneKind: lawn` stays lawn green), and a live
-`stateColor` or `activeColor` still takes over the fill (or the outline, under
-`highlight: border`) exactly as without tints. A tinted room rests at `0.18` opacity unless
-it sets its own `opacity`. Line art stays white, and the 3D view tints the same floors.
-
-There are eight tints, each with a value for light paper and a lighter one for dark: Home
-Assistant's dark mode picks the side, and so does a skin whose paper is fixed (`tron` is
-dark; `odnetnin` and `pastel` are light). To change one, set `--fp-room-tint-1` …
-`--fp-room-tint-8` in a theme or with card-mod, or add a [named color](#named-colors) called
-`Room tint 1` … `Room tint 8`:
+There are eight tints, each with a light and a dark version. To change one, set
+`--fp-room-tint-1` to `--fp-room-tint-8` in a theme or with card-mod, or add a
+[named color](#named-colors) called `Room tint 1` to `Room tint 8`.
 
 | | Light | Dark |
 | --- | --- | --- |
@@ -484,86 +450,22 @@ that stores no position emits no positioning at all and renders exactly as it al
 
 ## Overlay scale
 
-The card draws in two layers. Walls, doors, furniture and room fills are SVG, scaled from
-the canvas to whatever width the card gets — draw at any size, they always fit. Badges,
-labels, room names and text are HTML on top of that, so they stay upright under `rotation`
-and can take clicks.
+`overlayScale` sets how badges, labels, room names and text are sized. In the editor it is
+**Project → View → Size**.
 
-**A new plan is created with the overlay in canvas units too** (`overlayScale: plan`), so
-both layers shrink together and the card looks the same at every size — a scale drawing
-rather than a drawing with fixed-size furniture on it. Every measure follows: `size` and
-`labelSize` on a device, the reading drawn inside a badge, `size` on text, an area's
-`labelSize`, and `rippleSize`. Hairlines deliberately don't — a badge border and a label's
-drop shadow are about a pixel either way, and scaling them down is how you lose them.
+| Mode | Sizes are in | Use it when |
+| --- | --- | --- |
+| `plan` (**Canvas units**) | Canvas units, so everything shrinks and grows with the drawing | Almost always. New plans use it |
+| `fixed` (**Fixed pixels**) | Screen pixels, whatever the size of the card | The card is shown larger than its canvas, or on a wall tablet that is read from across the room |
 
-Sizes then mean the same thing as everything else in the config: `labelSize: 14` is 14
-units on a `980`-unit-wide canvas, about 1.4 % of the card's width whatever that turns out
-to be.
+A plan with no `overlayScale` uses `fixed`. The editor shows badges at the size the card will.
 
-**The editor previews whichever mode the plan uses.** The canvas sizes its badges and
-labels the same way the card will, so the number you type is the number that renders — and
-zooming the canvas previews the card at other widths. (Before this it always drew screen
-pixels, so a plan in canvas units looked right in the editor and small on the dashboard,
-which is what made 1.5's change so hard to place.)
+**Looks right on a computer but crowded on a phone?** That is `fixed`: the drawing shrinks and the
+badges do not. Switch to **Canvas units**.
 
-### `fixed`, and when to reach for it
-
-`overlayScale: fixed` pins the overlay to **screen pixels** instead:
-
-```yaml
-type: custom:easy-floorplan-card
-width: 980
-height: 700
-overlayScale: fixed
-```
-
-That is the original behaviour, and what a config that doesn't mention `overlayScale`
-still renders as. It agrees with the drawing only while the card renders at roughly its
-canvas size — which is not something a plan gets to
-decide, because the dashboard hands it whatever width it has. Below that the two come
-apart: a `980`-wide plan shown `500` wide draws every wall at half size while a 14px room
-name stays 14px, so names spill past their rooms and collide with the badges under them.
-Nothing in the config fixes it, because a label's px size doesn't know what scale the plan
-ended up at.
-
-It also loses a **cluster**. A group of badges placed close together — three sensors of the
-same physical device, say — has positions that scale with the plan and sizes that do not,
-so a cluster neatly spaced on a wide card collides on a narrow one: the badges stay 34px
-while the gaps between them shrink. Under `plan` the whole cluster shrinks as one and the
-spacing you set is the spacing you keep. (That is the answer to "my grouped icons drift
-apart when the card resizes" — though the better answer is often to have no cluster at
-all: put the readings on **one** device with [`readings`](configuration.md#more-readings-per-device) and
-there is no relative position left to preserve.)
-
-> **"It looks right on my computer and wrong on my phone."** Same plan, same config —
-> a phone just gives the card less width. Under `fixed` the badges stay 34px and the text
-> stays 12px while everything they were spaced against halves, so a badge ends up sitting
-> on the label or the free text beside it, and it reads as a label that has moved. Nothing
-> has moved: the gaps shrank and the badges did not. `overlayScale: plan` is the answer —
-> it is what a plan drawn once and shown at two sizes wants. (Issue #217.)
-
-Reach for `fixed` when the card renders **larger** than its canvas, or on a wall tablet
-where a px floor under the text is what keeps it readable from across the room.
-
-> **Upgrading from 1.5.x?** 1.5.0 changed what a *missing* `overlayScale` meant, which
-> resized the overlay of every plan that had never set one — including plans whose author
-> had deliberately chosen the pixels, since that was the default at the time and the editor
-> wrote nothing down for it. On a card narrower than its canvas the badges came out a
-> fraction of their size (issue #192). That is undone: **a config with no `overlayScale`
-> renders in pixels, as it always did.** Canvas units are what a plan wants, so a card
-> added from the picker is created with `overlayScale: plan` written into it — a new
-> default belongs in new configs, not in a changed reading of old ones.
->
-> If you liked what 1.5 did, add `overlayScale: plan` and keep it — or pick **Canvas
-> units** under **Project → View → Size** in the editor, which now writes your choice down instead of
-> omitting it for being the default. Merely opening that panel changes nothing: a plan's
-> YAML gains the key when you choose a mode, not because you looked at the setting.
-
-### Where it helps, and where it costs
-
-Scaling with the drawing cuts both ways: it stops text overflowing its room, and it also
-keeps shrinking past the point text can be read. On a `980`-wide canvas at the default
-sizes (room name `14`, device label `12`):
+<a name="fixed-and-when-to-reach-for-it"></a><a name="where-it-helps-and-where-it-costs"></a>
+**Text too small on a narrow card?** With `plan`, labels shrink along with the plan. On a canvas
+980 units wide, at the default sizes:
 
 | Card width | Room name | Device label |
 | --- | --- | --- |
@@ -573,44 +475,29 @@ sizes (room name `14`, device label `12`):
 | 450 | 6px | 6px |
 | 350 | 5px | 4px |
 
-So `plan` suits a card rendering down to roughly **two-thirds of its canvas width** on the
-defaults. Below that it trades collision for illegibility, and the sizes have to come up
-to compensate — a `labelSize` of `20`–`24` on a card at half its canvas width lands back
-where the default was. Alternatively, set `overlayMinWidth` to stop shrinking the
-overlay below a chosen displayed plan width.
+Below about two-thirds of the canvas width, raise `labelSize` to 20 or 24, or set a minimum size.
 
-So the escape hatch runs both ways. On a card **much** smaller than its canvas, raise the
-sizes rather than switching to `fixed` — the geometry is still right, only the numbers are
-too small. Switch to `fixed` when the card is rendered **larger** than its canvas, or on a
-wall tablet showing the plan at full size where a px floor is what keeps text legible from
-across the room.
-
-The rule of thumb: `plan` is what a plan wants, and the size numbers are yours to set.
+For several readings from one device, use [`readings`](configuration.md#more-readings-per-device)
+on a single badge instead of several badges side by side.
 
 ### Minimum overlay size
 
-Under **Project → View → Size → Stop shrinking below**, choose the displayed plan width
-(in pixels) below which badges and labels should stop shrinking. This setting appears
-only with **Canvas units** selected. Zero turns it off.
+**Project → View → Size → Stop shrinking below** stops badges and labels shrinking once the plan is
+narrower than a width in pixels:
 
 ```yaml
 overlayScale: plan
 overlayMinWidth: 800
 ```
 
-On a 980-unit-wide plan, a 14-unit room name scales normally down to an 800px-wide
-plan, then stays about 11.4px tall even in a 505px-wide widget. Badges, readings,
-room names and the other HTML overlays use the same minimum scaling unit, so their
-relative sizes stay consistent. The drawing and label positions continue shrinking.
-
-This trades space for readability: below the threshold, labels and badges can overlap.
-Choose a width that still leaves room for them. The setting is optional, accepts values
-up to 4000px, and has no effect in **Fixed pixels** mode. Rotation uses the displayed
-canvas width; the zoomed badge-size setting still applies independently.
+Here a 14-unit room name on a 980-unit canvas stays about 11px tall on any plan narrower than
+800px. The drawing keeps shrinking, so badges can start to overlap; pick a width that leaves room.
+It applies to **Canvas units** only. Zero turns it off, and the maximum is 4000.
 
 ## Compact header
 
-For a dashboard where the top of the card is mostly empty:
+`compactHeader: true` puts the title in a small chip inside the plan's top-left corner and the
+floor buttons in a row beside it, which saves the height of a card header:
 
 ```yaml
 type: custom:easy-floorplan-card
@@ -618,55 +505,28 @@ title: Ground floor
 compactHeader: true
 ```
 
-- The **title** becomes a small chip in the plan's top-left corner instead of an
-  `ha-card` header. That header is a fixed ~76px whatever it says — 48px of line-height
-  plus its padding — and none of it is reachable from outside `ha-card`, so the only way
-  to stop spending it is not to use it.
-- The **floor buttons** lay out as a row rather than a column, sharing that one strip
-  with the title instead of running down the side.
-
-Off by default, because the title then sits over the drawing — the right trade only when
-there is room for it, which is the author's call. Set it in the editor under
+The title then sits over the drawing, so leave room for it. In the editor it is
 **Project → View → Size → Compact header**.
 
 ## Rotation that follows the screen
 
-A rectangular flat wants its long side across the screen, and which side that is changes
-with the device. One `rotation` cannot be right for both, so there are two more:
+`rotation` turns the card by `90`, `180` or `270` degrees. Set a different rotation for portrait
+and landscape screens, under **Project → View → Rotation** or in YAML:
 
 ```yaml
 type: custom:easy-floorplan-card
-rotation: 0            # the fallback, and what an unset override falls back to
+rotation: 0            # used where no override is set
 rotationPortrait: 270  # phones
 rotationLandscape: 0   # desktop, wall tablet
 ```
 
-- Set **either** override, or both. An unset one means "same as `rotation`", which is what
-  every plan did before these existed — a config that sets neither is completely
-  unaffected.
-- `0` in an override is a real answer, not "unset". On a plan that is otherwise rotated,
-  `rotationLandscape: 0` says *don't* rotate on a desktop. Writing the key with **no
-  value** (`rotationPortrait:`) is unset, though — not 0°.
-- It follows the **screen's** orientation, not the card's own box. That is what "my
-  vertical devices" means, and it keeps a narrow card in a sidebar from rotating itself on
-  a landscape desktop. On any current browser it follows the device being turned live,
-  with no reload; on an older WebView without a subscribable `matchMedia` it is still
-  correct when the page loads and simply stops following turns after that.
-- Editing is unaffected. The editor always shows the plan as drawn, as it does for plain
-  `rotation`.
-
-In the editor: **Project → View**, under **Rotation**.
-
-Icons and labels stay upright at every angle, so a rotated plan is still readable.
-A device or text given an **angle** of its own turns with the plan instead, since that
-angle lines it up with something in the drawing — an LED strip along a wall. Use `360`
-(the Angle slider's far end) rather than `0` for one that lies along a horizontal wall and should follow it too. Text
-that would end up upside down is flipped to read along the same line the right way up.
-
-A **bearing** is the exception, and has to be: a ripple's `rippleDirection` says which way
-a sensor looks *in the room*, so it turns with the drawing rather than staying put on
-screen. Otherwise a cone aimed at a wall in the editor pointed at open space once the card
-was rotated (issue #280).
+- It follows the screen, not the shape of the card. It updates when you turn the device; on some
+  older WebViews only when the page loads.
+- `0` is a real value: `rotationLandscape: 0` keeps the plan unrotated in landscape.
+- The editor always shows the plan as drawn.
+- Icons and labels stay upright. Anything with its own **angle** turns with the plan. Use `360`
+  instead of `0` for something that lies along a horizontal wall.
+- Ripples and spots keep pointing at the same part of the room.
 
 ![The same sensor at every rotation: before, the cone stays pointing up the screen while the wall moves; after, it follows the wall](img/ripple-direction-rotation.png)
 
@@ -674,22 +534,17 @@ was rotated (issue #280).
 
 ## Live appearance and view controls
 
-Choose **Project → View → View → Appearance → Line art** for a live architectural
-drawing of your existing plan. Enable **Show view controls** in the same group
-to give viewers these controls directly on the card:
+**Show view controls**, under **Project → View → View**, puts these buttons on the card. New plans
+have it on.
 
-- **2D / 3D** changes the projection.
-- **Normal / Line art** changes the drawing style.
-- **Rotate left / right** turns through the four viewing directions in 90° steps.
-  In 3D the house moves smoothly around its centre; in 2D it switches immediately.
-- **Reset view** returns to the saved view, appearance and rotation and zooms out.
+- **2D / 3D** switches the view.
+- **Normal / Line art** switches the drawing style.
+- **Rotate left / right** turns the plan by 90°. In 3D the house turns smoothly.
+- **Reset view** goes back to the saved view and zooms out.
 
 ![Live line art with view controls and simulated devices](img/line-art-live-desktop.png)
 
-The same controls [wrap on a narrow screen](img/line-art-live-mobile.png).
-
-The controls are enabled for new plans; existing plans can opt in without changing
-their saved layout. Choose the initial appearance and view in the editor:
+On a [narrow screen](img/line-art-live-mobile.png) the buttons wrap.
 
 ```yaml
 view: 3d
@@ -697,71 +552,34 @@ appearance: line-art
 showViewControls: true
 ```
 
-Line art keeps entity readings, device actions, animated opening positions,
-furniture actions, floor switching and room zoom live. Light pools and state
-colours still show what is happening at home. The canvas uses white surfaces and
-dark outlines; standing walls become opaque and background images turn grayscale.
-Environmental sunlight, moonlight and night dimming pause while Line art is
-selected. **Normal** restores your configured colours, skin, opacity and lighting.
+`view` and `appearance` set how the card starts. What someone picks with the buttons lasts until
+the card reloads and does not change your saved plan.
 
-View choices last while the card is mounted, including through entity updates
-and floor changes. They do not modify the saved configuration. Changing a saved
-default in the editor replaces the corresponding temporary choice; reloading the
-card also restores its defaults. Reset keeps the active floor selected. The 3D
-view uses the existing isometric renderer and four viewing corners, with no free
-orbit camera.
+**Line art** draws dark lines on white. Devices, actions, light pools and state colors stay live.
+Sunlight, moonlight and night dimming are off while it is on, and background images turn gray.
 
-A 3D quarter-turn takes about half a second. Click again to keep turning or
-reverse direction; the next movement starts from the current position. Labels
-stay upright, device and opening actions follow the drawing, and a focused room
-stays selected. The angle beside the buttons is the destination. Reset cancels
-an unfinished turn and restores the saved defaults.
-
-With view controls enabled, 3D reserves enough space for every intermediate
-angle, including when a room is focused. Long, narrow plans can therefore look
-slightly smaller than a fixed-corner view, but keep the same scale while turning.
-The system's **Reduce motion** preference makes turns instantaneous; changing it
-mid-turn immediately settles the view. Switching to 2D or changing the screen's
-orientation also settles an unfinished turn.
+With the controls on, a long narrow plan looks slightly smaller in 3D, because the card leaves room
+for every angle. With your system's *reduce motion* setting on, turns are instant.
 
 ![A smooth 90-degree turn with simulated entities](../assets/issue-354/rotation-after.gif)
 
-The toolbar follows the Home Assistant theme, wraps for narrow cards, and supports
-keyboard focus and touch. Try the [live preview](../docker/README.md#live-appearance-preview)
-with simulated lights, doors and both themes.
-
 ## SVG export
 
-Enable **Project → View → View → Allow SVG download**, or add `showExport: true`, for
-an optional download button at the end of the view controls. Without view controls,
-it appears as **Export SVG** below the plan. Select a floor, then download it.
-The download uses the current 2D or 3D view and the selected destination rotation
-(even while a turn is still moving), including orientation overrides. It always includes the full canvas, even while
-zoomed into a room. Open the SVG directly in a browser, print it, or insert it into
-a document or vector editor.
-
-![Downloaded 3D line-art example](img/line-art-example.svg)
+**Project → View → View → Allow SVG download** adds a download button to the view controls, or an
+**Export SVG** button below the plan when the controls are off:
 
 ```yaml
 showExport: true
-view: 3d
-wallHeight: 60
 ```
 
-The file uses the live Line art's dark ink on white for walls, openings, furniture
-(including custom symbols), dividers and room names. It needs no Home Assistant connection, theme,
-external fonts or linked images. Openings use their static drawing convention:
-swing doors open and windows closed, respecting the configured inversion.
-Background images, free text, device badges, entity readings, lighting
-and replay state are omitted. The live card is unchanged by exporting.
+It saves the floor on show as line art, in the current view and rotation. It always includes the
+whole plan, even while you are zoomed into a room. The file needs no other files or fonts, so you
+can print it or put it in a document.
 
-Standing faces are opaque and use the existing 3D painter's ordering to cover
-geometry behind them. This is an illustration in canvas units, not a survey or
-a general hidden-line CAD export. White faces and SVG masks remain in the file;
-it is intended for printing and documents, not optimised pen-plotter paths.
+![Downloaded 3D line-art example](img/line-art-example.svg)
 
-Try the [local live preview](../docker/README.md#live-appearance-preview) to switch
-views and floors and download the example drawing.
+It contains walls, doors, windows, furniture and room names, with swing doors open and windows
+closed. It leaves out devices, readings, free text, lighting and background images.
 
 ## 3D view
 
@@ -919,121 +737,72 @@ controls, see [the development preview](../docker/README.md#3d-development-previ
 
 ## Moving between rooms
 
-Tapping a room zooms the plan to it, and tapping it again zooms back out. `roomFocus`
-adds a way to move *between* rooms without aiming at each one:
+Tap a room to zoom into it and tap again to zoom out. `roomFocus` adds previous and next buttons,
+and lets the arrow keys move between rooms:
 
 ```yaml
-roomFocus: true        # previous/next controls, and the arrow keys
+roomFocus: true
 ```
 
 ```yaml
 roomFocus:
-  controls: true       # the arrows; on unless you turn them off
-  interval: 10         # seconds per room before it moves on
-  rooms: [kitchen, living]   # the visiting order, defaulting to the floor's own
+  controls: true             # show the buttons (default)
+  interval: 10               # move on every 10 seconds
+  rooms: [kitchen, living]   # the order; by default the floor's own
 ```
 
-The controls step forwards and backwards through the rooms of the floor on show,
-wrapping at both ends. From the whole plan, forwards goes to the first room and
-backwards to the last, so either arrow is a way in. With the controls present the plan
-is also a tab stop: **←/→** (or **↑/↓**) move between rooms and **Escape** returns to the
-whole plan. That is worth having on its own — a room only becomes keyboard-reachable
-when it is given an explicit action, so a room that merely zooms could not be reached
-without a pointer at all.
-
-`interval` turns it into a slow tour for a wall tablet: each room is held for that many
-seconds, then the plan moves on. Any tap or key press starts the count again, so the
-view never moves out from under someone using the card. Set `controls: false` with an
-interval for a display nobody touches. The move itself is the zoom's own transition, so
-it travels rather than cutting — and in the [3D view](#3d-view) it frames each room
-where it is drawn, which makes the tour read as a camera crossing the house.
-
-Two steps of a tour through the demo plan in 3D, taken with the next control:
+- With the plan focused, the arrow keys move between rooms and **Escape** returns to the whole
+  plan.
+- `interval` makes a slow tour for a wall tablet. A tap or key press restarts the count. Add
+  `controls: false` for a screen nobody touches.
+- A room's own `zoom` and
+  [devices that only appear up close](behavior.md#devices-that-only-appear-up-close) work as they
+  do when you tap a room.
 
 ![Whole plan, then the living room, then the kitchen](img/room-focus-steps.png)
 
-Per-room `zoom` and `zoomedOverlayScale` apply exactly as they do to a tapped room, and
-a device set to [only appear up close](behavior.md#devices-that-only-appear-up-close)
-appears as the tour reaches its room.
+<a name="what-focusing-a-room-does-to-the-badges"></a>
 
-### What focusing a room does to the badges
+### Badge size while zoomed
 
-Worth being precise about, because it is not what "zoom in" suggests: by default
-focusing a room does **not** draw the badges any bigger. `zoomedOverlayScale` is `1`,
-which holds the overlay at the size it has at full plan while the drawing grows
-underneath it — so the badges stay put and move *apart*. On the demo plan in a 420px
-card, focusing a room left the badges at 36px and opened the gap between their centres
-from 27px to 36px, in step with the 1.32× zoom. That is why focusing helps a crowded
-plan: more space between the same badges, not larger ones.
+By default, badges keep their size when you zoom into a room and only the space between them grows.
+`zoomedOverlayScale` changes that:
 
-If what you wanted from zooming was **bigger icons**, that is `zoomedOverlayScale` — but
-a fixed multiplier is the wrong shape for it. At `2` those badges are drawn 72px wide
-with the same 36px between them, so they overlap *worse* than at full plan. The safe
-ceiling is the room's own zoom factor, and that is fitted per room: the `2` that suits a
-small bathroom overshoots a living room that only zooms 1.3×.
-
-`auto` is that ceiling, named:
+| Value | Badges in a zoomed room | Use it to |
+| --- | --- | --- |
+| `1` (default) | Same size, further apart | Separate devices that sit close together |
+| `auto` | Grow with the room, as crowded as on the whole plan | Read a device more easily |
+| A number, such as `2` | That many times larger; they can overlap | Choose the exact size for a wall tablet |
 
 ```yaml
-zoomedOverlayScale: auto   # badges grow with the room, and no further
+zoomedOverlayScale: auto
 ```
-
-Badges then ride the zoom transform instead of being counter-scaled against it, so they
-grow by exactly the factor the room grew by. On the same 420px card:
-
-| | Badge width | Gap between centres | Gap ÷ badge |
-| --- | --- | --- | --- |
-| Full plan | 36px | 27.4px | 0.76 |
-| Focused, default `1` | 36px | 36.1px | 1.00 |
-| Focused, `auto` | 47.4px | 36.1px | 0.76 |
-| Focused, `2` | 72px | 36.1px | 0.50 |
-
-The same 420px card, unfocused and then focused both ways:
 
 ![Full plan, focused with the default, and focused with auto](img/zoomed-badge-size.png)
 
-`auto` is a third larger and crowds exactly as the full plan did; `2` is twice the size
-and crowds half again as much. Use `auto` when you zoom to read a device, the default
-`1` when you zoom to separate devices that sit on top of each other, and a fixed
-multiplier when a wall tablet is read from across the room and you want to say precisely
-how big.
-
 ## Zoom buttons and dragging
 
-Zooming to a room frames that room. To zoom anywhere, by as much as you like, and move
-around the plan while zoomed, turn on `zoomControls` (**Zoom buttons and dragging** in the
-editor, beside the room arrows):
+`zoomControls` lets people zoom anywhere on the plan, not only into rooms. In the editor it is
+**Zoom buttons and dragging**, beside the room arrows.
 
 ```yaml
 zoomControls: true
 ```
 
-- **+ / −** in the bottom-right corner zoom in steps of 1.5× about the middle of what is
-  on screen, up to 10×, and the plan stays at that level until you change it. With a room
-  zoomed, they step on from the room's framing. Stepping back down to 1× is the whole plan.
-- **Drag** the zoomed plan to move around it: click and drag with a mouse, or drag with
-  one finger. It stops at the plan's edge. A press that moves less than a few pixels is
-  still a tap, hold or double-tap on whatever is under it; one that moves further only
-  pans.
-- **Ctrl+wheel** zooms about the cursor (so does a trackpad pinch on a desktop browser).
-  A plain wheel keeps scrolling the dashboard.
-- **Two fingers** on a phone or tablet pinch-zoom about the fingers and pan with them, from
-  the whole plan as well. One finger on the unzoomed plan still scrolls the dashboard; the
-  browser's own page zoom is left out while the fingers are on the plan.
-- **Escape** (with the plan focused) and the zoom-out button return to the whole plan,
-  pan included. Tapping another room, the room arrows and changing floor start from that
-  room's own framing.
+| To | Do this |
+| --- | --- |
+| Zoom | **+** and **−**, up to 10×; Ctrl and the mouse wheel; or pinch with two fingers |
+| Move around | Drag the zoomed plan with the mouse or one finger |
+| See the whole plan again | **Escape** with the plan focused, or the zoom-out button |
 
-On a touch screen the card only claims a one-finger drag while it is zoomed in. At the
-whole plan a finger on the card scrolls the dashboard exactly as before. Badges follow
-`zoomedOverlayScale` just as they do for a zoomed room. Two-finger pinch on a phone is not
-supported yet.
+On the whole plan, one finger and the plain mouse wheel still scroll the dashboard. Taps and holds
+on devices work as before. Badges follow
+[`zoomedOverlayScale`](#badge-size-while-zoomed).
 
 ## Styling hooks (card-mod)
 
-Every rendered element carries its config `id` as `data-id`, plus a type class, so
-[card-mod](https://github.com/thomasloven/lovelace-card-mod) and any other CSS can target
-it by something stable.
+Style any part of the plan with [card-mod](https://github.com/thomasloven/lovelace-card-mod). Each
+element carries its config `id` as `data-id`, and a class for its type:
 
 | Element | Class | Attributes |
 | --- | --- | --- |
@@ -1048,31 +817,6 @@ it by something stable.
 | Room name | `area-label` | — |
 | Tracker | `tracker`, `fp-tracker` | `data-id` |
 
-Ids come from the editor (`area_a5r5nwl`, `furn_3j66s50`, …) and are stable across edits.
-
-The stage carries the plan-wide modes as classes too — `press-scale` … `press-none`, and
-`offline-dim` / `offline-strike` / `offline-none` — so a rule can be scoped to one of
-them. The offline mark's own colour is `--fp-offline-mark` (see
-[Offline devices](behavior.md#offline-devices)).
-
-A dead space has no `data-id`, and cannot: it's derived from the walls rather than placed,
-so there's nothing for an id to be stable against. Style them as a group —
-`.fp-dead-space { fill-opacity: 0.7; }` for a heavier hatch, `.fp-dead-space-line
-{ stroke: #c62828; }` to color the lines.
-
-An area is **two** elements answering the same `data-id`: the fill, under the walls, and
-the outline, over them. Scope `fill` rules to `.fp-area` — the outline is drawn
-`fill="none"`, so an unscoped rule floods it solid:
-
-```css
-[data-id="area_hall"]          { fill: #62f202; }  /* also floods the outline */
-.fp-area[data-id="area_hall"]  { fill: #62f202; }  /* the fill, as intended */
-.fp-area-border[data-id="area_hall"] { stroke-dasharray: 6 4; }
-```
-
-Non-`fill` properties — `opacity`, `filter`, `stroke` — are usually fine on both, which is
-why the `data-entity` example below is left unscoped.
-
 ```yaml
 type: custom:easy-floorplan-card
 card_mod:
@@ -1085,12 +829,15 @@ card_mod:
     [data-entity="light.kitchen"] { filter: drop-shadow(0 0 6px gold); }
 ```
 
-CSS wins over SVG presentation attributes, so `fill` and `fill-opacity` set this way
-override what the card draws.
+- **A room is two elements** with the same `data-id`: the fill and the outline. Limit `fill` rules
+  to `.fp-area`, or the outline fills in too. Style the outline with `.fp-area-border`.
+- **Dead spaces** have no `data-id`. Style them all with `.fp-dead-space` and
+  `.fp-dead-space-line`.
+- **Plan-wide settings** are classes on the stage: `press-scale` to `press-none`, and
+  `offline-dim`, `offline-strike` or `offline-none`. The color of the offline mark is
+  `--fp-offline-mark`.
+- **Ids stay the same** when you edit the plan. Class names are stable too, but the SVG inside an
+  element can change between releases, so style the element itself.
 
-Note that colouring a room from a sensor needs no CSS — areas take `entity`, `stateColor`,
-`activeColor` and `activeOpacity` natively (see [Area](configuration.md#area)) — and restyling the whole
-plan doesn't either: the `--fp-skin-*` tokens in [Skins](appearance.md#skins) are the supported way to
-build a look of your own. These hooks are a *styling* surface, not an API: class names are
-stable, but the SVG inside an element may change between releases, so target the element
-rather than its internals.
+You do not need CSS to color a room from a sensor; see [Area](configuration.md#area). To restyle
+the whole plan, use the [skin variables](#rolling-your-own).

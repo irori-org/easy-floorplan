@@ -530,6 +530,8 @@ items:
       - { condition: state, entity: vacuum.robo, state_not: docked }
 ```
 
+![Two plans side by side: on the left a vacuum badge jumps from room centre to room centre as its room sensor changes; on the right the same vacuum glides along its real cleaning path from its reported position.](img/follow-position.gif)
+
 - `points` pairs a position in the entity's coordinates (`from`) with the same spot on the
   plan (`to`). Two points cover scale, rotation and offset. Three (the first three are used,
   not on one line) also cover a mirrored axis or a different scale across and down: robot

@@ -64,5 +64,6 @@ instead of `HA_TOKEN` to reuse and refresh an OAuth token automatically.
 
 ## Publishing
 
-Attach the rendered MP4 to an unsent GitHub issue/PR comment to get a `user-attachments/assets/`
-URL, then update the video link in [README.md](../../README.md).
+Attach the rendered MP4 inside the pull request description on GitHub and save the description so
+GitHub publishes the `user-attachments/assets/` URL, then update the video link in
+[README.md](../../README.md).

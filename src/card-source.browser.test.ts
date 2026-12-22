@@ -108,6 +108,7 @@ it.each(["", "   "])("keeps the setup prompt for a blank source view: %s", async
  await card.updateComplete;
  expect(callWS).not.toHaveBeenCalled();
  expect(card.shadowRoot!.querySelector('[role="status"]')).not.toBeNull();
+ expect(card.shadowRoot!.querySelector('[role="status"]')?.textContent).toContain("Source view");
  expect(card.shadowRoot!.querySelector('[role="alert"]')).toBeNull();
  card.setConfig(local());
  await vi.waitFor(()=>expect(configOf(card)).toBeDefined());
@@ -130,6 +131,69 @@ it("reloads the default dashboard only for default-dashboard saves", async () =>
  expect(callWS).toHaveBeenCalledTimes(1);
  saved({data:{url_path:null}});
  await vi.waitFor(()=>expect(callWS).toHaveBeenCalledTimes(2));
+});
+
+function mountAreaEditor(views: import("./floorplan-source").SourceView[], view: string) {
+  const { hass } = host(vi.fn(async ({ type }) => type === "lovelace/dashboards/list" ? [] : { views }));
+  const editor = document.createElement("easy-floorplan-area-card-editor") as import("./area-editor").AreaFloorplanCardEditor;
+  editor.hass = hass;
+  editor.setConfig({ ...local(), source: { view } });
+  document.body.append(editor);
+  return editor;
+}
+
+it("explains why there are no source views on a dashboard without floorplans", async () => {
+  const editor = mountAreaEditor([{ path: "other", cards: [local()] }], "");
+  await vi.waitFor(() => expect(editor.shadowRoot?.textContent).toContain("No Easy Floorplan cards found"));
+});
+
+it("guides setup through the source dropdowns until the canvas is ready", async () => {
+  const editor = mountAreaEditor([{ path: "house", cards: [source(), source()] }], "");
+  await vi.waitFor(() => expect(editor.shadowRoot?.textContent).toContain("house"));
+  expect.soft(editor.shadowRoot!.querySelector("p")?.textContent).toContain("Source view");
+  expect.soft(editor.shadowRoot!.textContent).not.toContain("canvas below");
+  editor.setConfig(local());
+  await vi.waitFor(() => expect(editor.shadowRoot?.querySelector('[role="alert"]')?.textContent).toContain("several"));
+  expect.soft(editor.shadowRoot!.querySelector('[role="alert"]')?.textContent).toContain("Source card");
+  editor.setConfig({ ...local(), source: { view: "house", card_index: 1 } });
+  await vi.waitFor(() => expect(editor.shadowRoot?.textContent).toContain("canvas below"));
+});
+
+it("lists views with nested floorplans by their original index and retains an empty saved view", async () => {
+  const views = [
+    { path: "other", cards: [local()] },
+    { title: "Drawing", sections: [{ cards: [{ type: "vertical-stack", cards: [source()] }] }] },
+    { path: "empty", cards: [] },
+  ];
+  const editor = mountAreaEditor(views, "empty");
+  await vi.waitFor(() => expect(editor.shadowRoot?.textContent).toContain("Drawing"));
+  const view = editor.shadowRoot!.querySelectorAll("select")[1];
+  expect([...view.options].map(o => o.value)).toEqual(["", "1", "empty"]);
+  expect(view.value).toBe("empty");
+  view.value = "1";
+  view.dispatchEvent(new Event("change"));
+  await vi.waitFor(() => expect(editor.shadowRoot?.querySelector("easy-floorplan-card-editor")).toBeTruthy());
+  expect([...view.options].map(o => o.value)).toEqual(["", "1"]);
+});
+
+it("only offers Project settings the Area card can save and skips inherited wall repairs", async () => {
+  const drawing = source();
+  drawing.walls!.push({ id: "short", x1: 200, y1: 150, x2: 200, y2: 4 });
+  const editor = mountAreaEditor([{ path: "house", cards: [drawing] }], "house");
+  const child = await vi.waitFor(() => {
+    const canvas = editor.shadowRoot?.querySelector<import("./editor").FloorplanCardEditor>("easy-floorplan-card-editor");
+    expect(canvas).toBeTruthy();
+    return canvas!;
+  });
+  await child.updateComplete;
+  const root = child.shadowRoot!;
+  root.querySelector<HTMLButtonElement>("#project-tab")!.click();
+  await child.updateComplete;
+  expect.soft([...root.querySelectorAll("#project-settings-page [data-group]")].map(g => g.getAttribute("data-group")))
+    .toEqual(["Project", "Floor switcher"]);
+  expect.soft(root.querySelector("#project-category-symbols")).toBeNull();
+  expect.soft(root.querySelector(".wall-check-bar")).toBeNull();
+  expect(root.querySelector(".wall-check-mark")).toBeNull();
 });
 
 

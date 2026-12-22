@@ -51,7 +51,7 @@ door. See [Wall](configuration.md#wall).
 A **passage** is a doorway with no door in it: the card draws the gap and nothing else, and
 it is always open. A **skylight** is a hole in the ceiling, so it has two sizes,
 **Length** and **Width**, and reads a slightly different set of fields — see
-[Roof windows](appearance.md#roof-windows) and [Skylights](lighting.md#skylights).
+[Roof windows](elements.md#roof-windows) and [Skylights](lighting.md#skylights).
 
 ```yaml
 openings:
@@ -111,7 +111,7 @@ A lamp can pool its own light onto the plan, so a lit room reads as lit.
 
 The editor's dashed guide shows the configured size, not the current one. Walls block the
 pool and open doors let it through — the light follows what the plan actually draws. See
-[Cast light](configuration.md#cast-light).
+[Cast light](lighting.md#cast-light).
 
 ```yaml
 items:

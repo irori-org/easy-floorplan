@@ -158,7 +158,12 @@ it("warns about absent floors while keeping the remaining drawing editable", asy
   editor.hass = hass;
   editor.setConfig({...local(), floors:[{id:"upper",items:[{...local().items![0],id:"missing"}]}]});
   document.body.append(editor);
-  await vi.waitFor(() => expect(editor.shadowRoot.textContent).toContain("missing source floors (upper)"));
+  await vi.waitFor(() => {
+    const text = editor.shadowRoot.textContent;
+    expect(text).toContain("The shared drawing is read-only");
+    expect(text).toContain("missing source floors (upper)");
+    expect(text.indexOf("The shared drawing is read-only")).toBeLessThan(text.indexOf("missing source floors (upper)"));
+  });
   expect(editor._view.floors[0].items.map((i: {id:string}) => i.id)).toEqual(["inside","extra"]);
 });
 

@@ -73,11 +73,16 @@ export class AreaFloorplanCardEditor extends LitElement {
     ]);
     if (request !== this._choiceRequest) return;
     const [dashboards, config] = results;
-    const selected = config.status === "fulfilled" ? config.value.views?.find((v,i) => (v.path || String(i)) === this._raw?.source.view) : undefined;
+    // Resolve pathless views by their dashboard index before filtering. The
+    // form keeps a saved value selectable even if its drawing has gone away.
+    const views = config.status === "fulfilled" ? (config.value.views ?? []).map((v, i) => ({
+      value: v.path || String(i), label: v.title || v.path || `View ${i + 1}`, cards: sourceCards(v),
+    })) : [];
+    const selected = views.find(v => v.value === this._raw?.source.view);
     this._choices = {
-      cards: selected ? sourceCards(selected).map((c,i) => ({value:String(i),label:c.title || `Floorplan ${i+1}`})) : [],
+      cards: selected ? selected.cards.map((c,i) => ({value:String(i),label:c.title || `Floorplan ${i+1}`})) : [],
       dashboards: dashboards.status === "fulfilled" ? dashboards.value.map(d => ({ value: d.url_path, label: d.title || d.url_path })) : this._choices.dashboards,
-      views: config.status === "fulfilled" ? (config.value.views ?? []).map((v, i) => ({ value: v.path || String(i), label: v.title || v.path || `View ${i + 1}` })) : [],
+      views: views.filter(v => v.cards.length).map(({ value, label }) => ({ value, label })),
     };
     const failed = results.find(r => r.status === "rejected");
     if (failed?.status === "rejected") this._choiceError = `Could not load source choices: ${errorMessage(failed.reason)}`;
@@ -139,6 +144,13 @@ export class AreaFloorplanCardEditor extends LitElement {
     this.setConfig({ ...this._raw, ...form.toPatch({ ...form.data, [name]: value }) });
     this._emit();
   }
+  private _sourceHint() {
+    if (this._view) return html`<p>The shared drawing is read-only. Edit its geometry in the source card. Use the canvas below to add local devices and change this view’s appearance.</p>`;
+    if (!this.hass || this._loading || this._error || this._choicesLoading || this._choiceError) return nothing;
+    return this._choices.views.length
+      ? html`<p>Choose a Source view. If it contains several floorplans, choose a Source card too.</p>`
+      : html`<p>No Easy Floorplan cards found. Choose another dashboard or add a floorplan to this one.</p>`;
+  }
   protected render() {
     if (!this._raw) return nothing;
     const form = projectSourceForm(this._raw, this._catalog, true, this._choices);
@@ -149,7 +161,8 @@ export class AreaFloorplanCardEditor extends LitElement {
       return html`<label>${field.label}${selector.select
         ? html`<select .value=${String(form.data[field.name] ?? "")} @change=${(e: Event) => this._change(field.name, (e.target as HTMLSelectElement).value)}>${selector.select.options.map(o => html`<option value=${o.value} ?selected=${o.value === String(form.data[field.name] ?? "")}>${o.label}</option>`)}</select>`
         : html`<input type=${selector.number ? "number" : "text"} min=${selector.number?.min ?? nothing} .value=${String(form.data[field.name] ?? "")} @change=${(e: Event) => {const value=(e.target as HTMLInputElement).value; this._change(field.name, selector.number && value !== "" ? Number(value) : value);}}>`}<small>${field.helper ?? ""}</small></label>`;
-    })}</div><p>The shared drawing is read-only. Edit its geometry in the source card. Use the canvas below to add local devices and change this view’s appearance.</p>
+    })}</div>
+    ${this._sourceHint()}
     ${missing?.length ? html`<p role="status">Local devices on missing source floors (${missing.map(f => f.id).join(", ")}) are hidden. Saving keeps them attached to their original floors.</p>` : nothing}
     ${this._choicesLoading ? html`<p role="status">Loading dashboards and views…</p>` : nothing}
     ${this._choiceError ? html`<p role="alert">${this._choiceError}</p><ha-button @click=${() => this._loadChoices(true)}>Retry source choices</ha-button>` : nothing}

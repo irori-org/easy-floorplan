@@ -1,3 +1,4 @@
+import { sourceError } from "./source-error";
 import type { AreaFloorplanCardConfig as FloorplanCardConfig } from "./area-types";
 /** Source ownership stays here; the full card receives an ordinary resolved drawing. */
 import { LitElement, html, css, type PropertyValues } from "lit";
@@ -81,7 +82,7 @@ export class AreaFloorplanCard extends LitElement {
       this._card.setConfig(config);
       this._config = config;
     } catch (error) {
-      if (request === this._request) this._error = error && typeof error === "object" && "message" in error ? String(error.message) : String(error);
+      if (request === this._request) this._error = sourceError(error);
     } finally {
       if (request === this._request) { this._loading = false; this.requestUpdate(); }
     }

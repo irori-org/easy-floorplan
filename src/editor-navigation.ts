@@ -18,6 +18,13 @@ export const PROJECT_PAGES: readonly InspectorPage[] = [
   { id: "symbols", label: "Symbols", hint: "Symbol library", groups: ["Symbols"] },
 ];
 
+// Area cards save display overrides and local devices, not floors or symbols.
+export const AREA_PROJECT_PAGES: readonly InspectorPage[] = PROJECT_PAGES
+  .filter(page => page.id !== "symbols")
+  .map(page => page.id === "plan"
+    ? { ...page, hint: "Canvas and floor switcher", groups: ["Project", "Floor switcher"] }
+    : page);
+
 const properties: InspectorPage = { id: "properties", label: "Properties", groups: [] };
 const actions: InspectorPage = { id: "actions", label: "Actions", groups: ["Behavior"] };
 const visibility: InspectorPage = { id: "visibility", label: "Visibility", hint: "Show or hide by condition", groups: ["Visibility"] };

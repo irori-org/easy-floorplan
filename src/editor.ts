@@ -1,6 +1,6 @@
 import { LitElement, html, css, svg, nothing, type TemplateResult, type PropertyValues } from "lit";
 import { customElement, property, state, query } from "lit/decorators.js";
-import { PROJECT_PAGES, SELECTION_PAGES, type InspectorPage } from "./editor-navigation";
+import { AREA_PROJECT_PAGES, PROJECT_PAGES, SELECTION_PAGES, type InspectorPage } from "./editor-navigation";
 import { editorWorkspaceStyles } from "./editor-workspace-styles";
 import { repeat } from "lit/directives/repeat.js";
 import { keyed } from "lit/directives/keyed.js";
@@ -3813,9 +3813,13 @@ export class FloorplanCardEditor extends LitElement {
     ["Marker", ["dotSize"]],
   ] as const;
 
+  private get _projectPages(): readonly InspectorPage[] {
+    return this.localDevicesOnly ? AREA_PROJECT_PAGES : PROJECT_PAGES;
+  }
+
   /** Flat headings within the selected category; no nested disclosure state. */
   private _renderGroup(title: string, ...content: unknown[]): TemplateResult {
-    const pages = this._projectOpen ? PROJECT_PAGES : SELECTION_PAGES[this._primary()?.kind ?? "wall"];
+    const pages = this._projectOpen ? this._projectPages : SELECTION_PAGES[this._primary()?.kind ?? "wall"];
     const active = this._projectOpen ? this._projectPage : this._selectionPage;
     if (!pages.find((page) => page.id === active)?.groups.includes(title)) return html`${nothing}`;
     const label = ({
@@ -5689,7 +5693,7 @@ export class FloorplanCardEditor extends LitElement {
       : blockingWallSegments;
     // The plan check (issue #403). Held back while a wall is being drawn or
     // dragged: an end passing close to another wall on its way is no finding.
-    const wallFindings = this._drag || this._draft ? [] : wallFindingsCached(floor.walls);
+    const wallFindings = this.localDevicesOnly || this._drag || this._draft ? [] : wallFindingsCached(floor.walls);
     const wallCheckCurrent = Math.min(this._wallCheckIndex, Math.max(0, wallFindings.length - 1));
     const floorEmpty =
       !floor.walls.length &&
@@ -8284,7 +8288,7 @@ export class FloorplanCardEditor extends LitElement {
   private _renderPanel(): TemplateResult {
     return html`
       <section class="panel">
-        ${this._renderPagePicker(PROJECT_PAGES, true)}
+        ${this._renderPagePicker(this._projectPages, true)}
         <div id="project-settings-page" role="tabpanel" aria-labelledby=${`project-category-${this._projectPage}`}>
           ${this._renderPanelBody()}
         </div>

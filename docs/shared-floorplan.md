@@ -10,8 +10,9 @@ that configuration between dashboards. The original card and editor are unchange
 Choose **Easy Floorplan Area** in Add Card. Its visual editor provides dropdowns for
 **Source dashboard**, **Source view**, **Source card**, and **Source floor**.
 Choose **All floors** to share the complete plan. Changing a parent selection clears
-its dependent selections. The default dashboard is always available; saved choices
-remain visible if they cannot currently be listed.
+its dependent selections. **Source view** lists only views that contain an Easy
+Floorplan card. The default dashboard is always available; saved choices remain
+visible if they cannot currently be listed.
 
 You can also configure the same source in YAML:
 

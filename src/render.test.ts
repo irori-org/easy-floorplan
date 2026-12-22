@@ -7572,14 +7572,22 @@ describe("minimum overlay width", () => {
   );
 });
 
- describe("plan_area compatibility (issue #486)", () => {
-   const room = {id:"room",name:"Living",points:[]} as Area;
-   it.each(["room","Living"])("resolves the new room reference %s", plan_area => {
-     expect(itemHiddenUntilZoomed({showOnlyWhenZoomed:true,x:999,y:999,plan_area},room)).toBe(false);
-   });
-   it("gives the new key precedence, including an explicit empty value", () => {
-     expect(itemHiddenUntilZoomed({showOnlyWhenZoomed:true,x:999,y:999,plan_area:"other",area:"room"},room)).toBe(true);
-     expect(itemHiddenUntilZoomed({showOnlyWhenZoomed:true,x:999,y:999,plan_area:"",area:"room"},room)).toBe(true);
-     expect(itemHiddenUntilZoomed({showOnlyWhenZoomed:true,x:999,y:999,area:"room"},room)).toBe(false);
-   });
- });
+describe("device room compatibility", () => {
+  const room = { id: "room", name: "Living", points: [
+    { x: 0, y: 0 }, { x: 50, y: 0 }, { x: 50, y: 50 }, { x: 0, y: 50 },
+  ] } as Area;
+  const device = { showOnlyWhenZoomed: true, x: 999, y: 999 };
+  it.each(["room", "Living"])("resolves the new room reference %s", planArea => {
+    expect(itemHiddenUntilZoomed({ ...device, planArea }, room)).toBe(false);
+  });
+  it("uses the current key before preview and legacy keys", () => {
+    expect(itemHiddenUntilZoomed({ ...device, planArea: "other", area: "room" }, room)).toBe(true);
+    expect(itemHiddenUntilZoomed({ ...device, plan_area: "room", area: "other" }, room)).toBe(false);
+    expect(itemHiddenUntilZoomed({ ...device, area: "room" }, room)).toBe(false);
+  });
+  it("falls back to geometry when the explicit reference is empty", () => {
+    const empty = { ...device, planArea: "", area: "other" };
+    expect(itemHiddenUntilZoomed({ ...empty, x: 25, y: 25 }, room)).toBe(false);
+    expect(itemHiddenUntilZoomed({ ...empty, area: "room" }, room)).toBe(true);
+  });
+});

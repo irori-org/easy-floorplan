@@ -993,10 +993,10 @@ export class FloorplanCardEditor extends LitElement {
     const floors = getFloors(base).map((f) => {
       const floor = structuredClone(f);
       // Only migrate the device's plan-room reference, never HA action targets.
-      floor.items = floor.items.map(({ area, ...item }) => ({
-        ...item,
-        ...(item.plan_area === undefined && area !== undefined ? { plan_area: area } : {}),
-      }));
+      floor.items = floor.items.map(({ area, plan_area, ...item }) => {
+        const room = item.planArea ?? plan_area ?? area;
+        return room == null ? item : { ...item, planArea: room };
+      });
       return floor;
     });
     this._config = {

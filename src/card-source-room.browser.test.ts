@@ -1,3 +1,4 @@
+import { getFloors } from "./types";
 import type { AreaFloorplanCardConfig } from "./area-types";
 import type { FloorplanCardConfig } from "./types";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -171,4 +172,30 @@ it("keeps device coordinates after resizing and editing without reopening", asyn
   editor._editor._patchConfig({ width: 400, height: 500 });
   editor._editor._updateItem("extra", { name: "Renamed" });
   expect(editor._raw.items[0]).toMatchObject({ name: "Renamed", x: 80, y: 80 });
+});
+
+it.each(["2d", "3d"] as const)("draws only the selected room's screen in local coordinates in %s", async view => {
+  const plan = source();
+  const [floor] = getFloors(plan);
+  floor.areas[0].points.forEach(p => { p.x += 800; p.y += 600; });
+  floor.screens = [
+    { entity: "media_player.tv", showBlank: true, corners: {
+      tl: { x: 810, y: 610 }, tr: { x: 850, y: 615 }, bl: { x: 820, y: 640 },
+    } },
+    { entity: "media_player.other", showBlank: true, corners: {
+      tl: { x: 10, y: 10 }, tr: { x: 50, y: 15 }, bl: { x: 20, y: 40 },
+    } },
+  ];
+  plan.floors = [floor];
+  const { card, hass } = host(vi.fn().mockResolvedValue({ views: [{ path: "house", cards: [plan] }] }));
+  const pic = document.createElement("canvas").toDataURL();
+  const player = { state: "playing", attributes: { entity_picture: pic } };
+  card.hass = { ...hass, states: { "media_player.tv": player, "media_player.other": player } } as unknown as HomeAssistant;
+  card.setConfig({ ...local(view), items: [] });
+  document.body.append(card);
+  await vi.waitFor(() => {
+    const images = (card as any)._card.shadowRoot.querySelectorAll(".fp-screen");
+    expect(images).toHaveLength(1);
+    expect(images[0].getAttribute("transform")).toBe("matrix(40 5 10 30 10 10)");
+  });
 });

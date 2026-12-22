@@ -2,7 +2,7 @@ import type { FloorplanCardConfig as Drawing } from "./types";
 type FloorplanCardConfig = Drawing & { areaOffset?: { device?: number; furniture?: number } };
 import { furnitureFootprint } from "./room-overlap";
 
-import { getFloors } from "./types";
+import { getFloors, type FloorScreen } from "./types";
 
 /** Keep all editor layers in the same room-local coordinate system. */
 export function translate<T>(element: T, dx: number, dy: number): T {
@@ -17,6 +17,14 @@ export function translate<T>(element: T, dx: number, dy: number): T {
     out.follow = { ...follow, at };
   }
   return out as T;
+}
+
+/** Screen corners are absolute plan points, unlike a screen's relative edge vectors. */
+export function translateScreens(screens: FloorScreen[], dx: number, dy: number): FloorScreen[] {
+  return screens.map(({ corners: { tl, tr, bl }, ...screen }) => ({
+    ...screen,
+    corners: { tl: translate(tl, dx, dy), tr: translate(tr, dx, dy), bl: translate(bl, dx, dy) },
+  }));
 }
 
 /** Rebase the filtered room before projection, so the frame fits this room, not the house. */
@@ -46,6 +54,7 @@ export function roomCanvas(config: FloorplanCardConfig, areaId?: string, size?: 
   return { ...config, width, height,
     floors: floors.map(f => {
       const out = { ...f };
+      if (f.screens) out.screens = translateScreens(f.screens, -x, -y);
       for (const key of ["walls", "openings", "items", "furniture", "texts", "trackers", "areas", "roofs", "panels"] as const) {
         (out as unknown as Record<string, unknown>)[key] = (f[key] ?? []).map(e => translate(e, -x, -y));
       }

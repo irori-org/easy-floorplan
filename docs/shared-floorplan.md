@@ -135,6 +135,11 @@ and use plan units (normally cm). A positive furniture tolerance also includes
 furniture touching the boundary or within the specified distance, measured from
 the nearest point on its footprint. Neither setting includes neighbouring walls.
 
+A room view includes media screens (`floors[].screens`) whose picture overlaps
+the room. Touching the boundary alone does not count. The card and editor shift
+all three corners together, preserving the picture’s size and angle. Full-floor
+views keep every screen at its original coordinates.
+
 Room views omit whole-floor backgrounds, rendered light layers, overlays, roofs
 and summaries. Selecting the whole floor keeps its light layers and overlays.
 

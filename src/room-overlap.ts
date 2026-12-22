@@ -16,7 +16,7 @@ export function furnitureFootprint(f: Pick<Furniture, "x" | "y" | "w" | "h" | "a
     .map(([x, y]) => ({ x: f.x + x * c - y * s, y: f.y + x * s + y * c }));
 }
 export function overlapsRoom(shape: AreaPoint[], room: AreaPoint[], tolerance = 0): boolean {
-  // Test just inside the rectangular footprint at zero tolerance. A flush
+  // Test just inside the parallelogram at zero tolerance. A flush
   // edge belongs to the furnishing's own room, even after a 90° rotation.
   // Leave the actual drawing and positive distance tolerances untouched.
   if (tolerance === 0 && shape.length === 4) {

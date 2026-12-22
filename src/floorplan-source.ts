@@ -1,6 +1,7 @@
 import type { AreaFloorplanCardConfig, FloorplanSource } from "./area-types";
 import { sourcePlanArea } from "./area-types";
 import { areaTolerance, nearRoom, overlapsRoom, furnitureFootprint } from "./room-overlap";
+import { screenMatrix } from "./screens";
 import { pointInPolygon } from "./render";
 import type { AreaPoint, Wall } from "./types";
 import type { FloorplanCardConfig, HomeAssistant } from "./types";
@@ -106,6 +107,12 @@ export function composeFloorplanSource(base: FloorplanCardConfig, local: AreaFlo
       const inside = (p: AreaPoint) => inRoom(p, area.points);
       return { ...f, isOutdoor: false, image: undefined, imageDark: undefined,
         lightLayers: undefined, overlays: undefined,
+        screens: f.screens?.filter(screen => {
+          if (!screen?.entity || !screenMatrix(screen.corners)) return false;
+          const { tl, tr, bl } = screen.corners;
+          const br = { x: tr.x + bl.x - tl.x, y: tr.y + bl.y - tl.y };
+          return overlapsRoom([tl, tr, br, bl], area.points);
+        }),
         walls: f.walls.flatMap(w => clipRoomWall(w, area.points)),
         openings: f.openings.filter(inside),
         items: items.filter(p => nearRoom(p, area.points, areaTolerance(local.areaOffset?.device))),

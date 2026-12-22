@@ -1,6 +1,6 @@
 import { sourcePlanArea, migratePlanArea } from "./area-types";
 import type { AreaFloorplanCardConfig } from "./area-types";
-import { translate, roomCanvasBounds } from "./room-canvas";
+import { translate, translateScreens, roomCanvasBounds } from "./room-canvas";
 /** Editor-only materialization. Source geometry never travels back into saved YAML. */
 import type { Floor, FloorItem } from "./types";
 import { getFloors } from "./types";
@@ -34,6 +34,7 @@ export function sourceEditorView(base: FloorplanCardConfig, local: AreaFloorplan
   return { ...view, ...(bounds ? { width: bounds.width, height: bounds.height } : {}), source: local.source, floors: getFloors(view).map((floor) => {
     const source = inherited.find((f) => f.id === floor.id);
     const result = { ...floor };
+    if (bounds && floor.screens) result.screens = translateScreens(floor.screens, -bounds.x, -bounds.y);
     const sourceIds = new Set(source?.items.map((i) => i.id));
     for (const key of drawingKeys) {
       // Room clipping may split wall IDs a second time. All geometry is shared;

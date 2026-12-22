@@ -99,12 +99,12 @@ furniture:
 
 The piece gets a small round icon, and you press that. The rest of the drawing passes taps through
 to the room. The icon shows which gesture it takes, and its tooltip lists them all. Furniture with
-no action that can run gets no icon.
+no action that can run and no floor to go to gets no icon.
 
 - An action without its own `entity` uses the piece's.
 - On stairs, a `tap_action` replaces the floor change. Hold and double-tap actions work beside it.
   `tap_action: { action: none }` turns the floor change off.
-- Keyboard users can reach an icon that has a tap action. Hold and double-tap need a pointer.
+- Keyboard users can reach an icon that has a tap action or changes floor. Hold and double-tap need a pointer.
 
 ### Hiding the icon
 
@@ -223,7 +223,7 @@ offlineStyle: dim      # dim (default) | strike | none
 | `offlineStyle` | What it draws |
 | --- | --- |
 | `dim` *(default)* | The badge, its icon and its label fade. |
-| `strike` | The same, with a diagonal line through the badge. Easier to see from a distance. |
+| `strike` | The same, with a diagonal line through the badge. Easier to see from a distance. A device drawn as a bare ripple or a label only fades, since there is no badge to cross out. |
 | `none` | An offline device looks like any other. |
 
 A device with no entity is never offline. `--fp-offline-mark` sets the color of the line; by default
@@ -386,3 +386,5 @@ a missing threshold, or a sensor gone `unavailable` under a numeric threshold al
 the item on screen, and `hideInvert` doesn't flip that. The exception is an outage you
 asked for by name: `hideMode: state` with `hideState: unavailable` does hide, so
 "hide the badge while this sensor is dead" works as written.
+
+For contributors, see the [behaviour design notes](dev/behavior.md).

@@ -36,7 +36,7 @@ to offer is left out:
 | Furniture | **Properties** · **Sensors** (Sensor readings, State colors) · **Actions** (Tap, hold & double-tap) · **Visibility** |
 | Room | **Properties** · **Sensors** (Sensor readings, State colors, Home Assistant area) · **Actions** (Tap, hold & double-tap) |
 | Tracker | **Properties** · **Sensors** · **Marker** |
-| Project | **Plan** (Canvas, Storey, Background, Trace template, Floor switcher) · **Style** (Plan style, Named colors) · **View** (View, Rotation, Size, Rooms) · **Lighting** (Sunlight, Night dimming) · **Devices** · **Symbols** |
+| Project | **Plan** (Canvas, Storey, Background, Trace template, Import scan, Floor switcher) · **Style** (Plan style, Named colors) · **View** (View, Rotation, Size, Rooms) · **Lighting** (Sunlight, Night dimming) · **Devices** · **Symbols** |
 
 Walls and text have one plain list of settings.
 
@@ -195,3 +195,5 @@ segments.
   import appends to the floor.
 - **Undo** reverts the entire import in one step. Nothing from the scan file is
   saved to YAML beyond the resulting walls and openings.
+
+For contributors, see the [editor design notes](dev/editor.md).

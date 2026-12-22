@@ -26,7 +26,7 @@ https://github.com/user-attachments/assets/ee1d5fb9-e40e-43af-a748-70698e2e455e
 - **Rooms and presence** — zoom into [rooms](docs/elements.md#areas), show presence, [track positions](docs/elements.md#live-position-trackers) and let a person or device [follow the room](docs/configuration.md#follow-a-room) a presence sensor reports.
 - **Multiple floors** — switch floors, [take the stairs](docs/behavior.md#stairs-that-change-floor) or open one from a [`?floor=` link](docs/configuration.md#floor), with [summary badges](docs/floor-summaries.md) per floor.
 - **2D and 3D** — the same plan flat or [raised](docs/appearance.md#3d-view), with [multipane windows and doors](docs/window-multipane.md), [roofs](docs/roofs.md) and a [whole-house view](docs/outdoor-3d-stacking.md).
-- **Appearance** — [skins](docs/appearance.md#skins), named colors, [zoom and pan](docs/appearance.md#zoom-buttons-and-dragging), and a plan that scales to your screen.
+- **Appearance** — [skins](docs/appearance.md#skins), named colors, [wall colors and textures](docs/configuration.md), [zoom and pan](docs/appearance.md#zoom-buttons-and-dragging), and a plan that scales to your screen.
 
 The [guides](#documentation) cover every feature and option.
 

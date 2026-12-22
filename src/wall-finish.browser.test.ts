@@ -56,7 +56,9 @@ it("ignores invalid paint and respects line art", async () => {
 it("edits one side without overwriting the opposite finish", async () => {
   const ed = document.createElement("easy-floorplan-card-editor") as FloorplanCardEditor;
   ed.hass = { states: {}, entities: {} } as FloorplanCardEditor["hass"];
-  ed.setConfig(config(wall, "2d"));
+  const plan = config(wall, "2d");
+  plan.floors![0].walls.push({ id: "plain", x1: 50, y1: 200, x2: 450, y2: 200 });
+  ed.setConfig(plan);
   document.body.append(ed);
   await ed.updateComplete;
   (ed as unknown as { _selection: unknown[] })._selection = [{ kind: "wall", id: "w" }];
@@ -68,4 +70,9 @@ it("edits one side without overwriting the opposite finish", async () => {
   select.dispatchEvent(new Event("change"));
   await ed.updateComplete;
   expect(saved?.floors?.[0].walls[0]).toMatchObject({ ...wall, leftTexture: "wood" });
+  for (const [id, expected] of [["plain", ""], ["w", "wood"]]) {
+    (ed as unknown as { _selection: unknown[] })._selection = [{ kind: "wall", id }];
+    await ed.updateComplete;
+    expect(ed.shadowRoot!.querySelector<HTMLSelectElement>("#leftTexture")!.value).toBe(expected);
+  }
 });

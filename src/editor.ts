@@ -9501,7 +9501,7 @@ export class FloorplanCardEditor extends LitElement {
                 })}
                 <div class="row">
                   <label for=${textureKey}>${label} texture</label>
-                  <select id=${textureKey} @change=${(e: Event) => {
+                  <select id=${textureKey} .value=${w[textureKey] ?? ""} @change=${(e: Event) => {
                     const value = (e.target as HTMLSelectElement).value;
                     this._updateWall(w.id, { [textureKey]: wallTextures.find(t => t === value) });
                   }}>

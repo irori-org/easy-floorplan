@@ -1,10 +1,107 @@
 # Lighting
 
-How the plan lights itself — from your own lights, and from the sun outside.
-
-For individual lamps, see [Cast light](configuration.md#cast-light).
+How the plan is lit: by your own lights, and by the sun, moon and sky outside.
 
 Back to the [README](../README.md).
+
+- [Cast light](#cast-light), with [LED strips](#led-strips) and [spots](#spots)
+- [Follow the sun](#follow-the-sun) dims the plan at night
+- [Sunlight](#sunlight), [skylights](#skylights) and [moonlight](#moonlight)
+- [Ambient daylight](#ambient-daylight)
+- [Rendered light layers](#rendered-light-layers), for a background rendered from a 3D model
+- [Clouds](#clouds)
+
+## Cast light
+
+Set `glow: true` on a light and it casts a pool of its own color and brightness onto the
+plan, centered on the device. Overlapping pools blend, as they would in the room.
+
+<img width="195" height="278" alt="Overlapping pools of colored light blending on a floorplan" src="https://github.com/user-attachments/assets/23104587-687b-4c9a-83e8-e83c3d5eb6eb" />
+
+```yaml
+items:
+  - id: lamp_warm
+    entity: light.living_standing_lamp
+    kind: light
+    'x': 400
+    'y': 300
+    glow: true
+    glowRadius: 200
+```
+
+| The light | The pool |
+| --- | --- |
+| Reports a color (`rgb`, `xy` or `color_temp`) | Its own color, strength from `brightness` |
+| Brightness only | `glowColor` (warm white), strength from `brightness` |
+| On/off only | `glowColor`, at full strength |
+| Off, `unavailable` or `unknown` | Casts nothing |
+
+- **Size.** `glowRadius` is the reach at full brightness. A dimmed lamp reaches less far,
+  down to half of it. The editor's dashed guide shows the configured size.
+- **Walls and doors.** Walls stop the light. It passes through glass, open or shut, and
+  through an open door. A swing door with no sensor is drawn open, so light passes it too.
+  A partly open cover lets light through a gap to match, a double door with one leaf open lets
+  it through that half, and a closed shutter stops it.
+- **Without a badge.** `glow` does not depend on the icon. Use `badgeContent: none` for
+  light alone, or `hideWhenInactive` to hide the device when the light is off.
+
+### LED strips
+
+Give a light with `glow` a `stripLength` and it shines along a line centered on the device
+instead of from a point.
+
+```yaml
+items:
+  - id: kitchen_strip
+    entity: light.kitchen_led_strip
+    kind: light
+    'x': 300
+    'y': 100
+    glow: true
+    glowRadius: 90       # how far the light reaches from the strip
+    stripLength: 400     # the run, centered on x/y
+    stripAngle: 0        # along the plan's x axis
+    stripSide: right     # lights the room below the top wall, not the one above
+```
+
+The strip is drawn as a thin line: in the light's color while it is on, dashed while it is
+off.
+
+For a strip on a wall, set `stripSide` to the side its room is on. `left` and `right` are
+as seen walking the strip from its first end to its second, in the direction of
+`stripAngle`. `both`, the default, suits a strip in free space or along a shelf.
+
+In the editor, turn on **LED strip** under the device's Cast light settings. Drag the
+handles at its two ends to place it; the device's icon moves the whole strip. With
+**Lit side** on **Auto**, a strip dragged onto a wall lights the side it came from. For an
+L-shaped run, use two strips bound to the same light.
+
+In the 3D view a strip lies on the floor, so a standing wall can hide it.
+
+### Spots
+
+Give a light with `glow` a `glowWidth` under 360 and its pool narrows to a cone, for a
+wall washer, track spot or reading light.
+
+```yaml
+items:
+  - id: spot_hall
+    entity: light.spot_hall
+    kind: light
+    'x': 300
+    'y': 100
+    glow: true
+    glowRadius: 200      # how far the beam reaches
+    glowWidth: 60        # the cone's opening, in degrees
+    glowDirection: 135   # down and to the right
+```
+
+`glowDirection` is measured on the plan (`0` up, `90` right), so the beam turns with a
+rotated card.
+
+In the editor, **Beam width** and **Beam direction** are under the device's Cast light
+settings. You can also drag the handle at the tip of the cone to aim it. It snaps to
+45° steps; hold Alt to aim freely. A strip cannot be a spot.
 
 ## Follow the sun
 
@@ -20,138 +117,81 @@ sunBrightnessMin: 0.45   # brightness once the sun is fully down (default 0.45)
 sunBrightnessMax: 1      # brightness in full daylight (default 1)
 ```
 
-It reads **`sun.sun`'s `elevation`**, which HA computes continuously from your instance's
-latitude, longitude and clock. Being a smooth signal there's nothing to interpolate, and
-being server-side, a phone in another timezone sees the same picture. The ramp spans civil
-twilight (−6° to +6°) and eases at both ends.
+Turn it on in the editor under **Project → Lighting → Night dimming → Follow the sun**. The
+brightness sliders appear once it is on.
 
-- **Device icons and labels are not dimmed** — they sit above the dimming layer, so a dark
-  plan stays readable and lit rooms glow.
-- **`sunBrightnessMin` defaults to 0.45, not 0** — a plan you can't read is worse than a
-  dim one. Set it lower for a darker house.
-- **It fails bright** — a missing or unreadable `sun.sun` leaves the plan at full
-  brightness rather than stranded dark.
-
-Toggle it in the editor under **Project → Lighting → Night dimming → Follow the sun**; the brightness sliders appear
-once it's on.
+- The plan follows the elevation of Home Assistant's `sun.sun`, changing smoothly while the
+  sun is between 6° above and 6° below the horizon.
+- Device icons and labels are not dimmed.
+- If `sun.sun` is missing or unreadable, the plan stays at full brightness.
 
 ### Lit rooms hold back the night
 
-A flat dim would darken a lit room as much as an empty one, leaving a lamp *less*
-noticeable at night than at noon. Instead, **light withholds the dim**: any device with
-**Cast light** on clears the darkness around itself, full at the centre and diffusing to
-nothing at its `glowRadius` — the same shape and falloff as the pool it casts. Strength
-follows brightness; a light that's off, unavailable, or has no Cast light clears nothing.
-A [spot](configuration.md#spots) clears only its cone.
-
-**Walls stop the clearing**, using the same visibility polygon that stops the pools, so a
-lit room brightens itself and not the one next door. Walls are treated as solid along
-their whole length — light reaches through no doorway, for the clearing or the pool.
+A light with [Cast light](#cast-light) on clears the darkness around itself, in the same
+shape as its pool: walls stop it, open doors let it through, and a [spot](#spots) clears
+only its cone. A brighter light clears more.
 
 ## Sunlight
 
-A floor plan is a section through a house, so it has no depth by construction. Letting the
-sun in gives it some, from where depth actually comes from.
+**`sunlight: true`** lets the sun in through the windows and open doors, and shades the
+places it does not reach.
 
 ```yaml
-sunlight: true    # light through the windows and open doors
+sunlight: true
 north: 20         # north points 20° clockwise from the top of the canvas
-sunBearing: 135   # the sun sits in the south-east; omit to follow the real one
+sunBearing: 135   # pins the sun in the south-east; omit to follow the real one
 ```
 
-**Sunlight** lets the light in through the openings. The sun is far enough away that its
-rays arrive parallel, which makes this exact rather than an impression — a wall's shadow is
-precisely that wall moved along the light, and the patch a window admits is precisely its
-gap moved the same way. So:
+In the editor this is **Project → Lighting → Sunlight → Let the sun in**.
 
-- every **window** admits its whole gap, open or shut, because glass is transparent — and
-  so does anything `glazed`, which is what a patio or French door is: drawn as a door
-  because that is how it swings, but a wall of glass;
-- anything **opaque** admits exactly as far as it is open, and no further: a door ajar
-  throws a narrow patch, not the one it would throw standing wide open. Sliding styles
-  count the gap they actually clear rather than the distance a leaf travels, so a
-  converging pair reads the same here as it draws;
-- a patch **fades out from its opening** over the distance the light actually travels
-  before a wall stops it, so it is always faint by the time it ends, whatever size the
-  room is. `sunReach` is the ceiling on that distance, not a fixed span. The falloff is
-  an ellipse fitted to the patch — long along the light, narrow across it — so the tip
-  rounds off and the flanks dim, instead of the light stopping at an edge;
-  What ends a patch is that circle, not the edge of any shape: the beam's outline always
-  extends past the point the light has faded to nothing, so you see the arc and never a
-  straight cut across the room;
-- while the plan follows the real sun, that reach **shortens as the sun climbs** — a patch
-  is about as deep as the opening is tall over the tangent of the sun's angle, so a midday
-  sun lays a short patch at your feet and an evening one rakes across the room. A pinned
-  `sunBearing` states a picture rather than reading the sky, so it keeps the plain reach;
-- **walls cast the shade behind them**, cutting the patches — and the part of a door that
-  is still shut casts shade like the wall it stands in, while an open doorway casts none,
-  the same rule the lamps already follow;
-- **only the openings the sun shines on are sources.** Trace back along the light: if a
-  wall stands between an opening and the sky, that opening is not letting the sun in. So
-  the shaded façade stays dark, and an interior door is never a second sun. Light still
-  travels *through* an interior doorway — the beam from the window upstream carries on,
-  because that wall's shade has the same gap cut in it — it simply does not start there
-  and widen to the doorway's own width (issues #177 / #178);
-- a **shutter that is all the way down** stops the light whatever the glass says — that is
-  what a shutter is for, and a window behind a closed one is as dark as a wall. That holds
-  for a roller shutter bound as the window's **own** entity too (a `cover` with
-  `device_class: shutter`, which the editor reads as `motion: roll`): it is a covering
-  standing in for the glass, not the glass itself, so it admits light only as far as it is
-  raised. A blind, shade or curtain defaults to `motion: slide` instead and is still read
-  as the glass behind it;
-- an opening with `sunlight: false` is **wall to the sun**: no patch of its own, and it
-  stops a beam crossing it. That is the answer for a solid front door with no sensor bound
-  — the plan draws such a door open, the light believes the drawing, and the corridor
-  behind it filled with sunshine the door has never let in;
-- everywhere the light never reaches is drawn a shade darker — turn `sunShade` off for the
-  patches alone.
+**Set `north` first.** It says which way the house faces, so the light comes in through the
+right windows.
 
-`sunBearing` says where the sun **is**; the light travels the opposite way. With the sun in
-the south-west it comes in through the south-west windows and falls toward the north-east.
+**Following the real sun.** Without `sunBearing`, the light follows `sun.sun`: its direction
+changes through the day, the patches get longer as the sun gets lower, and there is no light
+once the sun is down. If `sun.sun` is unreadable, the light stays on, from the south-east.
 
-**North** is what makes the angle a statement about the *house*. Without it, "the sun is in
-the south-east" would only mean "toward the bottom-left of the drawing", and the same house
-traced at a different angle would be lit from the wrong side. Set it once and every bearing
-turns with it.
+**Pinning the sun.** `sunBearing` is the compass bearing the light comes *from*. A pinned sun
+stays on around the clock at that angle.
+[Follow the sun](#follow-the-sun) still dims the whole plan at night.
 
-**The sun's height** comes from the same entity while the plan follows it: `sun.sun`'s
-`elevation` says whether there is any light at all. Below the horizon nothing is drawn — a
-plan does not keep its beams all night — and over the first degrees above it the light
-fades in, so sunrise and sunset are a ramp rather than a switch. An unreadable `sun.sun`
-leaves the plan lit, never stuck in a night that never ends — and unaimed rather than
-aimed wrongly: the bearing falls back to south-east instead of reading a missing azimuth
-as due north.
+What lets light in:
 
-Set `sunBearing` and **the light stays on**, at that angle, around the clock. Stating an
-angle is a decision about the picture rather than a reading of the sky, so the elevation
-stops applying with it: a plan that pins its sun and then goes dark every evening would be
-half-following a sun it had already declined to follow.
+| Opening | Light |
+| --- | --- |
+| Window, or any opening with `glazed: true` | The whole width, open or shut |
+| Door or other solid opening | As far as it is open. A swing door with no sensor counts as open |
+| Closed shutter over an opening | None |
+| Roller shutter bound as the window's own entity (`motion: roll`) | As far as it is raised |
+| Opening with `sunlight: false` | None. It blocks light like a wall |
 
-**`sunBearing`** pins the light. Leave it out and the plan follows `sun.sun`'s azimuth, so
-the light swings through the day — the better picture, but one that moves while you are
-laying a plan out, and one with no sensible answer at night. It stacks with
-[Follow the sun](lighting.md#follow-the-sun), which dims the whole plan after dark and has the last
-word: there is nothing to let in at night.
+- Set `glazed: true` on a patio or French door.
+- Set `sunlight: false` (**Lets sunlight in** in the editor) on a solid front door with no
+  sensor. The plan draws it open, so sunlight would otherwise come in.
+- A blind or curtain bound as the window's own entity counts as clear glass unless its
+  `motion` is `roll`. Bind it as `shutterEntity` to make it block the light.
+- Only openings facing the sun let it in. Light can then carry on through an open interior
+  door.
+
+`sunReach` sets how far a patch can reach before it fades out, as a share of the plan's
+shorter side. Turn `sunShade` off to draw the patches without the shade. `sunlightColor` and
+`sunShadeColor` change the two colors, as do the skin variables `--fp-skin-sunlight` and
+`--fp-skin-sunshade`.
 
 ### Sunlight on a section
 
-A floor can be drawn as a vertical section instead of a plan: set its `sectionFacing` to
-the compass bearing you look toward (issue #414). A plan's canvas is the ground, so only
-the sun's bearing aims the light and its height shows up as how far a patch carries. A
-section's canvas stands upright, so there the height *is* the angle: a noon sun comes
-through the windows steeply, an evening one nearly level. The bearing decides which side
-the light comes from — a sun on your right as you face the drawing lights the right-hand
-windows — and a sun straight in front of you or behind you falls straight down the page.
+A floor can be a vertical section through the building instead of a plan. Set its
+`sectionFacing` to the compass bearing you look toward. The sun's height then sets the angle
+of the light: steep at noon, nearly level in the evening. A sun on your right as you face the
+drawing lights the right-hand windows.
 
-Draw the floor slabs and the outside walls as walls and they stop the light just as they
-do on a plan. Because the angle already carries the sun's height, `sunReach` is not
-shortened as the sun climbs on a section. A pinned `sunBearing` keeps a 30° sun.
+Draw the floor slabs and outside walls as walls so they stop the light. A pinned `sunBearing`
+uses a sun 30° high.
 
 ## Skylights
 
-A wall is a line in plan, so the light through a hole in one is that gap swept
-along the sun — it starts where the wall is, and you see the whole shaft. A
-ceiling is not in the plan at all, so a roof window does something else:
+A [roof window](appearance.md#roof-windows) lays a patch of sun on the floor in its own shape
+and size. The patch lands close to the skylight at midday and further away in the evening.
 
 ```yaml
 openings:
@@ -160,137 +200,72 @@ openings:
 skylightDrop: 0.55   # how far the patch slides before it lands (default)
 ```
 
-Keep `skylightDrop` at card level, alongside `openings`. To adjust an individual
-skylight, set its `ceilingHeight`. Quote the lowercase `'y'` key when hand-editing
-coordinates; see [Writing coordinates in YAML](configuration.md#writing-coordinates-in-yaml).
+- **`skylightDrop`** is a card setting, as a share of `sunReach`. To adjust one skylight, set
+  its `ceilingHeight`: `2` for a stairwell, `0.6` for a low attic.
+- **The blind controls the light.** A skylight is glass, so opening the sash changes nothing.
+  Bind the blind as `shutterEntity`; half down, it leaves half the patch.
+- **Roof hatches.** Set `glazed: false` on a solid hatch and it lets light in only as far as
+  it is open.
 
-**The patch is the skylight, moved.** Parallel light projects a horizontal
-rectangle onto a horizontal floor unchanged — congruent, at every sun angle —
-so a roof light lays a patch exactly its own size and shape, and the only
-question it ever asks is *where*. That is why it needs no swept polygon and no
-reach: four corners of arithmetic, and no approximation anywhere in it.
-
-**Where is the ceiling height over the tangent of the sun's angle** — the same
-`h/tan(e)` that says how deep a patch of window light is. `skylightDrop` states
-it as a fraction of `sunReach`, and that is not a shortcut: the reach already
-carries `1/tan(elevation)` (it is why patches shorten as the sun climbs), which
-is exactly the factor the drop needs. So a midday sun drops the light almost
-straight down the shaft, an evening one throws it right across the room, and
-nothing in the skylight has to read the sky to do it. Per skylight,
-`ceilingHeight` multiplies it — `2` for a stairwell, `0.6` for a low attic.
-
-**A patch has an edge**, and this is where a skylight parts company with the
-beams. A shaft of light through a window has no edge — it fades along its own
-length, which is why its outline is always drawn past the point the light has
-died and you never see a straight cut. A patch of sun on a floor is not a
-shaft: being able to see that it is a *rectangle* is the whole of what makes it
-read as a roof light rather than as a lamp someone left on. So it is drawn as
-two shapes — the rectangle itself, lit evenly corner to corner, and the light
-spilling past it, which is what keeps that outline from reading as a cut.
-
-**It slides; it does not swing.** The patch keeps the skylight's own `angle` all
-day, because a translation turns nothing. A roof light set square to the house
-lays a patch square to the house at every hour.
-
-**Only the walls downwind of it can shade it**, and this is the one rule that
-had to be written specially rather than reused. A wall opening's light starts
-*at* a wall, so every wall in the plan is fair game to shade it. A skylight's
-starts at the ceiling — above every wall in the house — so a partition standing
-between the roof light and the sun cannot block anything: at that partition the
-ray was still outside, over the roof. Past the glass the ray is below ceiling
-height and a full-height wall then blocks it completely, which makes the answer
-downwind-or-nothing with no half-way case. (Given the plan's ordinary wall
-shadows instead, a velux with a partition a couple of metres upwind lost its
-patch entirely — the arrangement most real roof lights are in.)
-
-**It is always a source.** The test that keeps a window on the shaded façade
-from throwing sunshine into the garden asks which wall stands between it and
-the sky; a skylight stands behind none of them, so it is never asked.
-
-**And it is glass**, so what stops the light is the blind, not the sash — see
-[The blind is the switch](appearance.md#the-blind-is-the-switch-not-the-sash).
-A blind half down leaves half the patch — and leaves it **against the edge of
-the glass that is still clear**, not in the middle. Nothing about a roof light
-narrows from both sides: the blind comes down from the head edge and the sash
-foreshortens toward that same edge, so what is open is always the strip at the
-far one. A wall opening's shutter gets none of this, because the plan can only
-draw it up or down. `glazed: false` makes it a roof hatch
-instead, admitting light only as far as it is actually open.
-
-Skins can restyle both through `--fp-skin-sunlight` and `--fp-skin-sunshade`.
+Quote the `'y'` key when you edit coordinates by hand; see
+[Writing coordinates in YAML](configuration.md#writing-coordinates-in-yaml).
 
 ## Moonlight
 
-Once the sun is down, **`moonlight: true`** lets the moon in through the same openings:
+**`moonlight: true`** lets the moon in through the same openings once the sun is down.
 
 ```yaml
 type: custom:easy-floorplan-card
 sunlight: true
 moonlight: true
-sunDimming: true   # optional, but it is what makes the night dark enough to see it
+sunDimming: true   # optional; makes the night dark enough to see it
 ```
 
-It is the same light as [Sunlight](lighting.md#sunlight), through the same windows, doors,
-shutters and skylights by the same rules, with three differences:
+Turn it on under **Project → Lighting → Sunlight → Moonlight**. It needs `sunlight` following
+the real sun, so it is not available with a pinned `sunBearing`.
 
-- **It comes from the moon.** Home Assistant has no entity for the moon's position (the
-  `moon` integration only names the phase), so the card works it out from your instance's
-  latitude and longitude and the clock. It is accurate to about half a degree, and during
-  [replay](configuration.md#history-replay) it is the replayed moment's moon.
-- **It is as bright as the moon is full.** A full moon high in a dark sky draws at 60% of
-  the sun's strength, a thin crescent a trace of that, a new moon nothing. It climbs out of
-  the horizon the way the sun's light does, and shortens as it rises the same way too. Set
-  a [cloud entity](lighting.md#clouds) and cloud thins it as it thins the sun.
-- **It holds the night back.** With [Follow the sun](lighting.md#follow-the-sun) on, a moonlit
-  patch clears the dimming where it lands, as a lit lamp's pool does, so it reads as light
-  on the floor rather than as a tint under the dark. It draws no shade of its own: the
-  night already is one.
+- The moon's position and phase are worked out from your Home Assistant location and the
+  time. During [history replay](configuration.md#history-replay) it is the moon of the moment
+  being replayed.
+- A full moon high in the sky is 60% as strong as the sun, and a new moon gives no light. It
+  fades in through dusk and reaches full strength once the sun is 6° below the horizon.
+- With [Follow the sun](#follow-the-sun) on, moonlit patches clear the darkness where they
+  land.
+- [Clouds](#clouds) thin it. If `sun.sun` is unreadable, there is no moonlight.
 
-The moon takes over from the sun as dusk deepens: none while the sun is up, all of it once
-the sun is 6° down, where Follow the sun reaches its night brightness. Sunrise hands the
-light back the same way. An unreadable `sun.sun` shows no moon: the direct sun fails bright,
-so an outage already looks like day.
-
-It needs `sunlight` on and following the real sun. A pinned `sunBearing` keeps its light on
-all night, so there is no night for the moon to light. Since nothing in Home Assistant
-changes when the moon moves, the card redraws itself every four minutes while moonlight is
-on (about a degree of the moon's travel).
-
-Toggle it under **Project → Lighting → Sunlight → Moonlight**, which appears while the light follows
-the real sun. Skins can restyle its colour through `--fp-skin-moonlight`.
+Skins can change its color with `--fp-skin-moonlight`.
 
 ## Ambient daylight
 
-Set **`ambientDaylight: true`** for soft room-aware daylight from the sky, independently
-of the directional [Sunlight](lighting.md#sunlight) layer:
+**`ambientDaylight: true`** adds soft light from the sky. It brightens a room with a
+north-facing window that direct sun never reaches, and works with or without
+[Sunlight](#sunlight).
 
 ```yaml
 type: custom:easy-floorplan-card
 ambientDaylight: true
 ```
 
-A north-facing window can therefore brighten its room even when no direct sun ray reaches
-that wall. **Closed wall outlines** identify outside openings. The wash stops at solid
-walls and can continue through open or glazed interior openings. Room labels and Area
-boundaries do not cut the light, and a porch does not need an Area to receive it.
-Room side walls participate; dividers and railings do not block light.
+Turn it on under **Project → Lighting → Sunlight → Ambient daylight**. The switch is the only
+setting.
 
-For plans without any closed wall outline, the original Area-based fallback remains:
-an opening touching exactly one Area is a source, and the wash stays inside that Area
-while also respecting any solid walls. In this fallback, complete Areas are still needed
-to distinguish outside openings from interior ones.
+- **Close the outside walls.** Light comes in through the doors and windows on the closed
+  outline of the building. If the walls leave a gap, draw a wall across it or place a door,
+  window or passage whose ends meet the walls. Separate buildings each need their own closed
+  outline.
+- **Walls stop the light.** It carries on through open or glazed interior doors. Dividers and
+  railings do not stop it, and rooms do not have to be drawn as Areas.
+- **Doors, glass and shutters** work as they do for [Sunlight](#sunlight), including
+  `sunlight: false`.
+- **It follows the sun's height**, not its direction: none when the sun is more than 6° below
+  the horizon, full once it is 6° above. If `sun.sun` is unreadable, there is no ambient light.
+- **Skylights** do not add ambient light yet.
 
-The layer reuses the opening's existing travel, glazing and shutter state, including the
-rule that a `motion: roll` window is the roller shutter across the glass rather than the
-glass itself. `sunlight: false` on an opening remains the natural-light opt-out. Sky strength follows `sun.sun` elevation
-through civil twilight (-6° to +6°), but never uses azimuth/bearing. Missing or unreadable
-sun elevation fails dark until a valid HA state returns.
-
-The switch is off by default and appears under **Project → Lighting → Sunlight → Ambient daylight**,
-beside the direct-sun rows it is independent of. V1 keeps
-strength, spread, tint and blur as implementation defaults rather than exposing unstable
-calibration knobs. See [Diffuse ambient daylight](ambient-daylight.md) for the geometry and
-renderer contract.
+<a name="plans-without-closed-wall-outlines"></a>
+**If no walls form a closed outline**, the card uses the Areas instead. A door or window
+touching exactly one Area lets light into that Area only, so draw an Area for every room.
+With neither closed walls nor Areas there is no ambient light. The card chooses once for each
+floor: if any building on the floor is closed, openings outside a closed outline are ignored.
 
 ## Rendered light layers
 
@@ -385,7 +360,7 @@ node); multiply the base render by the mask into a PNG's alpha.
 
 ## Clouds
 
-Point **`cloudCoverEntity`** at your weather and the light thins as the sky clouds over:
+Set **`cloudCoverEntity`** and the light thins as the sky clouds over:
 
 ```yaml
 type: custom:easy-floorplan-card
@@ -394,29 +369,13 @@ ambientDaylight: true
 cloudCoverEntity: weather.forecast_home
 ```
 
-A `weather` entity is read from its `cloud_coverage` attribute; Met.no, the integration a
-new Home Assistant sets up for you, reports it. Anything else is read from its state as a
-percentage, for weather integrations that split their readings into sensors.
+Use a `weather` entity that has a `cloud_coverage` attribute, such as Met.no's, or a sensor
+that gives cloud cover as a percentage. In the editor it is **Project → Lighting → Sunlight →
+Clouds**, shown while ambient daylight is on or sunlight follows the real sun.
 
-- **Direct sunlight's patches** go down to a quarter of themselves at full cover, and so
-  does [moonlight](lighting.md#moonlight). Not to nothing, although thick overcast does
-  hide the sun: a cover reading cannot tell that overcast from a veil of high cirrus, which
-  the sun still throws a patch through.
-- **The shade stays.** Clouds hide the sun; they do not lift the shade it left. So an
-  overcast plan reads evenly shaded with faint patches, darker and flatter than a sunny
-  one, rather than brighter for having lost its shadows.
-- **Ambient daylight** keeps most of itself, 70% at full cover. Clouds hide the sun, not
-  the sky, and an overcast sky is roughly as bright as a clear one away from the sun. What
-  makes a grey day read dim is the missing sun patches, and the direct layer already takes
-  those away.
-- Between clear and overcast the light scales linearly.
-- **No reading dims nothing.** An unset, missing or unreadable entity leaves the light as
-  it was before the card knew about the weather.
-- A **pinned `sunBearing`** ignores the clouds, just as it ignores the sun's height: it
-  states a picture rather than reading the sky. Ambient daylight never pins, so it keeps
-  reading them.
-- While ambient daylight or moonlight is on, the cloud entity joins `sun.sun` in the replay
-  scope, so a replayed afternoon is dimmed by that afternoon's weather.
-
-Set it in the editor under **Project → Lighting → Sunlight → Clouds**, which appears once either
-layer reads the real sky.
+- Under full cloud, patches of sunlight and moonlight keep a quarter of their strength, and
+  ambient daylight keeps 70%.
+- The shade around the sun patches stays, so a cloudy plan looks darker and flatter.
+- If the entity is missing or unreadable, nothing is thinned.
+- A pinned `sunBearing` ignores clouds. Ambient daylight does not.
+- During history replay, the clouds are those of the moment being replayed.

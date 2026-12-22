@@ -109,6 +109,10 @@ Describe a new feature or option in the guide it belongs to under `docs/`. The R
 Features list stays at a few grouped lines: link a new guide section from the line it
 fits, rather than adding a bullet.
 
+A guide says what the card does and how to set it up, as it is now. Put how the code works,
+and why, in `docs/dev/` ([lighting](docs/dev/lighting.md) is an example), and what changed
+between versions in the release notes.
+
 ## Commit messages
 
 `Topic: a declarative sentence` — see `git log`.

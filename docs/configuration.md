@@ -59,7 +59,7 @@ quotes when saving while retaining the required quotes around `'y'`.
 | `sunShade`   | boolean  | `true`             | Darken everywhere the light does not reach. Off draws the patches alone, leaving the plan as bright as it was. |
 | `sunlightColor` | string | warm white        | Colour of the light the openings let in. |
 | `sunShadeColor` | string | black             | Colour of that shade — a blue reads as cold north light, a warm grey as dusk. |
-| `ambientDaylight` | boolean | `false`          | Soft room-aware daylight from the sky through exterior openings, independent of sun bearing. Needs Area polygons. See [Ambient daylight](lighting.md#ambient-daylight). |
+| `ambientDaylight` | boolean | `false`          | Soft room-aware daylight from the sky through exterior openings, independent of sun bearing. Needs closed outside walls, or Area polygons. See [Ambient daylight](lighting.md#ambient-daylight). |
 | `sunReach`   | number   | `0.34`             | How far light carries from an opening, as a fraction of the plan's shorter side. It fades out over that distance rather than stopping at it, and shortens as the sun climbs. Clamped to `0.02`–`1.5`; anything unreadable falls back to the default. |
 | `skylightDrop` | number | `0.55`             | How far a **skylight's** patch of sun slides from the skylight before it reaches the floor, as a fraction of `sunReach`. Stated against the reach because the reach already carries `1/tan(elevation)`, which is exactly the factor a ceiling height needs — so a midday sun drops the light nearly straight down and an evening one throws it across the room. Per skylight, `ceilingHeight` multiplies it. Clamped to `0`–`4`. |
 | `moonlight` | boolean | `false` | Once the sun is down, let the moon in through the same openings: a cool light from the moon's real position, as bright as it is full. Needs `sunlight` following the real sun. See [Moonlight](lighting.md#moonlight). |
@@ -269,7 +269,7 @@ See [Skylights](lighting.md#skylights) for what the sun does with one and
 | `sill`        | number (clamped `0`–`0.8`)  | **Windows only**: sill height as a share of the wall height (default `0.35`). `0` is a floor-to-ceiling window — a French window, a glazed wall — whose glass starts at the floor; `0.6` a high bathroom window. Only the 3D view draws it: a plan shows a window the same at any height, and the light is worked out on the plan. The editor offers it as **Sill height** under **Properties**. |
 | `motion`      | `swing` \| `slide` \| `roll` \| `fixed` \| `awning` | How it moves: hinged (default), sliding panels, a roll-up curtain (garage / roller shutter), `fixed` — a window that does not open (bay, picture, sealed pane) — or `awning`, hinged at the head and swung out at the sill. A fixed opening draws no leaf and no arc, ignores `entity` for its drawing, and never counts as a gap; glazing still applies, so it passes daylight like the glass it is. See [Top-hinged windows](appearance.md#top-hinged-windows) for `awning`. |
 | `sunlight`    | boolean                     | `false` takes this opening out of the **natural** light entirely — both [Sunlight](lighting.md#sunlight) and [Ambient daylight](lighting.md#ambient-daylight) — it admits no light and blocks it like wall, however open it is drawn. Editor: **Lets sunlight in**. For the solid door with no sensor, which the plan draws open. |
-| `glazed`      | boolean                     | Lets light through even when shut. Defaults per type — a window and a skylight are glass, a door is not. Set `true` on a **patio or French door**, which is drawn as a door because that is how it swings but is a wall of glass; set `false` on an opaque window like a glass-brick panel or a hatch, which then admits light only as far as it is open. Every light layer reads it — [Sunlight](lighting.md#sunlight), [Ambient daylight](ambient-daylight.md) and a lamp's own pool — so glass is glass to all three. A **skylight** is the exception, and only for ambient: that layer finds its sources by which Area boundary an opening sits on, and a roof light sits inside a room rather than on its edge, so it is not a V1 ambient source and its glazing is not read there. Direct sunlight and a lamp's pool are unaffected. A `motion: roll` window is the exception: that is a roller shutter standing in for the glass, so it is judged by how far down it is. **On a skylight this is the field to know about**: glazed (the default), the sash makes no difference to the light and only the blind does, which is the truth about a velux and a surprise to anyone who bound the sash expecting a switch. `false` is the roof **hatch** — a loft door, a smoke vent, a lantern with a solid flap — where the sash itself is what lets the light in. |
+| `glazed`      | boolean                     | Lets light through even when shut. Defaults per type — a window and a skylight are glass, a door is not. Set `true` on a **patio or French door**, which is drawn as a door because that is how it swings but is a wall of glass; set `false` on an opaque window like a glass-brick panel or a hatch, which then admits light only as far as it is open. Every light layer reads it — [Sunlight](lighting.md#sunlight), [Ambient daylight](lighting.md#ambient-daylight) and a lamp's own pool — so glass is glass to all three. A **skylight** is the exception, and only for ambient: that layer finds its sources by which Area boundary an opening sits on, and a roof light sits inside a room rather than on its edge, so it is not a V1 ambient source and its glazing is not read there. Direct sunlight and a lamp's pool are unaffected. A `motion: roll` window is the exception: that is a roller shutter standing in for the glass, so it is judged by how far down it is. **On a skylight this is the field to know about**: glazed (the default), the sash makes no difference to the light and only the blind does, which is the truth about a velux and a surprise to anyone who bound the sash expecting a switch. `false` is the roof **hatch** — a loft door, a smoke vent, a lantern with a solid flap — where the sash itself is what lets the light in. |
 | `sashSpan`    | number (0.05–1)             | Share of the opening the operable leaf covers; the rest is drawn as a fixed pane — thin glass on a window, a solid panel on a door. Default 1 (the leaf fills the frame). Single-**leaf** swing openings, doors included — a double already splits the frame between its leaves. The leaf hangs at the hinge jamb, so `flipH` moves it and its pane together, and a half-width leaf swung wide open clears half the opening rather than all of it. Values below `0.05` are clamped to it: a leaf of no width is a fixed pane, which `motion: fixed` says properly. |
 | `sash`        | `single` \| `double`        | Swing openings only: how many hinged leaves. The default differs by type, because the ordinary cases do — a window opens with `double` (two casement sashes), a door with `single` (one leaf across the opening). Set it to draw a single-sash window or a **double door**; both leaves then hinge at their own jamb and trace their own arc. Ignored by sliding and rolling openings. |
 | `shutterEntity` | string                     | An external shutter over the same gap — a skylight's **blind** (`cover` or contact), with its own open/closed state. A skylight's blind is the one shutter in the plan you see face-on, so its half-way positions count: the slats are drawn across the glass at the fraction the cover reports and the patch of sun narrows to match. A wall opening's shutter is edge-on and can only be up or down. With `entity` bound too, the card draws the shutter's own icon beside the opening — open/closed in both glyph and colour — and tapping that icon opens the shutter. Bound alone, the icon is opt-in through `showShutterIcon`. |
@@ -356,13 +356,13 @@ swing.
 | `rippleSize`  | number                                 | `80`         | Max ripple diameter: screen px, or canvas units with `overlayScale: plan`. |
 | `rippleDirection` | number                             | `0`          | Direction the ripple arc is centred on, in degrees clockwise from the top **of the plan**, not of the screen — a rotated card turns the arc with the drawing, so it keeps pointing at the wall it was aimed at. Only visible when `rippleWidth` is under `360`. Wraps to be between `0`–`360`. |
 | `rippleWidth` | number                                 | `360`        | Angular width of the ripple arc in degrees. `360` rings all the way round; narrow it for a sensor on a wall that cannot see behind itself. Clamped to `0`–`360`. |
-| `glow`        | boolean                                | `false`      | Cast a pool of light onto the plan (lights only). See [Cast light](#cast-light). |
+| `glow`        | boolean                                | `false`      | Cast a pool of light onto the plan (lights only). See [Cast light](lighting.md#cast-light). |
 | `glowRadius`  | number                                 | `140`        | Radius of the cast pool at full brightness, in canvas units. A dimmer lamp casts a proportionally smaller pool, down to half this. |
 | `glowColor`   | string                                 | `#ffd9a0`    | Pool color for a bulb that can't report one; color-capable lights use their own. |
-| `stripLength` | number                                 | —            | Cast the light along a run this long, centred on the device, instead of from a point — an LED strip. Under `4` (or unset) is an ordinary point lamp. Only read with `glow`. See [LED strips](#led-strips). |
+| `stripLength` | number                                 | —            | Cast the light along a run this long, centred on the device, instead of from a point — an LED strip. Under `4` (or unset) is an ordinary point lamp. Only read with `glow`. See [LED strips](lighting.md#led-strips). |
 | `stripAngle`  | number                                 | `0`          | Direction of the strip in degrees, measured on the plan: `0` runs to the right, `90` straight down. |
 | `stripSide`   | `both` \| `left` \| `right`            | `both`       | Which side of the strip it lights, as seen walking from its first end to its second. `left`/`right` for a strip on a wall, so it lights one room and not both. |
-| `glowWidth`   | number                                 | `360`        | Opening of the cast light in degrees. Under `360` it lights a cone — a spot, wall washer or picture light — instead of a pool all round. Not read on a strip. See [Spots](#spots). |
+| `glowWidth`   | number                                 | `360`        | Opening of the cast light in degrees. Under `360` it lights a cone — a spot, wall washer or picture light — instead of a pool all round. Not read on a strip. See [Spots](lighting.md#spots). |
 | `glowDirection` | number                               | `0`          | Which way a spot's cone points, in degrees measured on the plan like `rippleDirection`: `0` straight up, `90` to the right. |
 | `badgeContent` | `icon` \| `value` \| `picture` \| `none` | `icon`       | What the badge holds. `value` draws the reading inside it, falling back to the icon when there is no number; `picture` draws `picture`, else the entity's `entity_picture` (a person's profile picture), clipped to the badge shape and falling back to the icon when there is none or the entity is offline; `none` leaves the label alone. See [Profile pictures](elements.md#profile-pictures). |
 | `picture`     | string                                 | —            | Image URL for a `picture` badge, used instead of the entity's `entity_picture` — e.g. `/local/people/guest.png`. |
@@ -430,134 +430,10 @@ items:
 
 ### Cast light
 
-Set `glow: true` on a light and it pools its own color and brightness onto the plan,
-centered where the device sits — not across the whole room. Several lights in one room
-each cast their own pool, and overlapping pools **mix additively**: a warm lamp and a cool
-one blend to a neutral tone between them, the way they would in the room.
-
-<img width="195" height="278" alt="Overlapping pools of colored light blending on a floorplan" src="https://github.com/user-attachments/assets/23104587-687b-4c9a-83e8-e83c3d5eb6eb" />
-
-```yaml
-items:
-  - id: lamp_warm
-    entity: light.living_standing_lamp
-    kind: light
-    'x': 400
-    'y': 300
-    glow: true
-    glowRadius: 200
-```
-
-It degrades in rungs, so every light does something sensible:
-
-| The light | The pool |
-| --- | --- |
-| Reports a color (`rgb`, `xy`, or even `color_temp`) | Its own color, strength from `brightness` |
-| Brightness only | `glowColor` (warm white), strength from `brightness` |
-| On/off only | `glowColor`, at full strength |
-| Off, `unavailable` or `unknown` | Casts nothing |
-
-Brightness maps into a **0.18–0.6** opacity band, not 0–1, so a lamp dimmed to 10% stays
-visible. It also sets how *far* the light reaches: `glowRadius` is the size at full
-brightness, and the pool draws in to no less than half that as the lamp dims, the way it
-does in a room. A bulb reporting no brightness always casts the full radius, and the
-editor's dashed guide shows the configured size rather than the current one.
-
-`glow` is independent of the icon — pair it with `badgeContent: none` for light without a
-badge, or `hideWhenInactive` to drop both when the light is off.
-
-**Walls block the light, and open doors don't.** A pool is clipped to what the lamp can
-actually see, so it stops at its room's walls and fans out through anything open the way
-real light does — an irregular shape rather than a clean circle. A lamp with no wall inside
-its radius stays circular.
-
-Light agrees with the picture: it passes exactly where the plan draws a hole. A shut door
-blocks it, a door on a contact sensor lets it through the moment it opens, and a door you
-never bound — which this card draws open, with its swing arc — lights the room beyond it
-with nothing to configure. Windows behave the same way, so an open one spills light
-outside. A cover reporting a partial position opens a proportional gap, and at night the
-clearing a lit room holds against the dark reaches through the same doorways its pool does.
-
-An opening with two leaves counts **both** of them, so one with a sensor on each opens a
-gap when either one does. How wide follows what the symbol actually draws: `biparting`
-sends its leaves into the walls and can clear the whole opening, as does a hinged double
-— each sash swings clear of its own half — while `biparting-bypass` and `converging` keep
-theirs inside the frame and so clear at most half of it however wide open they are.
-
-Pools are drawn above room fills but below furniture and walls, so light reads as cast onto
-the floor. Furniture under a lit lamp picks up about half the cast, enough to read as lit
-without turning into the color of the light. Pools never intercept clicks.
-
-### LED strips
-
-A strip is a light with a length. Give a cast-light device a `stripLength` and the light
-runs along a line centred on the device instead of pooling from its point — the same
-colour, brightness, state rules and actions as any other light, because it *is* one.
-
-```yaml
-items:
-  - id: kitchen_strip
-    entity: light.kitchen_led_strip
-    kind: light
-    'x': 300
-    'y': 100
-    glow: true
-    glowRadius: 90       # how far the light reaches from the strip
-    stripLength: 400     # the run, centred on x/y
-    stripAngle: 0        # along the plan's x axis
-    stripSide: right     # lights the room below the top wall, not the one above
-```
-
-The glow fades across the strip the way a lamp's fades from its centre, with rounded
-ends, so the run reads as one light rather than a row of beads. Walls stop it exactly as
-they stop a lamp, and the night clears along the run when [sun dimming](lighting.md#lit-rooms-hold-back-the-night)
-is on. The strip itself is drawn as a thin line — in the light's colour while it is on,
-dashed while it is off — so it never reads as a wall.
-
-A strip mounted on a wall should light only its own room: set `stripSide` to the side the
-room is on. `left` and `right` are as seen walking the strip from its first end (behind
-the device, against `stripAngle`) to its second. `both` is for a strip in free space,
-under a cabinet or along a shelf. A one-sided strip is drawn just in front of its wall on
-the lit side, so the line itself shows which room it lights.
-
-In the editor, turn on **LED strip** under the device's Cast light settings. Its two ends
-get handles on the plan, which drag and snap the way a wall's ends do; the device's icon
-still moves the whole strip. Drag both ends onto one wall and, while **Lit side** is on
-**Auto**, the strip lights the side it came from — the room you were laying it out in.
-Choosing **Both sides** keeps it lit on both, wherever it is dragged. An L-shaped run is two strips bound to the same light.
-
-In the 3D view the strip lies on the floor with its pool, so a standing wall that hides
-that bit of floor hides the strip too.
-
-### Spots
-
-Not every light shines all round. Give a cast-light device a `glowWidth` under 360 and its
-pool narrows to a cone — a downlight aimed at a wall, a track spot, a picture or reading
-light.
-
-```yaml
-items:
-  - id: spot_hall
-    entity: light.spot_hall
-    kind: light
-    'x': 300
-    'y': 100
-    glow: true
-    glowRadius: 200      # how far the beam reaches
-    glowWidth: 60        # the cone's opening, in degrees
-    glowDirection: 135   # down and to the right
-```
-
-The cone fades along its length the way a pool does, and softly at its edges rather than
-in a hard cut. Everything else is the pool's: colour, brightness and the reach that comes
-with it, walls and open doors in the way, and the night it clears when
-[sun dimming](lighting.md#lit-rooms-hold-back-the-night) is on. Like a ripple's bearing,
-the direction is measured on the plan, so a rotated display turns the beam with the drawing.
-
-In the editor, **Beam width** under the device's Cast light settings narrows it, and
-**Beam direction** aims it. A selected spot also has a handle at the tip of its cone: drag
-it to aim the beam at the pointer. It settles on the nearest 45° when close to one, and
-holding Alt aims it freely. A strip has a direction of its own and offers no cone.
+<a name="led-strips"></a><a name="spots"></a>
+`glow: true` makes a light cast its color onto the plan. See
+[Cast light](lighting.md#cast-light), [LED strips](lighting.md#led-strips) and
+[Spots](lighting.md#spots) in the lighting guide.
 
 ## Text
 

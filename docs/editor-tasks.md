@@ -111,7 +111,7 @@ A lamp can pool its own light onto the plan, so a lit room reads as lit.
 
 The editor's dashed guide shows the configured size, not the current one. Walls block the
 pool and open doors let it through — the light follows what the plan actually draws. See
-[Cast light](configuration.md#cast-light).
+[Cast light](lighting.md#cast-light).
 
 ```yaml
 items:

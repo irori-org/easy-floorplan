@@ -106,7 +106,7 @@ it("preserves room and tolerances until a parent source selection changes", () =
  const config = {...raw, source:{...raw.source!, card_index:0, floor_id:"ground", area_id:"room"}, areaOffset:{device:20,furniture:10}};
  const form=projectSourceForm(config,base,true,{dashboards:[],views:[],cards:[{value:"0",label:"House"},{value:"1",label:"Other"}]});
  for (const name of ["sourceDashboard","sourceView","sourceCard","sourceFloor","sourceArea"]) expect(form.fields.find(f=>f.name===name)!.selector).toHaveProperty("select");
- expect(form.toPatch(form.data).source).toEqual({view:"hus",card_index:0,floor_id:"ground",plan_area:"room"});
+ expect(form.toPatch(form.data).source).toEqual({view:"hus",card_index:0,floor_id:"ground",planArea:"room"});
  expect(form.toPatch({...form.data,sourceCard:"1"}).source).toEqual({dashboard:raw.source!.dashboard,view:raw.source!.view,card_index:1});
  expect(form.toPatch({...form.data,sourceFloor:"other"}).source).toEqual({view:"hus",card_index:0,floor_id:"other"});
  expect(form.toPatch(form.data)).not.toHaveProperty("areaOffset");

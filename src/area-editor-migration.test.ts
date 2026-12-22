@@ -9,6 +9,6 @@ it("emits migrated YAML on opening the visual editor", async () => {
  editor.addEventListener("config-changed", e => {saved=(e as CustomEvent).detail.config;});
  editor.setConfig(input);
  await Promise.resolve();
- expect(saved?.source).toEqual({view:"house",plan_area:"room"});
+ expect(saved?.source).toEqual({view:"house",planArea:"room"});
  expect(input.source?.area_id).toBe("room");
 });

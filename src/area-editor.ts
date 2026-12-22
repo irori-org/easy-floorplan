@@ -94,7 +94,7 @@ export class AreaFloorplanCardEditor extends LitElement {
     const request = ++this._request, raw = this._raw;
     this._loading = true; this._error = undefined;
     try {
-      const catalog = await loadFloorplanSource(this.hass, { type: raw.type, source: { ...raw.source, floor_id: undefined, plan_area: undefined, area_id: undefined } });
+      const catalog = await loadFloorplanSource(this.hass, { type: raw.type, source: { ...raw.source, floor_id: undefined, planArea: undefined, area_id: undefined } });
       if (request !== this._request) return;
       this._catalog = catalog;
       this._raw = bindLocalItemsToFloor(this._raw!, catalog);

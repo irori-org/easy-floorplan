@@ -32,7 +32,7 @@ in the existing Easy Floorplan JavaScript resource; do not install a second copy
 | --- | --- |
 | `dashboard` | Dashboard URL path; omit for the default dashboard. |
 | `view` | Required view path. For a view without a path, use its zero-based index as a string, such as `"0"`. |
-| `plan_area` | Optional floorplan room ID, not a Home Assistant area ID; omit to show all rooms on the selected floors. |
+| `planArea` | Optional floorplan room ID, not a Home Assistant area ID; omit to show all rooms on the selected floors. |
 | `floor_id` | Optional floor ID from the source plan; omit to show all floors. |
 | `card_index` | Zero-based index among original Easy Floorplan cards in the view. Required when more than one exists. |
 
@@ -110,7 +110,7 @@ source:
   dashboard: lovelace-home
   view: house
   floor_id: ground
-  plan_area: bedroom
+  planArea: bedroom
 areaOffset:
   device: 10
   furniture: 20
@@ -162,11 +162,11 @@ rendering and normal device-state watching by this receiving card.
 ### Preview migration and Spook (#486)
 
 Earlier room-filtering previews used `source.area_id`. That name was interpreted
-by Spook as a Home Assistant area reference. Use **`source.plan_area`** instead.
+by Spook as a Home Assistant area reference. Use **`source.planArea`** instead.
 The old name remains readable; when both are present the new name wins, including
 an empty value for all rooms. Opening the visual Area editor prepares the migration
 and may mark the card as changed before you edit any fields. Only
-saving the card persists `plan_area` and removes the old key. Other HA area targets
+saving the card persists `planArea` and removes the old key. Other HA area targets
 are unchanged. No manual replacement of unrelated `area_id` fields is required.
 
 This source-room key is distinct from the original card's device room reference

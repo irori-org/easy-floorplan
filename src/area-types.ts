@@ -10,7 +10,7 @@ export interface FloorplanSource {
   /** Optional source floor; omit to share all floors. */
   floor_id?: string;
   /** Floorplan room ID, not a Home Assistant area ID. */
-  plan_area?: string;
+  planArea?: string;
   /** @deprecated Preview alias; migrated by the editor. */
   area_id?: string;
 }
@@ -23,12 +23,12 @@ export interface AreaFloorplanCardConfig extends Partial<FloorplanCardConfig> {
 
 /** Read old dashboard YAML without confusing plan rooms with HA areas. */
 export const sourcePlanArea = (source?: FloorplanSource): string | undefined =>
-  source?.plan_area ?? source?.area_id;
+  source?.planArea ?? source?.area_id;
 
 export function migratePlanArea<T extends AreaFloorplanCardConfig>(config: T): T {
   if (!config.source || !("area_id" in config.source)) return config;
   const { area_id, ...source } = config.source;
   return { ...config, source: { ...source,
-    ...(source.plan_area == null && area_id != null ? { plan_area: area_id } : {}),
+    ...(source.planArea == null && area_id != null ? { planArea: area_id } : {}),
   } };
 }

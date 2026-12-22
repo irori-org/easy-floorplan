@@ -106,7 +106,7 @@ it("applies independent device and furniture tolerances before rendering", () =>
 
 it("new source room matches legacy filtering and takes precedence", () => {
  const old = local();
- const newer = {...old,source:{view:"house",plan_area:"room"}};
+ const newer = {...old,source:{view:"house",planArea:"room"}};
  expect(composeFloorplanSource(base(),newer)).toEqual(composeFloorplanSource(base(),old));
  expect(composeFloorplanSource(base(),{...newer,source:{...newer.source,area_id:"missing"}})).toEqual(composeFloorplanSource(base(),old));
 });

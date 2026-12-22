@@ -5,7 +5,7 @@ import { roomCanvas } from "./room-canvas";
 import { sourceEditorSave, sourceEditorView } from "./source-editor";
 import { emptyConfig, getFloors, type FloorScreen } from "./types";
 
-const local = { type: "custom:easy-floorplan-area-card", source: { view: "house", plan_area: "room" } };
+const local = { type: "custom:easy-floorplan-area-card", source: { view: "house", planArea: "room" } };
 function screen(entity: string, x: number, y: number): FloorScreen {
   return { entity, opacity: 0.8, states: ["playing"], showBlank: true,
     corners: { tl: { x, y }, tr: { x: x + 40, y: y + 5 }, bl: { x: x + 10, y: y + 30 } } };

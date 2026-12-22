@@ -101,7 +101,7 @@ it("keeps local devices on their floors when a source shrinks and expands again"
   expect(restored.floors![1].items.map(i=>i.id)).toEqual(["upstairs"]);
 });
 
-it.each(["plan_area", "area_id"])("binds top-level devices to a unique room via %s", key => {
+it.each(["planArea", "area_id"])("binds top-level devices to a unique room via %s", key => {
   const b = base();
   const floor = getFloors(b)[0];
   const points = [{x: 0, y: 0}, {x: 100, y: 0}, {x: 100, y: 100}, {x: 0, y: 100}];

@@ -16,7 +16,7 @@ const source = (): FloorplanCardConfig => ({ type: "custom:easy-floorplan-card",
     { id: "outside", kind: "light", entity: "light.outside", x: 300, y: 50 }],
 });
 const local = (view: "2d" | "3d" = "2d"): AreaFloorplanCardConfig => ({ type: "custom:easy-floorplan-area-card", view,
-  source: { dashboard: "lovelace-home", view: "house", plan_area: "room" },
+  source: { dashboard: "lovelace-home", view: "house", planArea: "room" },
   items: [{ id: "extra", kind: "sensor", entity: "sensor.extra", x: 80, y: 80 }],
 } as AreaFloorplanCardConfig);
 const configOf = (card: AreaFloorplanCard) => (card as unknown as { _config?: FloorplanCardConfig })._config;
@@ -141,7 +141,7 @@ it("opens preview room YAML, retains its dropdown selection and emits the canoni
  editor.addEventListener("config-changed", (event: CustomEvent) => { saved = event.detail.config; });
  editor.setConfig({...local(), source:{dashboard:"lovelace-home", view:"house", area_id:"room"}});
  document.body.append(editor);
- await vi.waitFor(() => expect(saved?.source).toEqual({dashboard:"lovelace-home",view:"house",plan_area:"room"}));
+ await vi.waitFor(() => expect(saved?.source).toEqual({dashboard:"lovelace-home",view:"house",planArea:"room"}));
  await vi.waitFor(() => expect(editor._view?.floors[0].areas).toHaveLength(1));
  await editor.updateComplete;
  const roomSelect = Array.from(editor.shadowRoot.querySelectorAll("label")).find((label:any) => label.textContent.includes("Source room")) as HTMLLabelElement;
@@ -149,7 +149,7 @@ it("opens preview room YAML, retains its dropdown selection and emits the canoni
  expect(select.value).toBe("room");
  select.value=""; select.dispatchEvent(new Event("change",{bubbles:true}));
  expect(saved?.source).not.toHaveProperty("area_id");
- expect(saved?.source).not.toHaveProperty("plan_area");
+ expect(saved?.source).not.toHaveProperty("planArea");
 });
 
 it("warns about absent floors while keeping the remaining drawing editable", async () => {

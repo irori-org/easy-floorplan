@@ -88,7 +88,7 @@ export function composeFloorplanSource(base: FloorplanCardConfig, local: AreaFlo
   const roomId = sourcePlanArea(local.source);
   if (roomId) {
     floors = floors.filter(f => f.areas.some(a => a.id === roomId));
-    if (floors.length !== 1) throw new Error("Source room must match exactly one floor; check plan_area and floor_id");
+    if (floors.length !== 1) throw new Error("Source room must match exactly one floor; check planArea and floor_id");
   }
   if (local.items?.length && floors.length !== 1) throw new Error("Use floors[].items for local devices in a multi-floor source");
   for (const floor of local.floors ?? []) {
@@ -128,7 +128,7 @@ export async function loadFloorplanSource(hass: HomeAssistant, local: AreaFloorp
   const source = local.source;
   if (!source || typeof source.view !== "string" || !source.view.trim()) throw new Error("source.view must name a dashboard view path");
   for (const key of Object.keys(source)) {
-    if (!["dashboard", "view", "card_index", "floor_id", "plan_area", "area_id"].includes(key)) throw new Error(`source.${key} is not supported`);
+    if (!["dashboard", "view", "card_index", "floor_id", "planArea", "area_id"].includes(key)) throw new Error(`source.${key} is not supported`);
   }
   if (source.dashboard !== undefined && typeof source.dashboard !== "string") throw new Error("source.dashboard must be a dashboard URL path");
   const dashboard = await hass.callWS<SourceDashboard>({ type: "lovelace/config", url_path: source.dashboard || null });

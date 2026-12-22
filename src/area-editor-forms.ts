@@ -40,7 +40,7 @@ export function projectSourceForm(c: FloorplanCardConfig, catalog?: import("./ty
       ...(data.sourceDashboard ? { dashboard: String(data.sourceDashboard) } : {}),
       ...(data.sourceDashboard === (source?.dashboard ?? "") && data.sourceView === (source?.view ?? "") && data.sourceCard != null && data.sourceCard !== "" ? { card_index: Number(data.sourceCard) } : {}),
       ...(data.sourceDashboard === (source?.dashboard ?? "") && data.sourceView === (source?.view ?? "") && String(data.sourceCard ?? "") === String(source?.card_index ?? "") && data.sourceFloor ? { floor_id: String(data.sourceFloor) } : {}),
-      ...(data.sourceDashboard === (source?.dashboard ?? "") && data.sourceView === (source?.view ?? "") && String(data.sourceCard ?? "") === String(source?.card_index ?? "") && data.sourceArea && data.sourceFloor === (source?.floor_id ?? "") ? { plan_area: String(data.sourceArea) } : {}),
+      ...(data.sourceDashboard === (source?.dashboard ?? "") && data.sourceView === (source?.view ?? "") && String(data.sourceCard ?? "") === String(source?.card_index ?? "") && data.sourceArea && data.sourceFloor === (source?.floor_id ?? "") ? { planArea: String(data.sourceArea) } : {}),
     } : undefined }),
   };
 }

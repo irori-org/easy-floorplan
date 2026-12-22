@@ -123,3 +123,67 @@ describe("screens", () => {
     expect(img()).not.toBeNull();
   });
 });
+
+describe("media picture on a standing TV", () => {
+  const tvConfig = (rotation: number) => {
+    const c = config();
+    c.view = "3d";
+    c.rotation = rotation;
+    c.furniture3d = true;
+    c.wallHeight = 200;
+    c.symbols = { demoTV: {
+      id: "demoTV", name: "Test display", category: "living", size: { w: 100, h: 6 },
+      parts: [{ rect: [0, 0, 100, 100] }],
+      model3d: { version: 1, units: "cm", size: { width: 100, depth: 6, height: 56 },
+        parts: [{ box: [100, 6, 56], position: [0, 0, 0] }] },
+    } };
+    const f = c.floors![0];
+    delete f.screens;
+    f.furniture = [{ id: "tv", type: "demoTV", x: 200, y: 150, w: 100, h: 6, angle: 90,
+      elevation: { from: 130 }, screenEntity: "media_player.tv" }];
+    return c;
+  };
+  it("hides artwork when the section cuts the TV or line art is selected", async () => {
+    const card = document.createElement("easy-floorplan-card") as FloorplanCard;
+    card.setConfig(tvConfig(0));
+    card.hass = hass("playing", dataUrl("#387fd8"));
+    document.body.append(card);
+    const image = () => card.shadowRoot!.querySelector(".fp-tv-picture");
+    await until(() => !!image(), card);
+    expect(image()).not.toBeNull();
+    for (const options of [{ wallHeight: 150 }, { appearance: "line-art" as const }]) {
+      card.setConfig({ ...tvConfig(0), ...options });
+      await card.updateComplete;
+      expect(image()).toBeNull();
+    }
+  });
+
+  it.each([0, 90, 180, 270])("shows the image on the front only at %i degrees", async rotation => {
+    const card = document.createElement("easy-floorplan-card") as FloorplanCard;
+    const live = dataUrl("#387fd8");
+    card.setConfig(tvConfig(rotation));
+    card.hass = hass("playing", live);
+    document.body.append(card);
+    await card.updateComplete;
+    const image = () => card.shadowRoot!.querySelector(".fp-tv-picture");
+    expect(card.shadowRoot!.querySelector(".fp-iso-furniture")).not.toBeNull();
+    if (rotation >= 180) {
+      await new Promise(resolve => setTimeout(resolve, 100));
+      expect(image()).toBeNull();
+      return;
+    }
+    await until(() => !!image(), card);
+    expect(image()?.getAttribute("href")).toBe(live);
+    expect(image()?.getAttribute("pointer-events")).toBe("none");
+    if (rotation === 0) expect(image()?.getAttribute("transform")).toBe("matrix(0 -96 53.76 53.76 18.12 13.12)");
+    card.hass = { ...hass("playing", "/art.png"), hassUrl: () => live } as FloorplanCard["hass"];
+    await card.updateComplete;
+    expect(image()?.getAttribute("href")).toBe(live);
+    card.hass = hass("idle", "");
+    await card.updateComplete;
+    expect(image()).toBeNull();
+    card.hass = hass("off", live);
+    await card.updateComplete;
+    expect(image()).toBeNull();
+  });
+});

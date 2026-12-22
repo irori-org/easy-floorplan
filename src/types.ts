@@ -1446,6 +1446,8 @@ export interface NotVisibilityCondition {
 
 /** A gray furniture/fixture diagram placed on the plan. */
 export interface Furniture {
+  /** Optional media player artwork on the local y=0 face of a single-box TV. */
+  screenEntity?: string;
   /** Physical 3D height in canvas units; defaults to the model height. */
   height3d?: number;
   /** Bottom height in canvas units; overrides the symbol default for detailed models. */

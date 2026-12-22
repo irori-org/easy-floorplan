@@ -222,6 +222,50 @@ distorted anyway.
 
   ![A TV in a rendered demo apartment showing the player's picture, changing with it, and an all-black capture skipped](img/screens.gif)
 
+### Media player artwork on 3D furniture
+
+For a wall-mounted display, set `screenEntity` on the furniture instance in YAML.
+The picture follows the front face (local `y = 0`) when you move or rotate it.
+Use the normal 3D view with `furniture3d: true`. No `screens` coordinates are needed.
+
+This example uses a custom single-box symbol. Add the symbol to the card and the
+furniture entry to the desired floor.
+
+```yaml
+symbols:
+  wallDisplay:
+    id: wallDisplay
+    name: Wall display
+    category: living
+    size: { w: 100, h: 6 }
+    parts: [{ rect: [0, 0, 100, 100] }]
+    model3d:
+      version: 1
+      units: cm
+      size: { width: 100, depth: 6, height: 56 }
+      parts: [{ box: [100, 6, 56], position: [0, 0, 0] }]
+```
+
+```yaml
+furniture:
+  - id: lounge_display
+    type: wallDisplay
+    x: 200
+    'y': 150
+    w: 100
+    h: 6
+    angle: 90
+    elevation: { from: 130 }
+    screenEntity: media_player.living_room_tv
+```
+
+The picture disappears when the player is off, the capture is black or missing,
+the front faces away, or the section cuts through the screen. Line art and
+History Replay omit live pictures. Multi-part models, including the built-in
+TV with a stand, do not support this option.
+
+![Example media artwork on a wall display](img/wall-display.png)
+
 ### Background images on older WebViews
 
 An older WebView can leave a device badge visible while the plan and background

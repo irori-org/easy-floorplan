@@ -39,13 +39,13 @@ quotes when saving while retaining the required quotes around `'y'`.
 | `rotation`   | number   | `0`                | Rotate the card `90`, `180` or `270`° — a landscape plan on a portrait wall tablet. Icons and labels stay upright; the editor always shows the plan as drawn. |
 | `rotationPortrait` | number | (same as `rotation`) | Rotation to use while the **screen** is portrait, overriding `rotation`. Unset means `rotation` applies whichever way the screen is. See [Rotation that follows the screen](appearance.md#rotation-that-follows-the-screen). |
 | `rotationLandscape` | number | (same as `rotation`) | Rotation to use while the screen is landscape. The mirror of `rotationPortrait`; set either, or both. |
-| `view` | string | `2d` | `3d` shows standing walls, openings and furniture. Display only; the editor stays flat. See [3D view](appearance.md#3d-view). |
+| `view` | string | `2d` | `3d` shows standing walls, openings and furniture. Display only; the editor stays flat. See [3D view](floors-and-3d.md#3d-view). |
 | `projection` | string | `plan` | Prototype alias: `iso` selects 3D when `view` is unset. |
 | `appearance` | string | `normal` | `line-art` draws crisp outlines on white while keeping device states and actions live. See [Live appearance and view controls](appearance.md#live-appearance-and-view-controls). |
 | `showViewControls` | boolean | `false` (enabled for new plans) | Show 2D/3D, Normal/Line art, quarter-turn rotation and reset controls below the plan. Viewer choices stay local to this card. |
 | `showExport` | boolean | `false` | Offer an optional SVG download in the view controls, or an **Export SVG** button when those controls are hidden. Downloads static line art of the active floor in the current view and rotation. See [SVG export](appearance.md#svg-export). |
 | `wallHeight` | number | `60` | Standing wall height in canvas units, clamped to 0–400. Ignored in 2D. Can be overridden per wall via `height`. |
-| `furniture3d` | boolean | `false` | Opt in to detailed furniture models in the isometric view; missing models retain block rendering. See [3D furniture](appearance.md#detailed-3d-furniture). |
+| `furniture3d` | boolean | `false` | Opt in to detailed furniture models in the isometric view; missing models retain block rendering. See [3D furniture](floors-and-3d.md#detailed-3d-furniture). |
 | `furnitureSeparateSection` | boolean | `false` | With detailed models enabled, use a separate furniture cut instead of `wallHeight`. |
 | `furnitureSectionHeight` | number | `180` | Separate furniture cut height in canvas units, clamped to 0–400. Used only when both furniture options are enabled. |
 | `wallOpacity` | number | `1` | Standing wall opacity, clamped to 0–1. Furniture and opening panels keep their own paint. Ignored in 2D. |
@@ -78,7 +78,7 @@ quotes when saving while retaining the required quotes around `'y'`.
 | `roomTints`  | string   | `off`              | `auto` gives every room without its own `color` a soft tint, different from the rooms it shares a wall with and stable across reloads. See [Room tints](appearance.md#room-tints). |
 | `floors`     | Floor[]  | —                  | Per-floor element groups (see [Floor](#floor)).   |
 | `defaultFloor`| string  | first floor        | Id of the floor shown first, unless the URL names one (see [Floor](#floor)). |
-| `floorSwitcher` | object | classic, automatic layout, top-right corner | Optional `style: default` or `buttons` (larger dashboard buttons); `layout: auto`, `horizontal` or `vertical`. Optional `x` and `y` place the centre in canvas units and follow `rotation`. Style and layout work without coordinates. See [Floor button appearance](appearance.md#floor-button-appearance) and [position](appearance.md#where-the-floor-switcher-sits). |
+| `floorSwitcher` | object | classic, automatic layout, top-right corner | Optional `style: default` or `buttons` (larger dashboard buttons); `layout: auto`, `horizontal` or `vertical`. Optional `x` and `y` place the centre in canvas units and follow `rotation`. Style and layout work without coordinates. See [Floor button appearance](floors-and-3d.md#floor-button-appearance) and [position](floors-and-3d.md#where-the-floor-switcher-sits). |
 | `walls`      | Wall[]   | `[]`               | Wall segments (single-floor / floor 1).      |
 | `openings`   | Opening[]| `[]`               | Doors, windows, skylights and passages.      |
 | `items`      | Item[]   | `[]`               | Entity devices.                              |
@@ -246,7 +246,7 @@ wider than the cap would not be fully cleared by its own door or window.
 (`view: 3d` / `projection: iso`). When unset, the wall defaults to the card's overall
 `wallHeight` setting (default `60`). Openings (doors, windows, passages) placed along the
 wall automatically scale to match its height. Editor: **Height**. See
-[Wall height](appearance.md#wall-height).
+[Wall height](floors-and-3d.md#wall-height).
 
 **`kind`** is `wall` (the default, never written) or `railing` — the low edge of a
 balcony, terrace or gallery. A railing is drawn at 40% of the wall weight, lamp light and

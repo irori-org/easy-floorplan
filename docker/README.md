@@ -37,9 +37,7 @@ The preview's MDI paths are from `@mdi/svg` 7.4.47; their license is beside
 
 ### Editor workspace screenshots
 
-The desktop and mobile comparisons show the same sample home and selected stairs. The
-[previous editor](../docs/img/editor-workspace-before.jpg) is a full-page
-capture of `main` at `5641e51`; its properties sit below the large canvas.
+The desktop and mobile screenshots show the same sample home with the stairs selected.
 The [desktop workspace](../docs/img/editor-workspace-preview.jpg) keeps the
 tools, fitted plan and inspector together within a 1280×720 viewport.
 On mobile, the [drawing workspace](../docs/img/editor-workspace-mobile.jpg)

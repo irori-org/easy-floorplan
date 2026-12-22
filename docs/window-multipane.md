@@ -34,18 +34,18 @@ panes:
 The 3D view draws each pane separately. The plan view shows the most-open
 moving sash; an arrow marks an open vertically sliding sash and its travel
 direction. Vertical movement is visible in 3D. Pane count and individual settings
-are available under Shape in the editor. Tap actions remain on the window;
+are available under **Properties** in the editor. Tap actions remain on the window;
 separate pane controls can be added as device badges.
 
 ## Frame color
 
-Set `frameColor` on a window or door to color its 3D frame and glazing bars, for example `frameColor: "#805020"`. The editor exposes **Frame and glazing bars** under Color. Clearing it restores the light default. Glass and solid infill keep their own state colors.
+Set `frameColor` on a window or door to color its 3D frame and glazing bars, for example `frameColor: "#805020"`. The editor exposes **Frame and glazing bars** under **Style → State colors**. Clearing it restores the light default. Glass and solid infill keep their own state colors.
 
 ## Door infill
 
 Doors use `panels`, ordered bottom to top. Each panel has a positive relative
 `height` (default 1) and `material: glass` or `solid` (default solid). Set the
-count, proportions and materials under Shape in the editor. All panels move
+count, proportions and materials under **Properties** in the editor. All panels move
 together with the door leaf; double doors repeat the layout on each leaf.
 
 ```yaml

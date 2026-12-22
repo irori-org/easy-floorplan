@@ -15,7 +15,7 @@ w.customCards.push({
   description:
     "Draw a floorplan with walls, doors, windows, furniture and text, then place device/light controls with a visual editor.",
   preview: true,
-  documentationURL: "https://github.com/nicosandller/easy-floorplan",
+  documentationURL: "https://github.com/irori-org/easy-floorplan",
 });
 
 w.customCards.push({
@@ -23,7 +23,7 @@ w.customCards.push({
   name: "Easy Floorplan Area",
   description: "Share an existing floorplan with independent view settings. Choose the source with the visual editor.",
   preview: false,
-  documentationURL: "https://github.com/nicosandller/easy-floorplan/blob/main/docs/shared-floorplan.md",
+  documentationURL: "https://github.com/irori-org/easy-floorplan/blob/main/docs/shared-floorplan.md",
 });
 
 // eslint-disable-next-line no-console

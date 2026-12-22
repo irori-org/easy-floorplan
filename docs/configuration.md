@@ -172,7 +172,7 @@ the editor's **floor** controls; the card shows a switcher when there is more th
 - **`sectionFacing`** — makes the floor a **vertical section** (issue #414): a cut through
   the building with the sky at the top and the ground at the bottom, storeys stacked one
   above the other. The value is the compass bearing you face when looking at the drawing
-  (0 = north, 90 = east). Set it from the floor gear popover's **Vertical section** switch.
+  (0 = north, 90 = east). Set it under **Project → Plan → Storey** using the **Vertical section** switch.
   See [Sunlight on a section](lighting.md#sunlight-on-a-section).
 - **`image`** — a background URL (e.g. `/local/floorplan.png`) drawn behind the elements,
   for tracing over a real plan. **`imageOpacity`** (0–1, default 1) fades it.
@@ -196,6 +196,28 @@ distorted anyway.
 - **`overlays`** — cut-outs of things that come and go (a car on the driveway, a door
   drawn open), shown while an entity is in a given state and lit by their own light
   layers. See [Things that come and go](lighting.md#things-that-come-and-go-overlays).
+- **`screens`** — a media player's picture shown on a TV in the plan: `{ entity, corners:
+  { tl, tr, bl }, states?, opacity?, showBlank? }`. The picture (`entity_picture`, e.g. the screen
+  capture of an Android TV / Fire TV media player, or album art) is stretched onto the
+  parallelogram given by the screen's top-left, top-right and bottom-left corners on the
+  canvas, and follows the entity as the picture changes. It shows in any state but `off`,
+  `standby`, `unavailable` and `unknown`, or only in the listed `states`. A capture that is entirely
+  black (a streaming app that blocks screen capture) is not drawn unless `showBlank: true`,
+  so a TV light layer (`flicker: true`) can stand in for it. During [History Replay](#history-replay)
+  no picture is drawn: the player's picture is not part of its history, so live content would
+  pass as the past. On a plan rendered with an
+  orthographic camera every flat rectangle is a parallelogram on the canvas, so three
+  corners place it exactly.
+
+  Screens are set in YAML only for now: the visual editor has no fields for them yet.
+
+  ```yaml
+  screens:
+    - entity: media_player.living_room_tv
+      corners: { tl: { x: 675, 'y': 88 }, tr: { x: 703, 'y': 144 }, bl: { x: 675, 'y': 112 } }
+  ```
+
+  ![A TV in a rendered demo apartment showing the player's picture, changing with it, and an all-black capture skipped](img/screens.gif)
 
 ### Background images on older WebViews
 
@@ -205,7 +227,7 @@ a width fallback to keep the plan visible when the WebView cannot use its normal
 height-aware sizing.
 
 The comparison below reproduces this layout failure, consistent with the symptoms
-in [issue #339](https://github.com/nicosandller/easy-floorplan/issues/339). It uses
+in [issue #339](https://github.com/irori-org/easy-floorplan/issues/339). It uses
 Chromium with missing CSS support simulated; the cause on the reporter's Android
 device still needs confirmation.
 
@@ -244,7 +266,7 @@ See [Skylights](lighting.md#skylights) for what the sun does with one and
 | `type`        | `door` \| `window` \| `skylight` \| `passage` | The kind of opening. A `passage` is a gap in the wall with nothing in it — an open doorway or an archway: it cuts the wall like a door but draws no leaf, arc or jambs, and is always open to light, so it ignores `motion`, `sash`, `sashSpan`, `sliderStyle`, `glazed` and `invert`. See [Passages](appearance.md#passages). A `skylight` snaps to no wall, cuts no wall band, opens no doorway for a lamp's pool, and is never the way into a [dead space](behavior.md#dead-spaces) — it is not in a wall to begin with. It is always top-hung, so it ignores `motion`, `sash`, `sashSpan`, `sliderStyle` and `flipH`. |
 | `width`       | number                      | **Skylights only**: the other plan dimension, across `length`. A roof window is a rectangle you look down on, so it needs both sides — and the patch of sun it lays is that rectangle, moved. Defaults to 0.62 of `length` (portrait, like an ordinary velux). |
 | `ceilingHeight` | number (clamped `0.1`–`8`) | **Skylights only**: how high the ceiling is here, as a multiple of an ordinary storey (default `1`). Not a distance — the plan has no vertical unit — but the multiplier on how far the patch of light slides before it lands, which is the only thing a ceiling height changes about a plan view. `2` is a stairwell, `0.6` a low attic. Scales `skylightDrop`. The editor's slider offers `0.2`–`4`, which is the useful range; YAML may go further and is clamped. |
-| `sill`        | number (clamped `0`–`0.8`)  | **Windows only**: sill height as a share of the wall height (default `0.35`). `0` is a floor-to-ceiling window — a French window, a glazed wall — whose glass starts at the floor; `0.6` a high bathroom window. Only the 3D view draws it: a plan shows a window the same at any height, and the light is worked out on the plan. The editor offers it as **Sill height** under Shape. |
+| `sill`        | number (clamped `0`–`0.8`)  | **Windows only**: sill height as a share of the wall height (default `0.35`). `0` is a floor-to-ceiling window — a French window, a glazed wall — whose glass starts at the floor; `0.6` a high bathroom window. Only the 3D view draws it: a plan shows a window the same at any height, and the light is worked out on the plan. The editor offers it as **Sill height** under **Properties**. |
 | `motion`      | `swing` \| `slide` \| `roll` \| `fixed` \| `awning` | How it moves: hinged (default), sliding panels, a roll-up curtain (garage / roller shutter), `fixed` — a window that does not open (bay, picture, sealed pane) — or `awning`, hinged at the head and swung out at the sill. A fixed opening draws no leaf and no arc, ignores `entity` for its drawing, and never counts as a gap; glazing still applies, so it passes daylight like the glass it is. See [Top-hinged windows](appearance.md#top-hinged-windows) for `awning`. |
 | `sunlight`    | boolean                     | `false` takes this opening out of the **natural** light entirely — both [Sunlight](lighting.md#sunlight) and [Ambient daylight](lighting.md#ambient-daylight) — it admits no light and blocks it like wall, however open it is drawn. Editor: **Lets sunlight in**. For the solid door with no sensor, which the plan draws open. |
 | `glazed`      | boolean                     | Lets light through even when shut. Defaults per type — a window and a skylight are glass, a door is not. Set `true` on a **patio or French door**, which is drawn as a door because that is how it swings but is a wall of glass; set `false` on an opaque window like a glass-brick panel or a hatch, which then admits light only as far as it is open. Every light layer reads it — [Sunlight](lighting.md#sunlight), [Ambient daylight](ambient-daylight.md) and a lamp's own pool — so glass is glass to all three. A **skylight** is the exception, and only for ambient: that layer finds its sources by which Area boundary an opening sits on, and a roof light sits inside a room rather than on its edge, so it is not a V1 ambient source and its glazing is not read there. Direct sunlight and a lamp's pool are unaffected. A `motion: roll` window is the exception: that is a roller shutter standing in for the glass, so it is judged by how far down it is. **On a skylight this is the field to know about**: glazed (the default), the sash makes no difference to the light and only the blind does, which is the truth about a velux and a surprise to anyone who bound the sash expecting a switch. `false` is the roof **hatch** — a loft door, a smoke vent, a lantern with a solid flap — where the sash itself is what lets the light in. |
@@ -302,7 +324,7 @@ swung open, so the default `tiltThreshold` of 2° separates them. Raise it if a 
 drifts. The angle also sets how far the sash leans: fully at `tiltFull` (5° by default),
 and in proportion below it, so a window part way to its tilt stop draws part tilted. Set
 `tiltFull` to what your sensor reads with the window tilted fully. In the editor, these
-are under **What it reads** as **Tilt sensor**, **Tilted from** and **Fully tilted at**.
+are under **Sensors → Sensor readings** as **Tilt sensor**, **Tilted from** and **Fully tilted at**.
 
 How far a window is *swung* open comes from `entity`, as for any window: a contact is
 shut or open, and a `cover` with a `current_position` draws part open. An accelerometer
@@ -356,6 +378,7 @@ swing.
 | `readings`    | `{ entity?, attribute?, showState? }[]` | —           | Everything this device reads beyond its own state — a sensor's humidity and pressure, a plug's power, link quality and battery. These print whatever the **device's** `showState` says, since that one is about the device's own entity. To hide one of *these*, set its **own** `showState: false`, which keeps it bound (the badge can still read it) without printing it. See [More readings per device](configuration.md#more-readings-per-device). |
 | `labelPosition` | `below` \| `above` \| `left` \| `right` \| `auto` | `below`      | Where the label sits relative to the badge. `auto` picks, per device, the side that covers the least wall, opening, other badge or label, room name and plan edge (ties go below, right, left, above), and keeps it until another side is clearly better; the 3D view keeps it below. With `badgeContent: none`, `above`, `left` and `right` keep the badge's space empty, so hiding the badge does not move the label; `below` centres the label on the device's point. |
 | `labelSize`   | number                                 | `12`         | Label line font size (px).                             |
+| `labelBreak`  | boolean                                | `false`      | Put the label's parts (name, state, readings) on their own lines, centred, instead of one line joined by ` · `. Breaks only between parts, never inside a name. Editor: Label → One line each. |
 | `tap_action`  | ActionConfig                           | per domain   | Standard Lovelace action. By default `light`, `switch`, `fan` and `input_boolean` toggle and everything else — covers included — opens more-info. |
 | `hold_action` / `double_tap_action` | ActionConfig         | —            | Optional extra gestures.                               |
 | `locked`      | boolean                                | `false`      | Pinned in place in the editor: it still selects, edits and deletes, but never moves, and it yields the click to anything unlocked on top of it. The editor writes it; the rendered card ignores it. See [Locking elements in place](editor.md#locking-elements-in-place). |
@@ -686,7 +709,7 @@ animated inside a rectangular tracked area:
 
 ## Area
 
-`{ id, points, name?, showName?, labelSize?, color?, opacity?, haArea?, filterEntities?, entity?, stateColor?, activeColor?, activeOpacity?, borderColor?, borderWidth?, highlight?, zoom?, tap_action?, hold_action?, double_tap_action?, locked? }`
+`{ id, points, name?, showName?, labelSize?, color?, opacity?, haArea?, filterEntities?, entity?, stateColor?, activeColor?, activeOpacity?, borderColor?, borderWidth?, highlight?, zoom?, zoomGesture?, tap_action?, hold_action?, double_tap_action?, locked? }`
 
 - `points` — `{ x, y }` vertices in drawing order, implicitly closed last-to-first.
 - `name` / `showName` — label centered on the polygon (`showName` defaults `true`).
@@ -730,7 +753,9 @@ animated inside a rectangular tracked area:
   down the middle, an exterior wall colors on its inside face only. `borderWidth` is the
   width seen on the room's own side and defaults to `4` here; widen it and the band runs
   past the wall onto the floor.
-- `zoom` — how close a tap goes, `1`–`10`. Unset, the room is fitted to the card (capped
+- `zoomGesture` — `tap` (default), `hold`, `double_tap` or `none`. Repeat the gesture
+  to zoom back out. See [Actions on rooms](behavior.md#actions-on-rooms).
+- `zoom` — how close the room gets, `1`–`10`. Unset, the room is fitted to the card (capped
   at `4`), which is what tapping a room has always done. Set it when the fit is not the
   picture you want: a small room fits at a scale that fills the card with one cupboard, and
   a long thin one binds on its long axis and barely zooms at all. The room stays centred
@@ -738,11 +763,10 @@ animated inside a rectangular tracked area:
   past the whole plan is what the zoom-out button does. In the editor, turn
   **Fit the room to the card** off and the **Zoom level** slider appears.
 - `tap_action` / `hold_action` / `double_tap_action` — standard Lovelace actions on the
-  room itself. **Tap already does something** — it zooms the plan to the room — so setting
-  `tap_action` *replaces* that zoom; leaving it unset keeps it. Put the action on hold or
-  double-tap to have both. An action's `entity` falls back to the area's own, so a room
-  bound to a presence sensor needs no second mention of it. `tap_action: { action: none }`
-  turns the zoom off without adding anything.
+  room itself. An action's `entity` falls back to the room's own. Any action on the
+  selected zoom gesture replaces zoom, including `{ action: none }`. For example,
+  `tap_action: { action: none }` disables the default tap zoom and still lets you
+  choose `zoomGesture: double_tap`.
 
 ```yaml
 areas:
@@ -965,19 +989,20 @@ time with **+ Add entity** rather than by putting four entity dropdowns on every
 that will never use them. Each row's attribute box is HA's own attribute picker, listing
 what that entity actually has.
 
-Every element's panel is grouped under headings, on the same criteria: what it **is**
-first, then what it **reads**, then how it **looks**, then what it **does**. Groups with
-nothing to offer are left out — a sensor gets no Effects group, a device that draws no
-label gets no Label group, and an opening with no shutter gets no Shutter group.
+Every element's inspector opens on **Properties** (dimensions and main fields) and
+puts the rest into tabs — **Sensors** or **Readings**, **Style**, **Actions** and
+**Visibility**, where applicable. Groups with nothing to offer are left out — a sensor
+gets no Effects group, a device that draws no label gets no Label group, and an opening
+with no shutter gets no Shutter group.
 
-| Element | Groups |
+| Element | Tabs and groups |
 | --- | --- |
-| Device | Identity · What it reads · Label · Badge · Color · Effects · Behaviour · Visibility |
-| Door / window / skylight / passage | Shape · What it reads · Sunlight · Shutter · Badge · Color · Behavior |
-| Furniture | Shape · What it reads · Behavior · Color |
-| Area | Identity · What it reads · Color · Behavior · Home Assistant area |
-| Tracker | Zone · Sensors · Marker |
-| Project | Project · Look · Floor · Floor image · View · Rotation · Size · Rooms · Sunlight · Night dimming · Devices · Symbols |
+| Device | **Properties** · **Readings** (Sensor readings) · **Style** (Label, Badge, State colors, Effects) · **Actions** (Tap, hold & double-tap) · **Visibility** |
+| Door / window / skylight / passage | **Properties** · **Sensors** (Sensor readings, Shutter) · **Style** (Badge, State colors, Sunlight) · **Actions** (Tap, hold & double-tap) |
+| Furniture | **Properties** · **Sensors** (Sensor readings, State colors) · **Actions** (Tap, hold & double-tap) · **Visibility** |
+| Room | **Properties** · **Sensors** (Sensor readings, State colors, Home Assistant area) · **Actions** (Tap, hold & double-tap) |
+| Tracker | **Properties** · **Sensors** · **Marker** |
+| Project | **Plan** (Canvas, Storey, Background, Trace template, Floor switcher) · **Style** (Plan style, Named colors) · **View** (View, Rotation, Size, Rooms) · **Lighting** (Sunlight, Night dimming) · **Devices** · **Symbols** |
 
 Walls and text keep a plain list: a wall is thickness and length, a text is its words, size
 and angle. A heading over one or two fields is chrome rather than structure.

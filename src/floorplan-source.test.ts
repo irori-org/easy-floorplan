@@ -113,3 +113,20 @@ describe("source connection recovery", () => {
     } finally { vi.useRealTimers(); }
   });
 });
+
+it("shares the replacement read after a save even when the previous read finishes", async () => {
+  let finish!: (value: unknown) => void;
+  const callWS = vi.fn().mockResolvedValueOnce({ views: [] })
+    .mockReturnValueOnce(new Promise(resolve => { finish = resolve; }));
+  const hass = { callWS } as unknown as HomeAssistant;
+  const event = {};
+  const old = loadSourceDashboard(hass, "home");
+  const fresh = loadSourceDashboard(hass, "home", event);
+  await old;
+  const otherCard = loadSourceDashboard(hass, "home", event);
+  const editor = loadSourceDashboard(hass, "home");
+  expect(callWS).toHaveBeenCalledTimes(2);
+  const result = { views: [{ path: "house" }] };
+  finish(result);
+  expect(await Promise.all([fresh, otherCard, editor])).toEqual([result, result, result]);
+});

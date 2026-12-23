@@ -286,3 +286,23 @@ it("keeps inherited inspectors read-only without losing local-device undo", asyn
  expect(child._floor().walls).toEqual(inheritedWalls);
  expect(child._floor().furniture.some((f:any)=>f.id==="sofa")).toBe(true);
 });
+
+it("refreshes a source saved while its first read is pending", async () => {
+  const { card, hass, callWS } = host();
+  let saved!: (event: { data: { url_path: string } }) => void;
+  hass.connection = { subscribeEvents: vi.fn(cb => {
+    saved = cb;
+    return Promise.resolve(vi.fn());
+  }) } as unknown as HomeAssistant["connection"];
+  let finish!: (data: unknown) => void;
+  const changed = source();
+  changed.items![0].x = 60;
+  callWS.mockReturnValueOnce(new Promise(resolve => { finish = resolve; }))
+    .mockResolvedValue({ views: [{ path: "house", cards: [changed] }] });
+  card.setConfig(local());
+  document.body.append(card);
+  await vi.waitFor(() => expect(callWS).toHaveBeenCalledTimes(1));
+  saved({ data: { url_path: "lovelace-home" } });
+  finish({ views: [{ path: "house", cards: [source()] }] });
+  await vi.waitFor(() => expect(configOf(card)?.floors?.[0].items?.[0].x).toBe(60));
+});

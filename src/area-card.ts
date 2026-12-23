@@ -69,20 +69,20 @@ export class AreaFloorplanCard extends LitElement {
     this._connection = connection;
     const request = ++this._watchRequest;
     void connection.subscribeEvents((event: { data?: { url_path?: string | null } }) => {
-      if ((event.data?.url_path || null) === (this._raw?.source.dashboard || null)) void this._load();
+      if ((event.data?.url_path || null) === (this._raw?.source.dashboard || null)) void this._load(event);
     }, "lovelace_updated").then(unsubscribe => {
       if (this.isConnected && request === this._watchRequest) this._unsubscribe = unsubscribe;
       else unsubscribe();
     }).catch(() => { /* Retry and reopening remain available. */ });
   }
-  private async _load(): Promise<void> {
+  private async _load(saveEvent?: object): Promise<void> {
     if (!this.isConnected || !this.hass || !this._raw) return;
     if (typeof this._raw.source.view === "string" && !this._raw.source.view.trim()) return;
     const request = ++this._request, raw = this._raw;
     this._loading = true;
     this._error = undefined;
     try {
-      const resolved = await loadFloorplanSource(this.hass, raw);
+      const resolved = await loadFloorplanSource(this.hass, raw, saveEvent);
       if (request !== this._request) return;
       const config = roomCanvas(resolved, sourcePlanArea(raw.source), raw);
       config.type = "custom:easy-floorplan-card";

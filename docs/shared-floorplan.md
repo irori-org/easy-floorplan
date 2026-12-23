@@ -42,7 +42,8 @@ accessible through Home Assistant's dashboard configuration API. Missing sources
 and access errors are shown on the receiving card, with a retry button.
 
 The editor and preview share simultaneous reads of the same dashboard on the
-same Home Assistant connection. Opening it again fetches a fresh copy.
+same Home Assistant connection. Saving the source dashboard triggers a new read
+even if an earlier read is still pending. Reopening the card fetches a fresh copy.
 Each read has a five-second timeout. If the connection drops or the read times
 out, the card retries up to twice, waiting half a second and then one second.
 Permission errors appear immediately. You can retry manually after a failure.

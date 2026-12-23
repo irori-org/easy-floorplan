@@ -12,9 +12,10 @@ export interface SourceView { path?: string; title?: string; cards?: unknown[]; 
 export interface SourceDashboard { views?: SourceView[] }
 
 // Share only concurrent reads. HA replaces the hass snapshot on state changes.
-const pending = new WeakMap<object, Map<string | null, Promise<SourceDashboard>>>();
+interface PendingRead { request: Promise<SourceDashboard>; saveEvent?: object }
+const pending = new WeakMap<object, Map<string | null, PendingRead>>();
 
-export async function loadSourceDashboard(hass: HomeAssistant, dashboard?: string): Promise<SourceDashboard> {
+export async function loadSourceDashboard(hass: HomeAssistant, dashboard?: string, saveEvent?: object): Promise<SourceDashboard> {
   const connection = hass.connection ?? hass;
   const path = dashboard || null;
   let requests = pending.get(connection);
@@ -23,13 +24,15 @@ export async function loadSourceDashboard(hass: HomeAssistant, dashboard?: strin
     pending.set(connection, requests);
   }
   const existing = requests.get(path);
-  if (existing) return existing;
+  // A save supersedes a read started before it. Cards receiving the same
+  // event can still share the replacement read.
+  if (existing && (!saveEvent || existing.saveEvent === saveEvent)) return existing.request;
   const request = retrySourceRead(() => hass.callWS<SourceDashboard>({ type: "lovelace/config", url_path: path }));
-  requests.set(path, request);
+  requests.set(path, { request, saveEvent });
   try {
     return await request;
   } finally {
-    requests.delete(path);
+    if (requests.get(path)?.request === request) requests.delete(path);
   }
 }
 
@@ -147,14 +150,14 @@ export function composeFloorplanSource(base: FloorplanCardConfig, local: AreaFlo
   });
 }
 
-export async function loadFloorplanSource(hass: HomeAssistant, local: AreaFloorplanCardConfig): Promise<FloorplanCardConfig> {
+export async function loadFloorplanSource(hass: HomeAssistant, local: AreaFloorplanCardConfig, saveEvent?: object): Promise<FloorplanCardConfig> {
   const source = local.source;
   if (!source || typeof source.view !== "string" || !source.view.trim()) throw new Error("source.view must name a dashboard view path");
   for (const key of Object.keys(source)) {
     if (!["dashboard", "view", "card_index", "floor_id", "planArea", "area_id"].includes(key)) throw new Error(`source.${key} is not supported`);
   }
   if (source.dashboard !== undefined && typeof source.dashboard !== "string") throw new Error("source.dashboard must be a dashboard URL path");
-  const dashboard = await loadSourceDashboard(hass, source.dashboard);
+  const dashboard = await loadSourceDashboard(hass, source.dashboard, saveEvent);
   const base = findSourceCard(dashboard, source);
   if (base.source) throw new Error("Choose an original Easy Floorplan card, not another source reference");
   return composeFloorplanSource(base, local);

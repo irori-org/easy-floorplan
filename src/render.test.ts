@@ -7571,3 +7571,22 @@ describe("minimum overlay width", () => {
     }
   );
 });
+
+describe("device room compatibility", () => {
+  const room = { id: "room", name: "Living", points: [
+    { x: 0, y: 0 }, { x: 50, y: 0 }, { x: 50, y: 50 }, { x: 0, y: 50 },
+  ] } as Area;
+  const device = { showOnlyWhenZoomed: true, x: 999, y: 999 };
+  it.each(["room", "Living"])("resolves the new room reference %s", planArea => {
+    expect(itemHiddenUntilZoomed({ ...device, planArea }, room)).toBe(false);
+  });
+  it("prefers planArea and falls back to the legacy area key", () => {
+    expect(itemHiddenUntilZoomed({ ...device, planArea: "other", area: "room" }, room)).toBe(true);
+    expect(itemHiddenUntilZoomed({ ...device, area: "room" }, room)).toBe(false);
+  });
+  it("falls back to geometry when the explicit reference is empty", () => {
+    const empty = { ...device, planArea: "", area: "other" };
+    expect(itemHiddenUntilZoomed({ ...empty, x: 25, y: 25 }, room)).toBe(false);
+    expect(itemHiddenUntilZoomed({ ...empty, area: "room" }, room)).toBe(true);
+  });
+});

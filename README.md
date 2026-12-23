@@ -21,12 +21,12 @@ https://github.com/user-attachments/assets/ee1d5fb9-e40e-43af-a748-70698e2e455e
 ## Features
 
 - **Visual editor** — draw walls, doors, windows and furniture, [trace an existing plan](docs/editor.md#tracing-over-an-existing-plan) or [import a room scan](docs/editor.md#importing-a-room-scan).
-- **Live devices** — control lights and switches, and watch doors, windows and covers move, with [badges](docs/elements.md#devices) for readings, [visibility conditions](docs/behavior.md#conditional-device-visibility) and a TV that [shows what is playing](docs/configuration.md#floor).
+- **Live devices** — control lights and switches, and watch doors, windows and covers move, with [badges](docs/elements.md#devices) for readings, [visibility conditions](docs/behavior.md#conditional-device-visibility) and a TV that [shows what is playing](docs/configuration.md#screens).
 - **Lighting** — light from your lamps, day/night dimming, [sunlight](docs/lighting.md), moonlight and [ambient daylight](docs/ambient-daylight.md), and [rendered light layers and overlays](docs/lighting.md#rendered-light-layers) for plans rendered from a 3D model.
 - **Rooms and presence** — zoom into [rooms](docs/elements.md#areas), show presence, [track positions](docs/elements.md#live-position-trackers) and let a person or device [follow the room](docs/configuration.md#follow-a-room) a presence sensor reports.
 - **Multiple floors** — switch floors, [take the stairs](docs/behavior.md#stairs-that-change-floor) or open one from a [`?floor=` link](docs/configuration.md#floor), with [summary badges](docs/floors-and-3d.md#floor-summaries) per floor.
 - **2D and 3D** — the same plan flat or [raised](docs/floors-and-3d.md#3d-view), with [multipane windows and doors](docs/window-multipane.md), [roofs](docs/floors-and-3d.md#roofs) and a [whole-house view](docs/floors-and-3d.md#the-whole-house-in-3d).
-- **Appearance** — [skins](docs/appearance.md#skins), named colors, [zoom and pan](docs/appearance.md#zoom-buttons-and-dragging), and a plan that scales to your screen.
+- **Appearance** — [skins](docs/appearance.md#skins), named colors, [wall colors and textures](docs/configuration.md#wall), [zoom and pan](docs/appearance.md#zoom-buttons-and-dragging), and a plan that scales to your screen.
 
 The [guides](#documentation) cover every feature and option.
 
@@ -88,7 +88,7 @@ editor and locking finished elements in place.
 
 | Guide | What it covers |
 | --- | --- |
-| [Shared floorplans](docs/shared-floorplan.md) | Display one source drawing across dashboards with independent view settings. |
+| [Shared floorplans](docs/shared-floorplan.md) | Display one source drawing across dashboards, with room selection, automatic framing and local devices. |
 | [Editor tasks](docs/editor-tasks.md) | Five walkthroughs: draw walls, place a door or window, bind a sensor, make a light glow, add a floor. |
 | <a name="locking-elements-in-place"></a>[Editor](docs/editor.md) | The workspace, zoom and phone layouts with screenshots, applying changes, plan check, locking and tracing. |
 | <a name="elements"></a><a name="devices"></a><a name="animations"></a><a name="press-feedback"></a><a name="doors-windows-skylights--passages"></a><a name="areas"></a><a name="live-position-trackers"></a><a name="presence-ripples"></a><a name="fans"></a>[Elements and controls](docs/elements.md) | Devices, openings, rooms, trackers and animations, with examples. |

@@ -31,6 +31,10 @@ panes:
   - motion: fixed
 ```
 
+| Three panes, middle pane hinged at the top | Single-hung, lower sash slides up |
+| --- | --- |
+| ![The middle pane tilts out between two fixed panes. The window beside it is closed.](img/window-multipane-three-pane.png) | ![The lower sash slides up over the fixed upper pane. The window beside it is closed.](img/window-multipane-single-hung.png) |
+
 The 3D view draws each pane separately. The plan view shows the most-open
 moving sash; an arrow marks an open vertically sliding sash and its travel
 direction. Vertical movement is visible in 3D. Pane count and individual settings
@@ -55,6 +59,10 @@ panels:
   - { height: 1, material: glass }
   - { height: 1, material: glass }
 ```
+
+| Doors closed | Doors open |
+| --- | --- |
+| ![A fully glazed door on the left and the example with a solid bottom panel on the right.](img/door-panels-closed.png) | ![All three panels swing together on each door, including the solid bottom panel.](img/door-panels-open.png) |
 
 Use two equal panels for a solid lower half and glazed upper half. Omit
 `panels` to keep the existing whole-leaf appearance. No migration is required.

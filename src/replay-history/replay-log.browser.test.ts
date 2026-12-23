@@ -54,5 +54,17 @@ describe("Replay log", () => {
     await userEvent.click(second);
     expect(seeks).toEqual([1000.875]);
   });
-});
 
+  it("seeks on a click on a row that already has selected text", async () => {
+    const { root, seeks } = await openLog();
+    const row = root.querySelector<HTMLButtonElement>(".replay-event-item")!;
+    await userEvent.dragAndDrop(
+      root.querySelector(".replay-event-time")!,
+      root.querySelector(".replay-event-change")!,
+    );
+    expect(window.getSelection()?.toString()).toContain("light.lamp");
+    expect(seeks).toEqual([]);
+    await userEvent.click(row);
+    expect(seeks).toEqual([1000.125]);
+  });
+});

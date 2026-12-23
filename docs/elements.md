@@ -43,6 +43,8 @@ unavailable. See [Visibility](behavior.md#visibility) for the other ways to hide
 
 - **Show state** shows the value (on by default for sensors), formatted as Home Assistant does
   it. **Show name** adds the name: `Name · state`.
+- **One line each** (`labelBreak`) puts the name, state and readings on their own centred lines
+  instead of joining them with ` · `.
 - **Label size** sets the font size.
 - **Label position** is **Below** (default), **Above**, **Left**, **Right** or **Auto**. Auto
   picks the side that covers the least of the plan. In the 3D view it stays below.
@@ -187,15 +189,15 @@ Bind an **Entity**, such as a contact `binary_sensor`, a `cover` or a
 `current_position` is drawn partly open.
 
 When you bind an entity in the editor, its device class sets the type and motion: a `window` cover
-becomes a window, a `blind` a slider, a `garage` or `shutter` a roll-up. Skylights, passages and
-a type you chose yourself are left alone.
+becomes a window, a `blind` a slider, a `garage` or `shutter` a roll-up. Skylights and passages
+are left alone. For any other opening, bind the entity first, then set the type and motion.
 
 - **Second leaf** takes a second sensor for anything with two leaves, so each moves on its own.
   Left empty, both follow the first entity.
 - **Invert door animation** or **Invert window animation** is for a sensor wired the other way
   round.
 - **Tapping** toggles a cover that can open and close, and opens the more-info dialog for
-  everything else.
+  everything else. On an opening with two sensors, tapping acts on the first one.
 
 ### Motion
 
@@ -253,9 +255,9 @@ openings:
     entity: binary_sensor.bathroom_window
 ```
 
-A cover with a position draws it part open. For a bottom-hinged window that tilts inward, use
-**Opens** (`flipV`) to put the sash on the other side of the wall. **Hinge** and **Sashes** do
-not apply.
+A cover with a position draws it part open. If you bind an entity in the editor, bind it first
+and then set the motion. For a bottom-hinged window that tilts inward, set `flipV: true` in YAML
+to put the sash on the other side of the wall. **Hinge** and **Sashes** do not apply.
 
 ### Tilt-and-turn windows
 
@@ -320,7 +322,7 @@ See [Skylights](lighting.md#skylights) for where the light lands. In the
 ### Passages
 
 A **passage** is an open doorway or archway: a gap in a wall, with no door. Light always passes
-through it.
+through it, and it counts as a way into a [dead space](behavior.md#dead-spaces) just like a door.
 
 ```yaml
 openings:
@@ -356,6 +358,7 @@ its own state, so an open window behind a closed shutter shows both.
   default. Turn it on for a roll-up, which leaves only a thin line on the plan when raised.
 - **Shutter icon** does the same for the shutter. It is on when the opening has its own entity
   too, and off when only the shutter is bound.
+  ![A shutter alone has no badge by default. Turning on Shutter icon shows the same badge as a shutter paired with a door.](img/shutter-icon-alone.png)
 
 ### Examples
 

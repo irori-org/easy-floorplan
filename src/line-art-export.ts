@@ -67,7 +67,8 @@ export function createLineArtSvg(
   if (standing) {
     solids.push(...wallSolids(walls.filter((w) => !w.divider).map((w) => {
       const a = map(w.x1, w.y1), b = map(w.x2, w.y2);
-      return { ...w, x1: a.x, y1: a.y, x2: b.x, y2: b.y,
+      const { leftColor, rightColor, leftTexture, rightTexture, ...geometry } = w;
+      return { ...geometry, x1: a.x, y1: a.y, x2: b.x, y2: b.y,
         thickness: wallThickness(w.thickness) * (isRailing(w) ? RAILING_WEIGHT : 1) };
     }), floor.openings.map((o) => ({ ...o, ...map(o.x, o.y), angle: o.angle + rot })), defaultWallHeight, false));
     for (const o of floor.openings) {

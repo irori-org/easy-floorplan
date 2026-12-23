@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { roofSolids, type IsoSolid } from "./projection";
+import { renderIsoSolid, roofSolids, type IsoSolid } from "./projection";
 import type { Roof } from "./types";
 
 function hip(id: string, x: number, y: number, w: number, h: number, height = 60): Roof {
@@ -66,6 +66,17 @@ describe("hip roof valleys", () => {
     const edges = outlines(roofSolids([main, hip("cross", 300, 150, 200, 400, 40)], map, 240));
     expect(edges).toContainEqual([{ x: 375, y: 225, z: 270 }, { x: 425, y: 225, z: 270 }]);
     expect(edges).not.toContainEqual([{ x: 725, y: 225, z: 270 }, { x: 75, y: 225, z: 270 }]);
+  });
+
+  it("keeps outline edges on the surviving vertices of nearly aligned hips", () => {
+    const solids = roofSolids([main, hip("wing", -0.00001, 0, 300, 600)], map, 240);
+    expect(solids.some(s => s.roofEdges?.length)).toBe(true);
+    for (const solid of solids) {
+      expect(() => renderIsoSolid(solid)).not.toThrow();
+      for (const edge of solid.roofEdges ?? []) {
+        expect(edge).toBeLessThan(solid.vertices!.length);
+      }
+    }
   });
 
   it("leaves touching and different-storey roofs alone", () => {

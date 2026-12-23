@@ -614,14 +614,17 @@ function createRoofFace(
   color: string,
   z0: number,
   z1: number,
-  sortDepth?: number
+  sortDepth?: number,
+  outline?: number[],
 ): IsoSolid {
   const pts3D: Array<{ x: number; y: number; z: number }> = [];
+  const indices = outline ? [] as number[] : undefined;
   for (const p of rawPts3D) {
     const last = pts3D[pts3D.length - 1];
     if (!last || Math.hypot(p.x - last.x, p.y - last.y, p.z - last.z) > 1e-4) {
       pts3D.push(p);
     }
+    indices?.push(pts3D.length - 1);
   }
   if (pts3D.length > 2) {
     const first = pts3D[0]!;
@@ -632,6 +635,13 @@ function createRoofFace(
   }
   if (pts3D.length < 3) return { kind: "roof", base: [], z0, z1, sortDepth };
 
+  // An edge starts at its original vertex. Map both ends after welding,
+  // including a closing vertex merged into the first, and drop collapsed edges.
+  const roofEdges = indices && outline?.flatMap(i => {
+    const start = indices[i]! % pts3D.length;
+    const end = indices[(i + 1) % indices.length]! % pts3D.length;
+    return start === end ? [] : [start];
+  });
   const basePts = pts3D.map((p) => map(p.x, p.y));
   const vert3D = pts3D.map((p) => ({ ...map(p.x, p.y), z: p.z }));
 
@@ -644,6 +654,7 @@ function createRoofFace(
     color,
     sortDepth,
     vertices: vert3D,
+    ...(roofEdges && { roofEdges }),
   };
 }
 
@@ -1008,8 +1019,7 @@ export function roofSolids(
       const hip = hips.get(roof);
       if (!hip) continue;
       for (const { vertices, edges } of visibleHipFaces(hip, hipList)) {
-        const solid = createRoofFace(roof.id, vertices, map, color, z0, zPeak, sortDepth);
-        if (edges) solid.roofEdges = edges;
+        const solid = createRoofFace(roof.id, vertices, map, color, z0, zPeak, sortDepth, edges);
         if (solid.vertices) solids.push(solid);
       }
     } else if (roofType === "gable") {

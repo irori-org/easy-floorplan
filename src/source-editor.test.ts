@@ -1,3 +1,4 @@
+import { translate } from "./room-canvas";
 import { describe, expect, it } from "vitest";
 import { bindLocalItemsToFloor, sourceEditorView, sourceEditorSave } from "./source-editor";
 import { projectSourceForm } from "./area-editor-forms";
@@ -38,7 +39,7 @@ describe("area editor ownership", () => {
   it("clears dependent choices and preserves unavailable current selections", () => {
     const c={...local(),source:{dashboard:"home",view:"house",card_index:1,floor_id:"up"}};
     const form=projectSourceForm(c,undefined,true,{dashboards:[],views:[],cards:[]});
-    expect(form.fields).toHaveLength(4);
+    expect(form.fields).toHaveLength(7);
     expect(form.toPatch({...form.data,sourceDashboard:"other"}).source).toEqual({dashboard:"other",view:""});
     expect(form.toPatch({...form.data,sourceCard:"0"}).source).toEqual({dashboard:"home",view:"house",card_index:0});
     expect(form.toPatch(form.data).source).toEqual(c.source);
@@ -78,3 +79,59 @@ it("keeps multi-floor local devices on their original floor when selection chang
    const emptyView=sourceEditorView(b,empty);
    expect(sourceEditorSave(empty,b,emptyView,emptyView).floors).toBeUndefined();
  });
+
+it("keeps local devices on their floors when a source shrinks and expands again", () => {
+  const b = base();
+  const ground = {...getFloors(b)[0], id:"ground"};
+  const upper = {...ground, id:"upper", items:[]};
+  const single = {...b, floors:[ground]};
+  const raw = {...local(), items:undefined, floors:[
+    {id:"ground",items:local().items!},
+    {id:"upper",items:[{...local().items![0],id:"upstairs"}]},
+  ]} as AreaFloorplanCardConfig;
+  const before = sourceEditorView(single,raw);
+  expect(before.floors![0].items.map(i=>i.id)).toEqual(["shared","local"]);
+  const edited = structuredClone(before);
+  edited.floors![0].items[1].x = 99;
+  const saved = sourceEditorSave(raw,single,before,edited);
+  expect(saved.items).toBeUndefined();
+  expect(saved.floors![1]).toEqual(raw.floors![1]);
+  const restored = sourceEditorView({...b,floors:[ground,upper]},saved);
+  expect(restored.floors![0].items[1].x).toBe(99);
+  expect(restored.floors![1].items.map(i=>i.id)).toEqual(["upstairs"]);
+});
+
+it.each(["planArea", "area_id"])("binds top-level devices to a unique room via %s", key => {
+  const b = base();
+  const floor = getFloors(b)[0];
+  const points = [{x: 0, y: 0}, {x: 100, y: 0}, {x: 100, y: 100}, {x: 0, y: 100}];
+  b.floors = [floor, { ...floor, id: "upper", items: [], areas: [{ id: "loft", points }] }];
+  const raw = local();
+  raw.source = { view: "house", [key]: "loft" };
+  raw.items!.push({ ...raw.items![0], id: "hidden", x: 200 });
+  const before = sourceEditorView(b, raw);
+  const edit = structuredClone(before);
+  edit.floors![0].items[0].name = "Updated";
+  const saved = sourceEditorSave(raw, b, before, edit);
+  expect(saved.items).toBeUndefined();
+  expect(saved.floors).toMatchObject([{ id: "upper", items: [{ id: "hidden" }, { id: "local", name: "Updated" }] }]);
+  expect(sourceEditorView(b, saved).floors![0].items).toHaveLength(1);
+});
+
+it("rebases panel anchors and follow positions without mutating the source", () => {
+  const point = { x: 850, y: 650 };
+  const input = { anchor: point, follow: { at: { loft: point, hall: { x: 810, y: 620 } } } };
+  const local = translate(input, -800, -600);
+  expect(local.anchor).toEqual({ x: 50, y: 50 });
+  expect(local.follow.at).toEqual({ loft: local.anchor, hall: { x: 10, y: 20 } });
+  expect(translate(local, 800, 600)).toEqual(input);
+  expect(point).toEqual({ x: 850, y: 650 });
+});
+
+it("keeps local devices on a missing explicit floor when only the ground floor remains", () => {
+  const raw = local();
+  raw.source.floor_id = "missing";
+  const bound = bindLocalItemsToFloor(raw, base());
+  expect(bound.items).toBeUndefined();
+  expect(bound.floors).toEqual([{ id: "missing", items: raw.items }]);
+});

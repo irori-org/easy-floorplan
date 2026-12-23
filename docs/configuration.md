@@ -90,9 +90,12 @@ quotes when saving while retaining the required quotes around `'y'`.
 | `symbols`    | map      | —                  | Furniture symbols this plan defines for itself, merged over the shipped library. See [Drawing your own](elements.md#drawing-your-own). |
 | `historyReplay` | object | disabled | Optional history replay controls. Set `enabled: true` to show replay controls and load Home Assistant history for mapped entities only. |
 
-When `floors` is present each floor carries its own `walls`, `openings`, `items`, `texts`,
-`furniture`, `trackers`, `areas` and `panels`. The top-level arrays describe a single implicit floor
-and remain valid for backward compatibility.
+Without `floors`, the card groups top-level `walls`, `openings`, `items`, `texts`,
+`furniture`, `trackers`, `areas`, `roofs` and `panels` into a single floor. Once you
+list a floor under `floors:`, the card reads those lists from each floor instead.
+[Screens](#screens), [light layers](lighting.md#rendered-light-layers) and
+[overlays](lighting.md#things-that-come-and-go-overlays) require `floors:` even
+on a single-floor plan.
 
 ### Palette
 
@@ -159,7 +162,7 @@ every value it loaded either way; the cap only decides what gets a marker.
 
 ## Floor
 
-`{ id, name, short?, color?, haFloor?, image?, imageFit?, imageOpacity?, walls, openings, items, texts, furniture, trackers, areas, panels }`
+`{ id, name, short?, color?, haFloor?, image?, imageFit?, imageOpacity?, lightLayers?, overlays?, screens?, walls, openings, items, texts, furniture, trackers, areas, panels }`
 — a named floor with its own elements. Add, rename, reorder, switch and delete floors from
 the editor's **floor** controls; the card shows a switcher when there is more than one.
 
@@ -199,28 +202,41 @@ distorted anyway.
 - **`overlays`** — cut-outs of things that come and go (a car on the driveway, a door
   drawn open), shown while an entity is in a given state and lit by their own light
   layers. See [Things that come and go](lighting.md#things-that-come-and-go-overlays).
-- **`screens`** — a media player's picture shown on a TV in the plan: `{ entity, corners:
-  { tl, tr, bl }, states?, opacity?, showBlank? }`. The picture (`entity_picture`, e.g. the screen
-  capture of an Android TV / Fire TV media player, or album art) is stretched onto the
-  parallelogram given by the screen's top-left, top-right and bottom-left corners on the
-  canvas, and follows the entity as the picture changes. It shows in any state but `off`,
-  `standby`, `unavailable` and `unknown`, or only in the listed `states`. A capture that is entirely
-  black (a streaming app that blocks screen capture) is not drawn unless `showBlank: true`,
-  so a TV light layer (`flicker: true`) can stand in for it. During [History Replay](#history-replay)
-  no picture is drawn: the player's picture is not part of its history, so live content would
-  pass as the past. On a plan rendered with an
-  orthographic camera every flat rectangle is a parallelogram on the canvas, so three
-  corners place it exactly.
 
-  Screens are set in YAML only for now: the visual editor has no fields for them yet.
+### Screens
 
-  ```yaml
-  screens:
-    - entity: media_player.living_room_tv
-      corners: { tl: { x: 675, 'y': 88 }, tr: { x: 703, 'y': 144 }, bl: { x: 675, 'y': 112 } }
-  ```
+**YAML only.** To show a media player's picture on a TV in the plan, add `screens`
+to an entry in `floors:`, even for a single floor. The card ignores `screens` at
+the top level. If your plan uses top-level `walls`, `items` or other element lists,
+move them into that floor too.
 
-  ![A TV in a rendered demo apartment showing the player's picture, changing with it, and an all-black capture skipped](img/screens.gif)
+```yaml
+floors:
+  - id: ground
+    name: Ground floor
+    screens:
+      - entity: media_player.living_room_tv
+        corners:
+          tl: { x: 675, 'y': 88 }
+          tr: { x: 703, 'y': 144 }
+          bl: { x: 675, 'y': 112 }
+```
+
+`{ entity, corners: { tl, tr, bl }, states?, opacity?, showBlank? }`
+
+The player's `entity_picture` (e.g. an Android TV or Fire TV screen capture, or album
+art) updates live. Mark the top-left, top-right and bottom-left corners of the screen
+on the canvas. The card stretches the picture onto that parallelogram. On a plan
+rendered with an orthographic camera, three corners place it exactly.
+
+The picture shows in any state but `off`, `standby`, `unavailable` and `unknown`, or
+only in the listed `states`. A capture that is entirely black (a streaming app that
+blocks screen capture) is not drawn unless `showBlank: true`, so a TV light layer
+(`flicker: true`) can stand in for it. During [History Replay](#history-replay) no
+picture is drawn: the player's picture is not part of its history, so live content
+would pass as the past.
+
+![A TV in a rendered demo apartment showing the player's picture, changing with it, and an all-black capture skipped](img/screens.gif)
 
 ### Background images on older WebViews
 
@@ -244,6 +260,34 @@ device still needs confirmation.
 slider in the editor. It defaults to `8` and is capped at `10`: a doorway is cut through
 the wall layer with a mask sized off the shared default, not per wall, so a wall drawn
 wider than the cap would not be fully cleared by its own door or window.
+
+**Wall finishes** in the wall editor lets you style each side independently. Look from
+the start point towards the end point. For a wall drawn from left to right, the left
+side faces the top of the plan. The editor labels each side with its current direction.
+
+```yaml
+walls:
+  - id: exterior
+    x1: 40
+    y1: 100
+    x2: 480
+    y2: 100
+    leftTexture: brick
+    leftColor: "#ab5944"
+    rightColor: "#f6f2e9"
+```
+
+Both sides accept a color and an optional texture (`brick`, `wood`, `concrete`, or
+`tile`). Plain removes the pattern. Clearing a color restores the texture's default
+tone or the current skin for plain walls. The editor and 2D plan show two color
+bands. The isometric view adds the pattern to the visible side, including the wall
+below a window. Line art, dividers and railings retain their usual appearance.
+
+[Wall finishes in the editor](img/wall-finish-editor.png) · [2D color bands](img/wall-finish-2d.png)
+
+| Isometric view | Same walls rotated 180° |
+| --- | --- |
+| ![Brick finish around the window and tile around the door](img/wall-finish-3d.png) | ![Reverse view showing wood and plain wall faces](img/wall-finish-reverse.png) |
 
 **`height`** is the standing wall height in canvas units (`0..400`) in 3D isometric view
 (`view: 3d` / `projection: iso`). When unset, the wall defaults to the card's overall
@@ -272,7 +316,7 @@ See [Skylights](lighting.md#skylights) for what the sun does with one and
 | `sill`        | number (clamped `0`–`0.8`)  | **Windows only**: sill height as a share of the wall height (default `0.35`). `0` is a floor-to-ceiling window — a French window, a glazed wall — whose glass starts at the floor; `0.6` a high bathroom window. Only the 3D view draws it: a plan shows a window the same at any height, and the light is worked out on the plan. The editor offers it as **Sill height** under **Properties**. |
 | `motion`      | `swing` \| `slide` \| `roll` \| `fixed` \| `awning` | How it moves: hinged (default), sliding panels, a roll-up curtain (garage / roller shutter), `fixed` — a window that does not open (bay, picture, sealed pane) — or `awning`, hinged at the head and swung out at the sill. A fixed opening draws no leaf and no arc, ignores `entity` for its drawing, and never counts as a gap; glazing still applies, so it passes daylight like the glass it is. See [Top-hinged windows](elements.md#top-hinged-windows) for `awning`. |
 | `sunlight`    | boolean                     | `false` takes this opening out of the **natural** light entirely — both [Sunlight](lighting.md#sunlight) and [Ambient daylight](lighting.md#ambient-daylight) — it admits no light and blocks it like wall, however open it is drawn. Editor: **Lets sunlight in**. For the solid door with no sensor, which the plan draws open. |
-| `glazed`      | boolean                     | Lets light through even when shut. Defaults per type — a window and a skylight are glass, a door is not. Set `true` on a **patio or French door**, which is drawn as a door because that is how it swings but is a wall of glass; set `false` on an opaque window like a glass-brick panel or a hatch, which then admits light only as far as it is open. Every light layer reads it — [Sunlight](lighting.md#sunlight), [Ambient daylight](lighting.md#ambient-daylight) and a lamp's own pool — so glass is glass to all three. A **skylight** is the exception, and only for ambient: that layer finds its sources by which Area boundary an opening sits on, and a roof light sits inside a room rather than on its edge, so it is not a V1 ambient source and its glazing is not read there. Direct sunlight and a lamp's pool are unaffected. A `motion: roll` window is the exception: that is a roller shutter standing in for the glass, so it is judged by how far down it is. **On a skylight this is the field to know about**: glazed (the default), the sash makes no difference to the light and only the blind does, which is the truth about a velux and a surprise to anyone who bound the sash expecting a switch. `false` is the roof **hatch** — a loft door, a smoke vent, a lantern with a solid flap — where the sash itself is what lets the light in. |
+| `glazed`      | boolean                     | Lets light through even when shut. Defaults per type — a window and a skylight are glass, a door is not. Set `true` on a **patio or French door**, which is drawn as a door because that is how it swings but is a wall of glass; set `false` on an opaque window like a glass-brick panel or a hatch, which then admits light only as far as it is open. Every light layer reads it — [Sunlight](lighting.md#sunlight), [Ambient daylight](lighting.md#ambient-daylight) and a lamp's own pool — so glass is glass to all three. A **skylight** is the exception, and only for ambient: ambient light needs a source on a wall, and a roof light sits inside a room rather than on a wall, so it is not an ambient source and its glazing is not read there. Direct sunlight and a lamp's pool are unaffected. A `motion: roll` window is the exception: that is a roller shutter standing in for the glass, so it is judged by how far down it is. **On a skylight this is the field to know about**: glazed (the default), the sash makes no difference to the light and only the blind does, which is the truth about a velux and a surprise to anyone who bound the sash expecting a switch. `false` is the roof **hatch** — a loft door, a smoke vent, a lantern with a solid flap — where the sash itself is what lets the light in. |
 | `sashSpan`    | number (0.05–1)             | Share of the opening the operable leaf covers; the rest is drawn as a fixed pane — thin glass on a window, a solid panel on a door. Default 1 (the leaf fills the frame). Single-**leaf** swing openings, doors included — a double already splits the frame between its leaves. The leaf hangs at the hinge jamb, so `flipH` moves it and its pane together, and a half-width leaf swung wide open clears half the opening rather than all of it. Values below `0.05` are clamped to it: a leaf of no width is a fixed pane, which `motion: fixed` says properly. |
 | `sash`        | `single` \| `double`        | Swing openings only: how many hinged leaves. The default differs by type, because the ordinary cases do — a window opens with `double` (two casement sashes), a door with `single` (one leaf across the opening). Set it to draw a single-sash window or a **double door**; both leaves then hinge at their own jamb and trace their own arc. Ignored by sliding and rolling openings. |
 | `shutterEntity` | string                     | An external shutter over the same gap — a skylight's **blind** (`cover` or contact), with its own open/closed state. A skylight's blind is the one shutter in the plan you see face-on, so its half-way positions count: the slats are drawn across the glass at the fraction the cover reports and the patch of sun narrows to match. A wall opening's shutter is edge-on and can only be up or down. With `entity` bound too, the card draws the shutter's own icon beside the opening — open/closed in both glyph and colour — and tapping that icon opens the shutter. Bound alone, the icon is opt-in through `showShutterIcon`. |
@@ -348,8 +392,8 @@ See [Tilt-and-turn windows](elements.md#tilt-and-turn-windows) in the elements g
 | `fill`        | boolean \| `{ min?, max? }`            | —            | Fill an icon badge from the bottom in proportion to the reading (issue #421). `true` reads 0–100; `min`/`max` set another range (defaults 0 and 100). Reads `attribute` when set, else the state, clamped to the range; no number draws the plain icon. Ignored on `value` and `none` badges. See [Devices](elements.md#devices). |
 | `showIcon`    | boolean                                | `true`       | **Deprecated** — use `badgeContent`. Honoured only when it is unset (`false` = `none`). |
 | `hideWhenInactive` | boolean                           | `false`      | Hide on the card while the entity is inactive. Always shown, dimmed, in the editor. |
-| `showOnlyWhenZoomed` | boolean                         | `false`      | Keep the device off the full plan and show it only while its room is zoomed into. Its room is the area polygon it sits inside, or the one `area` names. Always shown in the editor. See [Devices that only appear up close](behavior.md#devices-that-only-appear-up-close). |
-| `area`        | string                                 | the polygon it's in | The room this device belongs to — an area `id` or `name` — for `showOnlyWhenZoomed` to read instead of asking where the device is drawn. For the one that belongs to a room without sitting inside it. |
+| `showOnlyWhenZoomed` | boolean                         | `false`      | Keep the device off the full plan and show it only while its room is zoomed into. Its room is the area polygon it sits inside, or the one `planArea` names. Always shown in the editor. See [Devices that only appear up close](behavior.md#devices-that-only-appear-up-close). |
+| `planArea`        | string                                 | the polygon it's in | The room this device belongs to — an area `id` or `name` — for `showOnlyWhenZoomed` to read instead of asking where the device is drawn. Takes precedence over the legacy device key `area`, which the editor migrates on save. |
 | `showState`   | boolean                                | sensors only | Show the entity state in the label line. Governs this device's **own** state only — `readings` show regardless. |
 | `showName`    | boolean                                | `false`      | Show the device's name in the label line (`Name · state` when combined). |
 | `readings`    | `{ entity?, attribute?, showState? }[]` | —           | Everything this device reads beyond its own state — a sensor's humidity and pressure, a plug's power, link quality and battery. These print whatever the **device's** `showState` says, since that one is about the device's own entity. To hide one of *these*, set its **own** `showState: false`, which keeps it bound (the badge can still read it) without printing it. See [More readings per device](elements.md#more-readings-per-device). |
@@ -369,6 +413,9 @@ domain stays raw.
 
 ### Follow a room
 
+**YAML only.** Add `follow` to a device in `items`. On a plan with `floors:`,
+put the device in the `items` list of the floor where it should appear.
+
 `follow` moves a device to whichever room an entity names: a room-presence sensor
 (Bermuda, ESPresense, a vacuum's "current room") whose state is a room's name. With a
 person and `badgeContent: picture`, their photo floats in the room they are in and glides
@@ -378,6 +425,8 @@ to the next one as they move.
 items:
   - id: florian
     entity: person.florian
+    x: 120
+    'y': 80
     badgeContent: picture
     follow:
       entity: sensor.bermuda_florian_phone_area   # state: "Kitchen", "Guest Room", …
@@ -391,8 +440,8 @@ items:
 ![Two people's photos following their room sensors: one moves from the living room to the kitchen and back, the other from the kitchen to the bedroom; two in the same room line up side by side.](img/follow-room.gif)
 
 - The device sits at the label point of the [area](#area) whose `name` (or `id`) matches the
-  state, ignoring case, or at the `at` position given for that state. `x` / `y` are not used
-  while it follows.
+  state, ignoring case, or at the `at` position given for that state. Keep the device's
+  `x` and [quoted `'y'`](#writing-coordinates-in-yaml) even though `follow` positions the badge.
 - A state that names no room (`unknown`, `not_home`, a room this plan doesn't have) hides
   the device. Add a `visibility` condition to show it only while the person is home.
 - Devices in the same room line up side by side around its point, in list order.

@@ -531,6 +531,7 @@ export class ReplayPanel extends LitElement {
   @property({ type: String }) public endInputValue = "";
 
   private _logRef?: HTMLUListElement;
+  private _eventPointerDown: { x: number; y: number } | null = null;
 
   protected updated(changed: Map<string, unknown>): void {
     super.updated(changed);
@@ -561,12 +562,16 @@ export class ReplayPanel extends LitElement {
     return best >= 0 ? this.events[best] : undefined;
   }
 
+  private _onEventPointerDown(ev: PointerEvent): void {
+    this._eventPointerDown = { x: ev.clientX, y: ev.clientY };
+  }
+
   private _onEventClick(ev: MouseEvent): void {
     const row = ev.currentTarget as HTMLButtonElement;
-    // Dragging to copy also fires a click. In a shadow tree isCollapsed can
-    // be true even with text selected. Keyboard clicks (detail 0) always seek.
-    const selection = window.getSelection();
-    if (ev.detail > 0 && selection?.containsNode(row, true) && selection.toString()) return;
+    const down = this._eventPointerDown;
+    this._eventPointerDown = null;
+    // Dragging to select text also fires a click; ignore clicks whose pointer moved.
+    if (ev.detail > 0 && down && Math.hypot(ev.clientX - down.x, ev.clientY - down.y) > 4) return;
     this._dispatch("seek", { timestamp: Number(row.dataset.timestamp) });
   }
 
@@ -586,6 +591,7 @@ export class ReplayPanel extends LitElement {
           class="replay-event-item ${passed ? "replay-event-passed" : ""} ${isCurrent ? "replay-event-current" : ""}"
           data-timestamp=${event.timestamp}
           title="Seek to this event"
+          @pointerdown=${this._onEventPointerDown}
           @click=${this._onEventClick}
         >
           <span class="replay-event-dot" style=${dotStyle}></span>

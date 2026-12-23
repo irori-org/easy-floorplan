@@ -57,19 +57,9 @@ card_mod:
 ```
 
 - **Do not quote the values.** `--fp-skin-wall-width: 5` works; `"5"` draws hairline walls.
-- **On top of a built-in skin, add `!important`**, or the skin wins:
-
-  ```yaml
-  type: custom:easy-floorplan-card
-  skin: tron
-  card_mod:
-    style: |
-      ha-card {
-        --fp-skin-accent: #f2aa4c !important;
-      }
-  ```
-
-- To style one skin only, use the `data-skin` attribute on the card element.
+- **Overriding a built-in skin:** a plain card-mod rule on `ha-card` already wins over a skin's
+  defaults (no `!important` needed). To style one skin only, match the `data-skin` attribute on
+  the card host element (`easy-floorplan-card[data-skin="tron"]`), not `ha-card`.
 
 | Token | Default | Paints |
 | --- | --- | --- |
@@ -142,9 +132,10 @@ A room keeps its tint when the card reloads. Adding a room can change the tint o
 it. A room's own `color`, an outdoor area's default color and a live `stateColor` or `activeColor`
 all win over the tint. A tinted room has an opacity of `0.18` unless you set its `opacity`.
 
-There are eight tints, each with a light and a dark version. To change one, set
-`--fp-room-tint-1` to `--fp-room-tint-8` in a theme or with card-mod, or add a
-[named color](#named-colors) called `Room tint 1` to `Room tint 8`.
+There are eight tints, each with a light and a dark version. Home Assistant's dark mode picks
+between them, unless the skin has fixed paper (`tron` is always dark; `odnetnin` and `pastel`
+are always light). To change one, set `--fp-room-tint-1` to `--fp-room-tint-8` in a theme or
+with card-mod, or add a [named color](#named-colors) called `Room tint 1` to `Room tint 8`.
 
 | | Light | Dark |
 | --- | --- | --- |

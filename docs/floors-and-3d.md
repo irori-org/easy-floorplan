@@ -161,7 +161,7 @@ the sensors it finds in three places:
 | `summary.enabled` | floor | Turn this floor's summary on or off, whatever the card setting. |
 | `summary.temperatureEntity` / `humidityEntity` / `presenceEntity` | floor | Use this entity instead of the sensors found. Setting one also turns the summary on for that floor. |
 | `summary.excludeEntities` | floor | Entity ids to leave out, such as a garage thermometer. |
-| `summary.customText` | floor | Your own text, with `{temp}`, `{humidity}`, `{presence}`, `{lights}` and `{windows}` as placeholders. |
+| `summary.customText` | floor | Your own text, with `{temp}`, `{humidity}`, `{presence}`, `{lights}` and `{windows}` as placeholders. Setting it also turns the summary on for that floor. |
 
 ## 3D view
 
@@ -322,7 +322,8 @@ shadow of the building.
 
 Tap a roof to zoom into the room under it. The roof over that room is hidden until you zoom out.
 
-- Walls and roofs are drawn 2.5 times higher here than on a single floor.
+- Walls and roofs are drawn 2.5 times higher here than on a single floor. A wall with its own
+  **Height** keeps that height.
 - Parts of a basement under the floors above are hidden. A ramp or garage door outside them stays
   visible.
 - An SVG export of the outdoor floor contains that floor only, not the stacked house.
@@ -334,7 +335,7 @@ A ground floor with one roof over two rooms, and a garden with a covered patio:
 floors:
   - id: ground
     name: Ground floor
-    haFloor: '1'          # Home Assistant floor ID
+    level: 0              # Same level as the outdoor floor
     walls:
       - { id: w1, x1: 100, y1: 100, x2: 900, y2: 100 }
       - { id: w2, x1: 900, y1: 100, x2: 900, y2: 500 }
@@ -379,7 +380,7 @@ floors:
 
   - id: outside
     name: Outside & Courtyard
-    haFloor: '0'          # Base level
+    level: 0              # Base level
     isOutdoor: true       # draws the whole house in 3D
     walls:
       - { id: fence_1, x1: 0, y1: 0, x2: 1000, y2: 0 }

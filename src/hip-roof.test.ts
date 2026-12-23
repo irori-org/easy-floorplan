@@ -1,0 +1,77 @@
+import { describe, expect, it } from "vitest";
+import { roofSolids, type IsoSolid } from "./projection";
+import type { Roof } from "./types";
+
+function hip(id: string, x: number, y: number, w: number, h: number, height = 60): Roof {
+  return { id, type: "hip", height, points: [
+    { x, y }, { x: x + w, y }, { x: x + w, y: y + h }, { x, y: y + h },
+  ] };
+}
+
+const map = (x: number, y: number) => ({ x, y });
+const main = hip("main", 0, 0, 800, 300);
+const wing = hip("wing", 500, 0, 300, 600);
+
+function area(solids: IsoSolid[]) {
+  return solids.reduce((sum, { base }) => sum + base.reduce((a, p, i) => {
+    const q = base[(i + 1) % base.length]!;
+    return a + (p.x * q.y - q.x * p.y) / 2;
+  }, 0), 0);
+}
+
+const outlines = (solids: IsoSolid[]) => solids.flatMap(s => (s.roofEdges ?? []).map(i =>
+  [s.vertices![i]!, s.vertices![(i + 1) % s.vertices!.length]!].sort((a, b) => a.z - b.z)));
+
+describe("hip roof valleys", () => {
+  it("joins equal pitches at the inside corner and keeps coplanar slopes once", () => {
+    for (const roofs of [[main, wing], [wing, main]]) {
+      const solids = roofSolids(roofs, map, 240);
+      expect(area(solids)).toBeCloseTo(800 * 300 + 300 * 300);
+      expect(outlines(solids)).toContainEqual([{ x: 500, y: 300, z: 240 }, { x: 650, y: 150, z: 300 }]);
+    }
+  });
+
+  it.each([0, 1, 2, 3])("clips unequal widths including overhang before quarter turn %i", turn => {
+    const rotate = (x: number, y: number) => {
+      for (let i = 0; i < turn; i++) [x, y] = [-y, x];
+      return { x, y };
+    };
+    const roofs = [hip("a", 0, 0, 2080, 750, 170), hip("b", 1362, 0, 718, 1190, 170)]
+      .map(r => ({ ...r, overhang: 42 }));
+    const solids = roofSolids(roofs, rotate, 240);
+    expect(area(solids)).toBeCloseTo(2164 * 834 + 802 * 440);
+    const start = rotate(1320, 792);
+    expect(outlines(solids).some(([p]) => Math.hypot(p!.x - start.x, p!.y - start.y) < 1e-6)).toBe(true);
+    for (const s of solids) {
+      expect(area([s])).toBeGreaterThan(0);
+      for (const p of s.vertices!) {
+        let { x, y } = p;
+        for (let i = 0; i < turn; i++) [x, y] = [y, -x];
+        const a = Math.min(x + 42, 2122 - x, y + 42, 792 - y) / 417;
+        const b = Math.min(x - 1320, 2122 - x, y + 42, 1232 - y) / 401;
+        expect(p.z).toBeCloseTo(240 + 170 * Math.max(a, b));
+      }
+    }
+  });
+
+  it("makes two valleys for a lower T wing and keeps both ridges", () => {
+    const solids = roofSolids([main, hip("cross", 300, 50, 200, 500, 40)], map, 240);
+    expect(area(solids)).toBeCloseTo(800 * 300 + 200 * 250);
+    for (const x of [300, 500]) {
+      expect(outlines(solids)).toContainEqual([{ x, y: 300, z: 240 }, { x: 400, y: 200, z: 280 }]);
+    }
+  });
+
+  it("does not extend the valley across an entire face on a short overlap", () => {
+    const edges = outlines(roofSolids([main, hip("cross", 300, 150, 200, 400, 40)], map, 240));
+    expect(edges).toContainEqual([{ x: 375, y: 225, z: 270 }, { x: 425, y: 225, z: 270 }]);
+    expect(edges).not.toContainEqual([{ x: 725, y: 225, z: 270 }, { x: 75, y: 225, z: 270 }]);
+  });
+
+  it("leaves touching and different-storey roofs alone", () => {
+    for (const other of [hip("other", 0, 300, 500, 200), { ...wing, elevation: 480 }]) {
+      expect(roofSolids([main, other], map, 240)).toEqual(
+        [main, other].flatMap(r => roofSolids([r], map, 240)));
+    }
+  });
+});

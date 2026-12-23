@@ -1,3 +1,4 @@
+import { hipRoof, visibleHipFaces } from "./hip-roof";
 import { visibleFinish, finishPattern, type FaceFinish } from "./wall-finish";
 import { furnitureModelBounds } from "./symbol-model";
 /**
@@ -261,6 +262,8 @@ export interface IsoSolid {
   top?: SVGTemplateResult;
   /** Explicit raised corners for a tilted opening panel or 3D roof face. */
   vertices?: Array<Pt & { z: number }>;
+  /** Outline only physical edges on clipped hip faces. */
+  roofEdges?: number[];
   glazed?: boolean;
   framed?: boolean;
   frameColor?: string;
@@ -954,6 +957,18 @@ export function roofSolids(
     ...otherRoofs,
   ];
 
+  const hips = new Map<NormalizedRoof, ReturnType<typeof hipRoof>>();
+  for (const roof of otherRoofs) {
+    if (roof.type !== "hip") continue;
+    const pts = offsetAreaPoints(roof.points, roof.overhang);
+    const xs = pts.map(p => p.x), ys = pts.map(p => p.y);
+    const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    if (x1 <= x0 || y1 <= y0) continue;
+    const horizontal = roof.ridge ? roof.ridge === "horizontal" : x1 - x0 >= y1 - y0;
+    hips.set(roof, hipRoof(roof.id, x0, y0, x1, y1, roof.elevation, roof.height, horizontal));
+  }
+  const hipList = [...hips.values()];
+
   for (const roof of remainingRoofs) {
     const roofType = roof.type;
     const z0 = roof.elevation;
@@ -990,33 +1005,12 @@ export function roofSolids(
         sortDepth,
       });
     } else if (roofType === "hip") {
-      const alongX = roof.ridge ? roof.ridge === "horizontal" : rangeX >= rangeY;
-      const delta = Math.min(alongX ? rangeX / 2 : rangeY / 2, (alongX ? rangeY : rangeX) / 2);
-
-      if (alongX) {
-        const r1 = { x: minX + delta, y: midY, z: zPeak };
-        const r2 = { x: maxX - delta, y: midY, z: zPeak };
-        const p1 = { x: minX, y: minY, z: z0 };
-        const p2 = { x: maxX, y: minY, z: z0 };
-        const p3 = { x: maxX, y: maxY, z: z0 };
-        const p4 = { x: minX, y: maxY, z: z0 };
-
-        solids.push(createRoofFace(roof.id, [p1, p2, r2, r1], map, color, z0, zPeak, sortDepth));
-        solids.push(createRoofFace(roof.id, [p2, p3, r2], map, color, z0, zPeak, sortDepth));
-        solids.push(createRoofFace(roof.id, [p3, p4, r1, r2], map, color, z0, zPeak, sortDepth));
-        solids.push(createRoofFace(roof.id, [p4, p1, r1], map, color, z0, zPeak, sortDepth));
-      } else {
-        const r1 = { x: midX, y: minY + delta, z: zPeak };
-        const r2 = { x: midX, y: maxY - delta, z: zPeak };
-        const p1 = { x: minX, y: minY, z: z0 };
-        const p2 = { x: maxX, y: minY, z: z0 };
-        const p3 = { x: maxX, y: maxY, z: z0 };
-        const p4 = { x: minX, y: maxY, z: z0 };
-
-        solids.push(createRoofFace(roof.id, [p1, p2, r1], map, color, z0, zPeak, sortDepth));
-        solids.push(createRoofFace(roof.id, [p2, p3, r2, r1], map, color, z0, zPeak, sortDepth));
-        solids.push(createRoofFace(roof.id, [p3, p4, r2], map, color, z0, zPeak, sortDepth));
-        solids.push(createRoofFace(roof.id, [p4, p1, r1, r2], map, color, z0, zPeak, sortDepth));
+      const hip = hips.get(roof);
+      if (!hip) continue;
+      for (const { vertices, edges } of visibleHipFaces(hip, hipList)) {
+        const solid = createRoofFace(roof.id, vertices, map, color, z0, zPeak, sortDepth);
+        if (edges) solid.roofEdges = edges;
+        if (solid.vertices) solids.push(solid);
       }
     } else if (roofType === "gable") {
       const alongX = roof.ridge ? roof.ridge === "horizontal" : rangeX >= rangeY;
@@ -1090,9 +1084,9 @@ export function roofSolids(
   return solids;
 }
 
-export function roofCourseLines(vertices: Array<{ x: number; y: number; z: number }>): Array<[Pt, Pt]> {
-  const zMin = Math.min(...vertices.map((v) => v.z));
-  const zMax = Math.max(...vertices.map((v) => v.z));
+export function roofCourseLines(vertices: Array<{ x: number; y: number; z: number }>, eaves?: number, peak?: number): Array<[Pt, Pt]> {
+  const zMin = eaves ?? Math.min(...vertices.map((v) => v.z));
+  const zMax = peak ?? Math.max(...vertices.map((v) => v.z));
   const diff = zMax - zMin;
   if (diff < 6) return [];
 
@@ -1195,7 +1189,7 @@ export function renderIsoSolid(s: IsoSolid, paint = s.wallFace?.finish.color): S
         shade = uny > 0 ? SHADE_FRONT : 0.35;
       }
 
-      const lines = unz > 0.05 ? roofCourseLines(s.vertices) : [];
+      const lines = unz > 0.05 ? roofCourseLines(s.vertices, s.z0, s.z1) : [];
 
       const styleParts: string[] = [];
       if (s.color) styleParts.push(`--fp-iso-color:${s.color}`);
@@ -1204,8 +1198,12 @@ export function renderIsoSolid(s: IsoSolid, paint = s.wallFace?.finish.color): S
 
       return svg`<g class="fp-iso-solid fp-iso-roof" data-id=${id}
                     style=${style}>
-        <polygon class="fp-iso-face" points=${points(elevated)} />
+        <polygon class="fp-iso-face" points=${points(elevated)} style=${s.roofEdges ? "stroke:var(--fp-iso-color)" : nothing} />
         <polygon class="fp-iso-shade" points=${points(elevated)} opacity=${shade} />
+        ${s.roofEdges?.map(i => {
+          const start = elevated[i]!, end = elevated[(i + 1) % elevated.length]!;
+          return svg`<line class="fp-iso-roof-line" x1=${start.x} y1=${start.y} x2=${end.x} y2=${end.y} />`;
+        })}
         ${lines.map(([p1, p2]) => svg`<line class="fp-iso-roof-line" x1=${p1.x} y1=${p1.y} x2=${p2.x} y2=${p2.y} />`)}
       </g>`;
     }

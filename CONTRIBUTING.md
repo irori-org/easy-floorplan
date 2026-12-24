@@ -10,6 +10,7 @@ npm run typecheck     # src/ and Node tooling configs
 npm test              # node suite (jsdom where a test file opts in)
 npm run test:browser  # editor gesture tests, in headless Chromium
 npm run ha            # a real Home Assistant in Docker — see docker/README.md
+npm run demo:build    # the demo that runs in a browser — see demo/README.md
 ```
 
 Releases are built and attached automatically by GitHub Actions when a GitHub

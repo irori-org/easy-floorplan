@@ -12,6 +12,8 @@
     "ha:reseed": "node docker/prepare.mjs --reseed",
     "ha:reset": "docker compose -f docker/docker-compose.yml down -v && node docker/reset.mjs",
     "ha:logs": "docker compose -f docker/docker-compose.yml logs -f homeassistant",
+    "demo:build": "node demo/build.mjs",
+    "demo": "vite preview --outDir demo/dist --port 5190 --open",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.node.json",
     "test": "vitest run",
     "test:browser": "vitest run --config vitest.browser.config.ts"

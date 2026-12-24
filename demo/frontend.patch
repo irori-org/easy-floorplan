@@ -1,0 +1,239 @@
+diff --git a/demo/public/manifest.json b/demo/public/manifest.json
+index 209ee1d..07b12fe 100644
+--- a/demo/public/manifest.json
++++ b/demo/public/manifest.json
+@@ -72,8 +72,8 @@
+     }
+   ],
+   "lang": "en-US",
+-  "name": "Home Assistant Demo",
+-  "short_name": "HA Demo",
++  "name": "Easy Floorplan demo",
++  "short_name": "Floorplan demo",
+   "start_url": "/?homescreen=1",
+   "theme_color": "#009ac7"
+ }
+diff --git a/demo/src/configs/demo-configs.ts b/demo/src/configs/demo-configs.ts
+index 4164e85..74cc134 100644
+--- a/demo/src/configs/demo-configs.ts
++++ b/demo/src/configs/demo-configs.ts
+@@ -115,13 +115,11 @@ export const registerDemoAutomations = (
+   );
+ 
+ export const demoConfigs: Record<string, () => Promise<DemoConfig>> = {
+-  sections: () => import("./sections").then((mod) => mod.demoSections),
+-  home: () => import("./home").then((mod) => mod.demoHome),
+-  arsaboo: () => import("./arsaboo").then((mod) => mod.demoArsaboo),
+-  teachingbirds: () =>
+-    import("./teachingbirds").then((mod) => mod.demoTeachingbirds),
+-  kernehed: () => import("./kernehed").then((mod) => mod.demoKernehed),
+-  jimpower: () => import("./jimpower").then((mod) => mod.demoJimpower),
++  "easy-floorplan": async () => {
++    const { loadEasyFloorplan } = await import("./easy-floorplan");
++    const { default: home } = await import("./easy-floorplan/home.json");
++    return loadEasyFloorplan(home) as any;
++  },
+ };
+ 
+ export const demos = Object.keys(demoConfigs);
+diff --git a/demo/src/ha-demo.ts b/demo/src/ha-demo.ts
+index f206ae7..771f360 100644
+--- a/demo/src/ha-demo.ts
++++ b/demo/src/ha-demo.ts
+@@ -13,18 +13,17 @@ import {
+   selectedDemo,
+   selectedDemoConfig,
+ } from "./configs/demo-configs";
++import { connectDevices } from "./configs/easy-floorplan";
+ import { mockAreaRegistry, setDemoAreas } from "./stubs/area_registry";
+ import {
+   connectivityCommands,
+   connectivityComponents,
+-  connectivityEntities,
+   connectivityEntityRegistryEntries,
+ } from "./stubs/connectivity/fixtures";
+ import { mockAuth } from "./stubs/auth";
+ import { demoDevices } from "./stubs/devices";
+ import { mockDeviceRegistry } from "./stubs/device_registry";
+ import { mockEnergy } from "./stubs/energy";
+-import { energyEntities } from "./stubs/entities";
+ import {
+   mockEntityRegistry,
+   mockEntityRegistryDisplay,
+@@ -125,7 +124,8 @@ export class HaDemo extends HomeAssistantAppEl {
+         ],
+       },
+       panels: {
+-        ...hass.panels,
++        lovelace: { ...hass.panels.lovelace, title: "Easy Floorplan" },
++        profile: hass.panels.profile,
+         // Opened from the settings page, not listed in the sidebar
+         marketplace: {
+           component_name: "marketplace",
+@@ -145,45 +145,7 @@ export class HaDemo extends HomeAssistantAppEl {
+         (localize?: LocalizeFunc) => localize ?? this.hass!.localize
+       );
+ 
+-    mockLovelace(hass, localizePromise, [
+-      {
+-        id: "music",
+-        url_path: "music",
+-        require_admin: false,
+-        show_in_sidebar: true,
+-        icon: "mdi:music",
+-        title: "Music",
+-        mode: "storage",
+-      },
+-      {
+-        id: "cameras",
+-        url_path: "cameras",
+-        require_admin: false,
+-        show_in_sidebar: true,
+-        icon: "mdi:cctv",
+-        title: "Cameras",
+-        mode: "storage",
+-      },
+-      {
+-        id: "garden",
+-        url_path: "garden",
+-        require_admin: false,
+-        show_in_sidebar: true,
+-        icon: "mdi:flower",
+-        title: "Garden",
+-        mode: "storage",
+-      },
+-      {
+-        id: "lovelace-advanced",
+-        url_path: "lovelace-advanced",
+-        require_admin: false,
+-        show_in_sidebar: false,
+-        icon: "mdi:cog",
+-        title: "Advanced",
+-        mode: "yaml",
+-        filename: "lovelace-advanced.yaml",
+-      },
+-    ]);
++    mockLovelace(hass, localizePromise);
+     mockAuth(hass);
+     mockTranslations(hass, localizePromise);
+     mockHistory(hass);
+@@ -293,9 +255,6 @@ export class HaDemo extends HomeAssistantAppEl {
+       ...zoneRegistryEntries,
+     ]);
+ 
+-    hass.addEntities(energyEntities());
+-    hass.addEntities(connectivityEntities());
+-
+     // Once config is loaded AND localize, set registries, entities and theme.
+     Promise.all([selectedDemoConfig, localizePromise]).then(
+       ([conf, localize]) => {
+@@ -304,6 +263,7 @@ export class HaDemo extends HomeAssistantAppEl {
+         hass.addEntities(demoConfigEntities(selectedDemo, conf, localize));
+         registerDemoAutomations(hass, selectedDemo, conf);
+         applyDemoTheme(hass, conf.theme);
++        connectDevices(hass);
+       }
+     );
+ 
+diff --git a/demo/src/html/_social_meta.html.template b/demo/src/html/_social_meta.html.template
+index 07b7780..7dc50eb 100644
+--- a/demo/src/html/_social_meta.html.template
++++ b/demo/src/html/_social_meta.html.template
+@@ -1,26 +1,8 @@
+-<meta property="fb:app_id" content="338291289691179" />
+-<meta property="og:title" content="Home Assistant Demo" />
+-<meta property="og:site_name" content="Home Assistant" />
+-<meta property="og:url" content="https://demo.home-assistant.io/" />
++<meta property="og:title" content="Try Easy Floorplan in your browser" />
++<meta property="og:site_name" content="Easy Floorplan" />
+ <meta property="og:type" content="website" />
+ <meta
+   property="og:description"
+-  content="Open source home automation that puts local control and privacy first."
+-/>
+-<meta
+-  property="og:image"
+-  content="https://www.home-assistant.io/images/default-social.png"
+-/>
+-
+-<meta name="twitter:card" content="summary_large_image" />
+-<meta name="twitter:site" content="@home_assistant" />
+-
+-<meta name="twitter:title" content="Home Assistant" />
+-<meta
+-  name="twitter:description"
+-  content="Open source home automation that puts local control and privacy first."
+-/>
+-<meta
+-  name="twitter:image"
+-  content="https://www.home-assistant.io/images/default-social.png"
++  content="An interactive floorplan card for Home Assistant, with a drag-and-drop editor. This demo runs in your browser, with a made-up home."
+ />
++<meta name="twitter:card" content="summary" />
+diff --git a/demo/src/html/index.html.template b/demo/src/html/index.html.template
+index fe0775a..b5bd1b7 100644
+--- a/demo/src/html/index.html.template
++++ b/demo/src/html/index.html.template
+@@ -1,7 +1,7 @@
+ <!DOCTYPE html>
+ <html>
+   <head>
+-    <title>Home Assistant Demo</title>
++    <title>Easy Floorplan demo</title>
+     <%= renderTemplate("../../../src/html/_header.html.template") %>
+     <link rel="mask-icon" href="/static/icons/mask-icon.svg" color="#03a9f4" />
+     <link
+diff --git a/demo/src/stubs/lovelace.ts b/demo/src/stubs/lovelace.ts
+index 171a10a..5977a4a 100644
+--- a/demo/src/stubs/lovelace.ts
++++ b/demo/src/stubs/lovelace.ts
+@@ -20,6 +20,8 @@ export const mockLovelace = (
+   data: LovelaceDashboard[] = []
+ ) => {
+   dashboards = data;
++  // Kept for as long as the page is open: a reload starts over.
++  let saved: unknown;
+   hass.mockWS("lovelace/config", ({ url_path }) => {
+     if (url_path === "map") {
+       mockMap(hass);
+@@ -29,6 +31,9 @@ export const mockLovelace = (
+         },
+       };
+     }
++    if (saved) {
++      return saved;
++    }
+     return Promise.all([selectedDemoConfig, localizePromise]).then(
+       ([config, localize]) => config.lovelace(localize)
+     );
+@@ -37,7 +42,9 @@ export const mockLovelace = (
+   hass.mockWS("lovelace/info", () =>
+     Promise.resolve({ resource_mode: "storage" } as LovelaceInfo)
+   );
+-  hass.mockWS("lovelace/config/save", () => Promise.resolve());
++  hass.mockWS("lovelace/config/save", ({ config }) => {
++    saved = config;
++  });
+   hass.mockWS("lovelace/resources", () => Promise.resolve([]));
+   hass.mockWS("lovelace/dashboards/list", () =>
+     dashboards.map((dashboard) => ({ ...dashboard }))
+diff --git a/demo/src/stubs/persistent_notification.ts b/demo/src/stubs/persistent_notification.ts
+index 36e68ec..ac27aa7 100644
+--- a/demo/src/stubs/persistent_notification.ts
++++ b/demo/src/stubs/persistent_notification.ts
+@@ -5,14 +5,7 @@ export const mockPersistentNotification = (hass: MockHomeAssistant) => {
+   hass.mockWS("persistent_notification/subscribe", (_msg, _hass, onChange) => {
+     onChange!({
+       type: "added",
+-      notifications: {
+-        "demo-1": {
+-          created_at: new Date().toISOString(),
+-          message: "There was motion detected in the backyard.",
+-          notification_id: "demo-1",
+-          title: "Motion Detected!",
+-        },
+-      },
++      notifications: {},
+     } as PersistentNotificationMessage);
+     // eslint-disable-next-line @typescript-eslint/no-empty-function
+     return () => {};

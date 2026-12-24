@@ -32,6 +32,25 @@ const until = async (fn: () => boolean, card: FloorplanCard) => {
   for (let i = 0; i < 50 && !fn(); i++) { await new Promise((r) => setTimeout(r, 20)); await card.updateComplete; }
 };
 
+const tvConfig = (rotation: number) => {
+  const c = config();
+  c.view = "3d";
+  c.rotation = rotation;
+  c.furniture3d = true;
+  c.wallHeight = 200;
+  c.symbols = { demoTV: {
+    id: "demoTV", name: "Test display", category: "living", size: { w: 100, h: 6 },
+    parts: [{ rect: [0, 0, 100, 100] }],
+    model3d: { version: 1, units: "cm", size: { width: 100, depth: 6, height: 56 },
+      parts: [{ box: [100, 6, 56], position: [0, 0, 0] }] },
+  } };
+  const f = c.floors![0];
+  delete f.screens;
+  f.furniture = [{ id: "tv", type: "demoTV", x: 200, y: 150, w: 100, h: 6, angle: 90,
+    elevation: { from: 130 }, screenEntity: "media_player.tv" }];
+  return c;
+};
+
 describe("screens", () => {
   it("draws a picture with content on the TV, skips a black one (blocked capture), hides it when off", async () => {
     const live = dataUrl("#3366cc");
@@ -87,14 +106,14 @@ describe("screens", () => {
     }
   });
 
-  it("follows History Replay: no live picture on a TV that was off, nor passed off as the past", async () => {
+  it.each([".fp-screen", ".fp-tv-picture"])("hides live artwork during History Replay for %s", async selector => {
     const live = dataUrl("#3366cc");
     const card = document.createElement("easy-floorplan-card") as FloorplanCard;
-    card.setConfig({ ...config(), historyReplay: { enabled: true, lookbackSeconds: 3600 } } as FloorplanCardConfig);
+    card.setConfig({ ...(selector === ".fp-screen" ? config() : tvConfig(0)), historyReplay: { enabled: true, lookbackSeconds: 3600 } } as FloorplanCardConfig);
     card.hass = hass("playing", live);
     document.body.append(card);
     await card.updateComplete;
-    const img = () => card.shadowRoot!.querySelector<SVGImageElement>(".fp-screen");
+    const img = () => card.shadowRoot!.querySelector<SVGImageElement>(selector);
     await until(() => !!img(), card);
     expect(img()).not.toBeNull();
     const controller = (card as unknown as { _replayController: {
@@ -125,24 +144,6 @@ describe("screens", () => {
 });
 
 describe("media picture on a standing TV", () => {
-  const tvConfig = (rotation: number) => {
-    const c = config();
-    c.view = "3d";
-    c.rotation = rotation;
-    c.furniture3d = true;
-    c.wallHeight = 200;
-    c.symbols = { demoTV: {
-      id: "demoTV", name: "Test display", category: "living", size: { w: 100, h: 6 },
-      parts: [{ rect: [0, 0, 100, 100] }],
-      model3d: { version: 1, units: "cm", size: { width: 100, depth: 6, height: 56 },
-        parts: [{ box: [100, 6, 56], position: [0, 0, 0] }] },
-    } };
-    const f = c.floors![0];
-    delete f.screens;
-    f.furniture = [{ id: "tv", type: "demoTV", x: 200, y: 150, w: 100, h: 6, angle: 90,
-      elevation: { from: 130 }, screenEntity: "media_player.tv" }];
-    return c;
-  };
   it("hides artwork when the section cuts the TV or line art is selected", async () => {
     const card = document.createElement("easy-floorplan-card") as FloorplanCard;
     card.setConfig(tvConfig(0));

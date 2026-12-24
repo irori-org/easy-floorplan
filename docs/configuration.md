@@ -244,10 +244,20 @@ For a wall-mounted display, set `screenEntity` on the furniture instance in YAML
 The picture follows the front face (local `y = 0`) when you move or rotate it.
 Use the normal 3D view with `furniture3d: true`. No `screens` coordinates are needed.
 
-This example uses a custom single-box symbol. Add the symbol to the card and the
+Artwork stretches to fill the display, including square album covers.
+The section cut must reach the top of the display. Here the bottom is at 130 cm
+and the display is 56 cm tall, so the cut must be at least 186 cm. The default
+wall height of 60 cm hides the entire display. To keep low walls, use
+`furnitureSeparateSection: true` and `furnitureSectionHeight: 200` instead of raising
+`wallHeight`.
+
+Add these settings and the custom single-box symbol to the card, then add the
 furniture entry to the desired floor.
 
 ```yaml
+view: 3d
+furniture3d: true
+wallHeight: 200
 symbols:
   wallDisplay:
     id: wallDisplay
@@ -531,7 +541,9 @@ there reads `—`, the same as a device's label.
 
 ## Furniture
 
-`{ id, type, x, y, w, h, height3d?, angle?, hand?, color?, entity?, activeColor?, stateColor?, goToFloor?, tap_action?, hold_action?, double_tap_action?, showIcon?, locked?, visibility? }`
+`{ id, type, x, y, w, h, height3d?, screenEntity?, angle?, hand?, color?, entity?, activeColor?, stateColor?, goToFloor?, tap_action?, hold_action?, double_tap_action?, showIcon?, locked?, visibility? }`
+
+See [Media player artwork on 3D furniture](#media-player-artwork-on-3d-furniture) for `screenEntity`.
 
 `type` names a **symbol** — one of the built-in symbols (`table`, `sofa`, `bed`,
 `fridge`, `stairs`, …; the full set is [`furniture/`](../furniture), a file each), or one you

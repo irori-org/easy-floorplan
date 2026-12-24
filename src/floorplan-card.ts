@@ -1721,13 +1721,6 @@ export class FloorplanCard extends LitElement {
     };
   }
 
-  /**
-   * The isometric view's standing geometry (issue #261): walls as extruded
-   * boxes, cut at their doors and lowered to a sill under their windows, and
-   * furniture as blocks with the plan's own glyph on top. Drawn in the
-   * rotated frame, between the floor layers and the sun dimming, and painted
-   * back to front so a wall hides what stands behind it.
-   */
   // Keep the picture in the same depth-sorted group as the TV. The first
   // edge of a box runs along local y=0. Seen from that side, b is on the left.
   private _tvPicture(s: IsoSolid, entity: string, renderHass: RenderHass | undefined) {
@@ -1749,6 +1742,13 @@ export class FloorplanCard extends LitElement {
       preserveAspectRatio="none" transform=${picture.matrix} pointer-events="none" />`;
   }
 
+  /**
+   * The isometric view's standing geometry (issue #261): walls as extruded
+   * boxes, cut at their doors and lowered to a sill under their windows, and
+   * furniture as blocks with the plan's own glyph on top. Drawn in the
+   * rotated frame, between the floor layers and the sun dimming, and painted
+   * back to front so a wall hides what stands behind it.
+   */
   private _renderIsoLayer(
     active: Floor,
     standingWalls: readonly Wall[],

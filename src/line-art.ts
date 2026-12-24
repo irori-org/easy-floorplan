@@ -40,9 +40,28 @@ export function solidEdgeRenderer(solids: readonly IsoSolid[], ink = "#222222") 
   return (s: IsoSolid) => solidEdges(s, ink, p => corners.has(key(s, p)));
 }
 
+/** Outline a sloped roof face along its own corners; the renderer skips faces turned away. */
+function faceEdges(vertices: NonNullable<IsoSolid["vertices"]>, ink: string): SVGTemplateResult | typeof nothing {
+  const [a, b, c] = vertices;
+  if (!a || !b || !c) return nothing;
+  const u = { x: b.x - a.x, y: b.y - a.y, z: b.z - a.z };
+  const v = { x: c.x - a.x, y: c.y - a.y, z: c.z - a.z };
+  const toward = (u.y * v.z - u.z * v.y) + (u.z * v.x - u.x * v.z) + (u.x * v.y - u.y * v.x);
+  if (toward <= 0) return nothing;
+  const corners = vertices.map((p) => elevate(p, p.z));
+  const lines = corners.map((p, i) => path(p, corners[(i + 1) % corners.length]));
+  return edgePath(lines, ink);
+}
+
+function edgePath(lines: string[], ink: string): SVGTemplateResult {
+  return svg`<path class="solid-edges" d=${lines.join(" ")} fill="none" stroke=${ink}
+    stroke-width="1" pointer-events="none" />`;
+}
+
 /** Outline real box edges, leaving the renderer's internal wall chunks seamless. */
 function solidEdges(s: IsoSolid, ink: string, isCorner: (p: Pt) => boolean): SVGTemplateResult | typeof nothing {
   if (s.kind === "panel" || s.kind === "glass" || s.kind === "opening-hit" || s.base.length < 3) return nothing;
+  if (s.vertices) return faceEdges(s.vertices, ink);
   const n = s.base.length;
   const center = s.base.reduce((p, q) => ({ x: p.x + q.x / n, y: p.y + q.y / n }), { x: 0, y: 0 });
   const lines: string[] = [];
@@ -59,8 +78,7 @@ function solidEdges(s: IsoSolid, ink: string, isCorner: (p: Pt) => boolean): SVG
     if (!s.hiddenEdges?.includes((i + n - 1) % n) || isCorner(a)) lines.push(path(bottomA, topA));
     if (!s.hiddenEdges?.includes((i + 1) % n) || isCorner(b)) lines.push(path(bottomB, topB));
   }
-  return svg`<path class="solid-edges" d=${lines.join(" ")} fill="none" stroke=${ink}
-    stroke-width="1" pointer-events="none" />`;
+  return edgePath(lines, ink);
 }
 
 /** Canvas-only overrides. Device status colours and the surrounding HA theme survive. */

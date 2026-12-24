@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { renderIsoSolid, roofSolids, type IsoSolid } from "./projection";
+import { renderIsoSolid, roofCourseLines, roofSolids, type IsoSolid } from "./projection";
 import type { Roof } from "./types";
 
 function hip(id: string, x: number, y: number, w: number, h: number, height = 60): Roof {
@@ -70,6 +70,18 @@ describe("hip roof valleys", () => {
       expect(edges).toContainEqual([{ x: 600, y: 400, z: 240 }, peak]);
       expect(edges).toContainEqual([{ x: 900, y: 100, z: 240 }, peak]);
     }
+  });
+
+  it("draws the full course when a clipped corner lies exactly at z = 300", () => {
+    const roofs = [main, hip("cross", 0, 0, 200, 600, 80)];
+    const lines = roofSolids(roofs, map, 240)
+      .filter(s => s.id === "cross")
+      .flatMap(s => roofCourseLines(s.vertices!, s.z0, s.z1));
+
+    // The two edges meeting at the corner contribute the same intersection.
+    const start = { x: -175, y: -150 }, end = { x: -175, y: 225 };
+    expect(lines.map(([a, b]) => a.y <= b.y ? [a, b] : [b, a])).toContainEqual([start, end]);
+    for (const [a, b] of lines) expect(a).not.toEqual(b);
   });
 
   it("makes two valleys for a lower T wing and keeps both ridges", () => {

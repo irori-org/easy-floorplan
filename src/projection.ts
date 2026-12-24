@@ -1119,9 +1119,11 @@ export function roofCourseLines(vertices: Array<{ x: number; y: number; z: numbe
         }
       }
     }
-    if (pts.length >= 2) {
-      lines.push([pts[0]!, pts[pts.length - 1]!]);
-    }
+    // A course through a vertex can hit it on both incident edges (A, B, A).
+    const start = pts[0];
+    if (!start) continue;
+    const end = pts.find(p => Math.hypot(p.x - start.x, p.y - start.y) > 1e-4);
+    if (end) lines.push([start, end]);
   }
   return lines;
 }

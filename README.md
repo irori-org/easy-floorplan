@@ -117,10 +117,16 @@ to ask questions and share your setup.
 
 ## License
 
-[MIT](LICENSE)
+[MIT + NO CLAUDE (MITNC-1.0)](LICENSE): free to use, modify, share and sell for everyone
+except Anthropic and the other excluded parties in section 2. You can still use Claude Code
+or any other tool on it for your own purposes. This is a source-available license, not an
+OSI-approved open source one.
+
+Releases up to v3.5.0, and contributions made before the change, remain available under
+[MIT](LICENSE-MIT).
 
 [hacs-badge]: https://img.shields.io/badge/HACS-Custom-41BDF5.svg
 [hacs-url]: https://github.com/hacs/integration
 [release-badge]: https://img.shields.io/github/v/release/irori-org/easy-floorplan
 [release-url]: https://github.com/irori-org/easy-floorplan/releases
-[license-badge]: https://img.shields.io/github/license/irori-org/easy-floorplan
+[license-badge]: https://img.shields.io/badge/license-MITNC--1.0-lightgrey.svg

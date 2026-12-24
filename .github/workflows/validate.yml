@@ -30,6 +30,8 @@ jobs:
         uses: hacs/action@main
         with:
           category: plugin
+          # MITNC-1.0 isn't OSI-approved, so this check can't pass. The rest still run.
+          ignore: license
 
   build:
     runs-on: ubuntu-latest

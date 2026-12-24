@@ -68,14 +68,14 @@ export class AreaFloorplanCard extends LitElement {
     this._stopWatch();
     this._connection = connection;
     const request = ++this._watchRequest;
-    void connection.subscribeEvents((event: { data?: { url_path?: string | null } }) => {
-      if ((event.data?.url_path || null) === (this._raw?.source.dashboard || null)) void this._load(event);
+    void connection.subscribeEvents((event: { context?: { id?: string }; data?: { url_path?: string | null } }) => {
+      if ((event.data?.url_path || null) === (this._raw?.source.dashboard || null)) void this._load(event.context?.id || event);
     }, "lovelace_updated").then(unsubscribe => {
       if (this.isConnected && request === this._watchRequest) this._unsubscribe = unsubscribe;
       else unsubscribe();
     }).catch(() => { /* Retry and reopening remain available. */ });
   }
-  private async _load(saveEvent?: object): Promise<void> {
+  private async _load(saveEvent?: object | string): Promise<void> {
     if (!this.isConnected || !this.hass || !this._raw) return;
     if (typeof this._raw.source.view === "string" && !this._raw.source.view.trim()) return;
     const request = ++this._request, raw = this._raw;

@@ -306,3 +306,38 @@ it("refreshes a source saved while its first read is pending", async () => {
   finish({ views: [{ path: "house", cards: [source()] }] });
   await vi.waitFor(() => expect(configOf(card)?.floors?.[0].items?.[0].x).toBe(60));
 });
+
+it("shares reads across separately parsed copies of a dashboard save", async () => {
+  const { card, hass, callWS } = host();
+  type Saved = (event: { data: { url_path: string }; context: { id: string } }) => void;
+  const listeners: Saved[] = [];
+  hass.connection = { subscribeEvents: (cb: Saved) => {
+    listeners.push(cb);
+    return Promise.resolve(vi.fn());
+  } } as unknown as HomeAssistant["connection"];
+  const other = host().card;
+  for (const c of [card, other]) {
+    c.hass = hass;
+    c.setConfig(local());
+    document.body.append(c);
+  }
+  await vi.waitFor(() => expect(configOf(other)).toBeDefined());
+  expect(listeners).toHaveLength(2);
+  const before = callWS.mock.calls.length;
+  for (const id of ["first", "second"]) {
+    for (const cb of listeners) cb({ data: { url_path: "lovelace-home" }, context: { id } });
+  }
+  expect(callWS).toHaveBeenCalledTimes(before + 2);
+});
+
+it("shows progress while the first source view choices are pending", async () => {
+  const editor = document.createElement("easy-floorplan-area-card-editor") as import("./area-editor").AreaFloorplanCardEditor;
+  let finish!: (data: unknown) => void;
+  const pending = new Promise(resolve => { finish = resolve; });
+  editor.hass = host(vi.fn(({ type }) => type === "lovelace/dashboards/list" ? Promise.resolve([]) : pending)).hass;
+  editor.setConfig({ ...local(), source: { view: "" } });
+  document.body.append(editor);
+  await vi.waitFor(() => expect(editor.shadowRoot?.textContent).toContain("Loading dashboards and views"));
+  finish({ views: [] });
+  await vi.waitFor(() => expect(editor.shadowRoot?.textContent).not.toContain("Loading dashboards and views"));
+});

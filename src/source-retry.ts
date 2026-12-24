@@ -3,16 +3,14 @@ function connectionLost(reason: unknown): boolean {
   const error = outer?.error ?? reason;
   const detail = error as { message?: unknown; code?: unknown } | null;
   const message = detail?.message ?? error;
-  return detail?.code === "connection_lost" ||
+  return error === 3 || detail?.code === 3 || detail?.code === "connection_lost" ||
     (typeof message === "string" && /^connection lost\.?$/i.test(message.trim()));
 }
-
-class SourceTimeout extends Error {}
 
 async function timedRead<T>(read: () => Promise<T>): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new SourceTimeout("Source request timed out after 5 seconds.")), 5000);
+    timer = setTimeout(() => reject(new Error("Source request timed out after 30 seconds.")), 30_000);
   });
   try {
     return await Promise.race([read(), timeout]);
@@ -28,7 +26,7 @@ export async function retrySourceRead<T>(read: () => Promise<T>): Promise<T> {
     try {
       return await timedRead(read);
     } catch (error) {
-      if (attempt >= delays.length || (!(error instanceof SourceTimeout) && !connectionLost(error))) throw error;
+      if (attempt >= delays.length || !connectionLost(error)) throw error;
       await new Promise<void>(resolve => setTimeout(resolve, delays[attempt]));
     }
   }

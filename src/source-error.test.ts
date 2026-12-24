@@ -10,3 +10,9 @@ it("shows HA rejection details without exposing the request payload", () => {
   expect(sourceError("Disconnected")).toBe("Disconnected");
   expect(sourceError({})).toContain("Unknown source error");
 });
+
+it("explains numeric connection errors without a redundant prefix", () => {
+  expect(sourceError(3)).toBe("Connection lost");
+  expect(sourceError({ error: { code: 3 } })).toBe("Connection lost");
+  expect(sourceError({ code: 3, message: "Connection lost" })).toBe("Connection lost");
+});

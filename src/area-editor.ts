@@ -163,6 +163,8 @@ export class AreaFloorplanCardEditor extends LitElement {
         ? html`<select .value=${String(form.data[field.name] ?? "")} @change=${(e: Event) => this._change(field.name, (e.target as HTMLSelectElement).value)}>${selector.select.options.map(o => html`<option value=${o.value} ?selected=${o.value === String(form.data[field.name] ?? "")}>${o.label}</option>`)}</select>`
         : html`<input type=${selector.number ? "number" : "text"} min=${selector.number?.min ?? nothing} .value=${String(form.data[field.name] ?? "")} @change=${(e: Event) => {const value=(e.target as HTMLInputElement).value; this._change(field.name, selector.number && value !== "" ? Number(value) : value);}}>`}<small>${field.helper ?? ""}</small></label>`;
     })}</div>
+    ${this._choicesLoading && !this._raw?.source.view?.trim()
+      ? html`<p role="status">Loading dashboards and views…</p>` : nothing}
     ${this._sourceHint()}
     ${missing?.length ? html`<p role="status">Local devices on missing source floors (${missing.map(f => f.id).join(", ")}) are hidden. Saving keeps them attached to their original floors.</p>` : nothing}
     ${this._choiceError ? html`<p role="alert">${this._choiceError}</p><ha-button @click=${() => this._loadChoices(true)}>Retry source choices</ha-button>` : nothing}

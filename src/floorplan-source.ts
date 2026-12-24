@@ -12,10 +12,10 @@ export interface SourceView { path?: string; title?: string; cards?: unknown[]; 
 export interface SourceDashboard { views?: SourceView[] }
 
 // Share only concurrent reads. HA replaces the hass snapshot on state changes.
-interface PendingRead { request: Promise<SourceDashboard>; saveEvent?: object }
+interface PendingRead { request: Promise<SourceDashboard>; saveEvent?: object | string }
 const pending = new WeakMap<object, Map<string | null, PendingRead>>();
 
-export async function loadSourceDashboard(hass: HomeAssistant, dashboard?: string, saveEvent?: object): Promise<SourceDashboard> {
+export async function loadSourceDashboard(hass: HomeAssistant, dashboard?: string, saveEvent?: object | string): Promise<SourceDashboard> {
   const connection = hass.connection ?? hass;
   const path = dashboard || null;
   let requests = pending.get(connection);
@@ -150,7 +150,7 @@ export function composeFloorplanSource(base: FloorplanCardConfig, local: AreaFlo
   });
 }
 
-export async function loadFloorplanSource(hass: HomeAssistant, local: AreaFloorplanCardConfig, saveEvent?: object): Promise<FloorplanCardConfig> {
+export async function loadFloorplanSource(hass: HomeAssistant, local: AreaFloorplanCardConfig, saveEvent?: object | string): Promise<FloorplanCardConfig> {
   const source = local.source;
   if (!source || typeof source.view !== "string" || !source.view.trim()) throw new Error("source.view must name a dashboard view path");
   for (const key of Object.keys(source)) {

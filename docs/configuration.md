@@ -245,9 +245,10 @@ The picture follows the front face (local `y = 0`) when you move or rotate it.
 Use the normal 3D view with `furniture3d: true`. No `screens` coordinates are needed.
 
 Artwork stretches to fill the display, including square album covers.
-The section cut must reach the top of the display. Here the bottom is at 130 cm
-and the display is 56 cm tall, so the cut must be at least 186 cm. The default
-wall height of 60 cm hides the entire display. To keep low walls, use
+The section cut must reach the top of the display. In this example, the bottom
+is 130 canvas units above the floor and the display is 56 units tall, so the cut
+must be at least 186. The default wall height of 60 hides the entire display.
+To keep low walls, use
 `furnitureSeparateSection: true` and `furnitureSectionHeight: 200` instead of raising
 `wallHeight`.
 

@@ -112,7 +112,9 @@ export class AreaFloorplanCardEditor extends LitElement {
     for (const key of ["walls", "openings", "items", "texts", "furniture", "trackers", "areas"] as const) {
       if (!config[key]?.length) delete config[key];
     }
-    this._editor.inheritedItemIds = new Set(getFloors(this._base).flatMap(f => f.items.map(i => i.id)));
+    this._editor.inheritedItemIdsByFloor = new Map(
+      getFloors(this._base).map(f => [f.id, new Set(f.items.map(i => i.id))])
+    );
     this._editor.setConfig(config);
   }
   private _emit(): void {

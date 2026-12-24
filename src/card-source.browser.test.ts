@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import "./index";
 
 import type { AreaFloorplanCard } from "./area-card";
-import type { HomeAssistant } from "./types";
+import { getFloors, type HomeAssistant } from "./types";
 
 const source = (): import("./types").FloorplanCardConfig => ({ type: "custom:easy-floorplan-card", width: 400, height: 200,
   areas: [{ id: "room", points: [{ x: 0, y: 0 }, { x: 180, y: 0 }, { x: 180, y: 180 }, { x: 0, y: 180 }] }],
@@ -253,6 +253,37 @@ it("reopens saved source selections and keeps devices on Upper when filtering fl
  const child=editor._editor;await child.updateComplete;
  expect(child.shadowRoot.querySelectorAll(".tool-rail button")).toHaveLength(1);
  expect(child.shadowRoot.querySelector('[aria-label="Add floor"]').hidden).toBe(true);
+});
+
+it("lets a local device reuse an inherited ID on another floor", async () => {
+  const ground = { ...getFloors(source())[0], id: "ground" };
+  const upper = { ...ground, id: "upper", items: [] };
+  const drawing = { ...source(), floors: [ground, upper] };
+  const editor = mountAreaEditor([{ path: "house", cards: [drawing] }], "house");
+  const device = { ...ground.items[0], entity: "light.upper" };
+  editor.setConfig({ ...local(), floors: [{ id: "upper", items: [device] } as typeof ground] });
+  const child = (editor as any)._editor;
+  await vi.waitFor(() => expect(child.shadowRoot?.querySelector("#editing-floor")).toBeTruthy());
+  const root = child.shadowRoot as ShadowRoot;
+  const select = root.querySelector<HTMLSelectElement>("#editing-floor")!;
+  for (const id of ["ground", "upper"]) {
+    select.value = id;
+    select.dispatchEvent(new Event("change"));
+    child._selection = [{ kind: "item", id: device.id }];
+    await child.updateComplete;
+    expect(!!root.querySelector(".inherited-note")).toBe(id === "ground");
+  }
+  let saved: FloorplanCardConfig | undefined;
+  editor.addEventListener("config-changed", e => { saved = (e as CustomEvent).detail.config; });
+  child._updateItem(device.id, { x: 85 });
+  expect(saved?.floors).toEqual([{ id: "upper", items: [{ ...device, x: 85 }] }]);
+  editor.remove();
+  const reopened = mountAreaEditor([{ path: "house", cards: [drawing] }], "house");
+  reopened.setConfig(saved!);
+  await vi.waitFor(() => expect((reopened as any)._view?.floors).toMatchObject([
+    { id: "ground", items: [{ ...ground.items[0], x: 50, locked: true }, expect.anything()] },
+    { id: "upper", items: [{ ...device, x: 85 }] },
+  ]));
 });
 
 it("keeps inherited inspectors read-only without losing local-device undo", async () => {

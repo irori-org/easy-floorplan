@@ -54,6 +54,24 @@ describe("hip roof valleys", () => {
     }
   });
 
+  it("keeps a shared slope even with duplicate or missing YAML ids", () => {
+    for (const id of ["duplicate", undefined]) {
+      const pair = [main, wing].map(r => ({ ...r, id } as Roof));
+      expect(area(roofSolids(pair, map, 240))).toBeCloseTo(800 * 300 + 300 * 300);
+    }
+  });
+
+  it("hides the former hip across a continuous slope but keeps the valley", () => {
+    for (const [a, b] of [["a", "b"], ["b", "a"]] as const) {
+      const roofs = [hip(a, 100, 100, 800, 300, 80), hip(b, 600, 100, 300, 600, 80)];
+      const edges = outlines(roofSolids(roofs, map, 240));
+      const peak = { x: 750, y: 250, z: 320 };
+      expect(edges).not.toContainEqual([{ x: 900, y: 400, z: 240 }, peak]);
+      expect(edges).toContainEqual([{ x: 600, y: 400, z: 240 }, peak]);
+      expect(edges).toContainEqual([{ x: 900, y: 100, z: 240 }, peak]);
+    }
+  });
+
   it("makes two valleys for a lower T wing and keeps both ridges", () => {
     const solids = roofSolids([main, hip("cross", 300, 50, 200, 500, 40)], map, 240);
     expect(area(solids)).toBeCloseTo(800 * 300 + 200 * 250);

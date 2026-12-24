@@ -57,15 +57,14 @@ function split(face: Point[], plane: Plane) {
 
 // Keep the part above each plane, passing only the remainder to the next
 // plane. If nothing is buried, keep the original polygon without extra seams.
-function trim(face: Point[], owner: Hip, other: Hip): Point[][] {
+function trim(face: Point[], other: Hip, keepShared: boolean): Point[][] {
   let rest = face;
   const visible: Point[][] = [];
   for (const plane of other.planes) {
     const { above, below } = split(rest, plane);
     if (below.length < 3) return [face];
     if (rest.every(p => Math.abs(p.z - plane(p)) <= EPS)) {
-      // Give a shared coplanar patch to one roof regardless of input order.
-      if (owner.id < other.id) return [face];
+      if (keepShared) return [face];
     } else if (above.length >= 3) visible.push(above);
     rest = below;
   }
@@ -77,7 +76,11 @@ export function visibleHipFaces(roof: Hip, roofs: Hip[]) {
     r.eaves === roof.eaves && r.x0 < roof.x1 && r.x1 > roof.x0 && r.y0 < roof.y1 && r.y1 > roof.y0);
   let faces = roof.faces;
   for (const other of adjacent) {
-    faces = faces.flatMap(face => trim(face, roof, other));
+    // Use list order to break ties when copied YAML repeats or omits ids.
+    const keepShared = (roof.id ?? "") === (other.id ?? "")
+      ? roofs.indexOf(roof) < roofs.indexOf(other)
+      : (roof.id ?? "") < (other.id ?? "");
+    faces = faces.flatMap(face => trim(face, other, keepShared));
   }
   return faces.map(vertices => {
     // Split edges can extend beyond the actual intersection. Only outline
@@ -90,11 +93,20 @@ export function visibleHipFaces(roof: Hip, roofs: Hip[]) {
         Math.abs(plane(a) - a.z) <= EPS && Math.abs(plane(b) - b.z) <= EPS;
       const eave = a.z === roof.eaves && b.z === roof.eaves;
       const hip = roof.planes.filter(onEdge).length > 1;
-      const valley = adjacent.some(other =>
-        other.planes.every(plane => plane(a) >= a.z - EPS && plane(b) >= b.z - EPS) &&
-        other.planes.some(plane => onEdge(plane) && vertices.some(p => p.z > plane(p) + EPS))
-      );
-      if (eave || hip || valley) edges.push(i);
+      let continuous = false, valley = false;
+      for (const other of adjacent) {
+        if (!other.planes.every(plane => plane(a) >= a.z - EPS && plane(b) >= b.z - EPS)) continue;
+        const active = other.planes.filter(onEdge);
+        if (!active.length) continue;
+        // A coplanar patch cannot form a valley. If the edge lies inside
+        // a single slope it also hides the old hip, unlike a shared ridge.
+        if (active.some(plane => vertices.every(p => Math.abs(plane(p) - p.z) <= EPS))) {
+          if (active.length === 1) continuous = true;
+        } else if (active.some(plane => vertices.some(p => p.z > plane(p) + EPS))) {
+          valley = true;
+        }
+      }
+      if (eave || (hip && !continuous) || valley) edges.push(i);
     }
     return { vertices, edges };
   });

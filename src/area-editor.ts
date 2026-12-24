@@ -85,9 +85,9 @@ export class AreaFloorplanCardEditor extends LitElement {
       views: views.filter(v => v.cards.length).map(({ value, label }) => ({ value, label })),
     };
     const failures = [];
-    if (dashboards.status === "rejected") failures.push("lovelace/dashboards/list: " + sourceError(dashboards.reason));
-    if (config.status === "rejected") failures.push("lovelace/config: " + sourceError(config.reason));
-    if (failures.length) this._choiceError = "Could not load source choices: " + failures.join(" · ");
+    if (dashboards.status === "rejected") failures.push("Could not load the dashboard list: " + sourceError(dashboards.reason));
+    if (config.status === "rejected") failures.push("Could not load the source views: " + sourceError(config.reason));
+    if (failures.length) this._choiceError = failures.join(" · ");
   }
   private async _load(): Promise<void> {
     if (!this.isConnected || !this.hass || !this._raw) return;

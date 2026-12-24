@@ -341,3 +341,35 @@ it("shows progress while the first source view choices are pending", async () =>
   finish({ views: [] });
   await vi.waitFor(() => expect(editor.shadowRoot?.textContent).not.toContain("Loading dashboards and views"));
 });
+
+it("shows one message and one retry for a missing source dashboard", async () => {
+  const missing = { code: "config_not_found", message: "Unknown config specified: lovelace-home" };
+  let config = () => Promise.reject(missing) as Promise<unknown>;
+  const editor = document.createElement("easy-floorplan-area-card-editor") as import("./area-editor").AreaFloorplanCardEditor;
+  editor.hass = host(vi.fn(({ type }) => type === "lovelace/dashboards/list" ? Promise.resolve([]) : config())).hass;
+  editor.setConfig(local());
+  document.body.append(editor);
+  const root = editor.shadowRoot!;
+  await vi.waitFor(() => expect(root.querySelector('[role="alert"]')?.textContent).toBe("Source dashboard not found: lovelace-home"));
+  expect(root.querySelectorAll('[role="alert"]')).toHaveLength(1);
+  expect(root.querySelectorAll(".source ha-button")).toHaveLength(1);
+  config = () => Promise.resolve({ views: [{ path: "house", title: "House", cards: [source()] }] });
+  root.querySelector<HTMLElement>(".source ha-button")!.click();
+  await vi.waitFor(() => expect(root.querySelector("easy-floorplan-card-editor")).not.toBeNull());
+  expect(root.querySelector('[role="alert"]')).toBeNull();
+  expect([...root.querySelectorAll("option")].map(o => o.textContent)).toContain("House");
+});
+
+it("reports a failed dashboard list next to a missing source with one retry", async () => {
+  const editor = document.createElement("easy-floorplan-area-card-editor") as import("./area-editor").AreaFloorplanCardEditor;
+  editor.hass = host(vi.fn(({ type }) => Promise.reject(type === "lovelace/dashboards/list"
+    ? { code: "unknown_error", message: "List failed" }
+    : { code: "config_not_found", message: "No config found." }))).hass;
+  editor.setConfig(local());
+  document.body.append(editor);
+  const root = editor.shadowRoot!;
+  await vi.waitFor(() => expect([...root.querySelectorAll('[role="alert"] p')].map(p => p.textContent)).toEqual([
+    "Could not load the dashboard list: unknown_error: List failed", "Source dashboard has no saved configuration.",
+  ]));
+  expect(root.querySelectorAll(".source ha-button")).toHaveLength(1);
+});

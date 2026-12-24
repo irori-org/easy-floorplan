@@ -1,6 +1,6 @@
 # Easy Floorplan
 
-[![hacs][hacs-badge]][hacs-url]
+[![marketplace][marketplace-badge]](#installation)
 [![release][release-badge]][release-url]
 [![license][license-badge]](LICENSE)
 
@@ -32,27 +32,33 @@ The [guides](#documentation) cover every feature and option.
 
 ## Installation
 
-### HACS (recommended)
+### Marketplace (recommended)
 
-Distributed as a **custom repository**. Add it in one click:
+For Home Assistant 2026.11 or newer. Open the card in your Marketplace:
 
-[![Open Easy Floorplan in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=irori-org&repository=easy-floorplan&category=frontend)
+[![Open Easy Floorplan in the Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=irori-org&repository=easy-floorplan&category=plugin)
 
-Or add it manually:
+Or find it yourself:
+
+1. In Home Assistant, open **Settings → Marketplace**.
+2. Search for **Easy Floorplan**, open it and select **Install**.
+3. If Home Assistant asks for a restart, restart it.
+4. Hard-refresh your browser (Cmd/Ctrl-Shift-R).
+
+The Marketplace adds the dashboard resource automatically. If you installed the card
+with HACS, it moved to the Marketplace when you updated Home Assistant.
+
+### HACS (before Home Assistant 2026.11)
 
 1. In Home Assistant, open **HACS**.
-2. Open **⋮ → Custom repositories**.
-3. Add `https://github.com/irori-org/easy-floorplan` with category
-   **Dashboard** (also called Plugin).
-4. Find **Easy Floorplan** and click **Download**.
-5. Hard-refresh your browser (Cmd/Ctrl-Shift-R).
-
-HACS adds the dashboard resource automatically.
+2. Search for **Easy Floorplan**, open it and select **Download**.
+3. Hard-refresh your browser.
 
 ### Manual
 
 1. Download `easy-floorplan-card.js` from the [latest release][release-url].
-2. Copy it to `<config>/www/easy-floorplan-card.js`.
+2. Copy it to `<config>/www/easy-floorplan-card.js`. If you had to create the `www`
+   folder, restart Home Assistant.
 3. Add a dashboard resource under **Settings → Dashboards → ⋮ → Resources → Add**:
    - URL: `/local/easy-floorplan-card.js`
    - Type: **JavaScript module**
@@ -119,8 +125,7 @@ to ask questions and share your setup.
 
 [MIT](LICENSE)
 
-[hacs-badge]: https://img.shields.io/badge/HACS-Custom-41BDF5.svg
-[hacs-url]: https://github.com/hacs/integration
+[marketplace-badge]: https://img.shields.io/badge/Home%20Assistant-Marketplace-41BDF5.svg
 [release-badge]: https://img.shields.io/github/v/release/irori-org/easy-floorplan
 [release-url]: https://github.com/irori-org/easy-floorplan/releases
 [license-badge]: https://img.shields.io/github/license/irori-org/easy-floorplan

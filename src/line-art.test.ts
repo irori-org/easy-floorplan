@@ -42,6 +42,28 @@ describe("line-art roof outlines", () => {
     });
   }
 
+  it.each([0, 90, 180, 270] as PlanRotation[])("draws no line across a slope where hip roofs join at %s°", (rot) => {
+    const wing: Roof = {
+      ...roof("hip"),
+      id: "wing",
+      points: [{ x: 320, y: 220 }, { x: 480, y: 220 }, { x: 480, y: 400 }, { x: 320, y: 400 }],
+      height: 40,
+    };
+    const solids = roofSolids([roof("hip"), wing], (x, y) => rotatePlanPoint(x, y, 800, 700, rot), 240);
+    let skipped = 0;
+    for (const solid of solids) {
+      const { face, edges } = draw(solid, solids);
+      if (!face) continue;
+      const corners = solid.vertices!.map((v) => elevate(v, v.z));
+      expect(edges).toEqual(solid.roofEdges!.map((i) => {
+        const p = corners[i]!, q = corners[(i + 1) % corners.length]!;
+        return [p.x, p.y, q.x, q.y].map(fmt);
+      }));
+      skipped += corners.length - edges.length;
+    }
+    expect(skipped).toBeGreaterThan(0);
+  });
+
   it("still outlines a flat roof as a block", () => {
     const [solid] = roofSolids([roof("flat")], (x, y) => ({ x, y }), 240);
     // Four top edges, and a bottom edge with two uprights on each of the two near sides.

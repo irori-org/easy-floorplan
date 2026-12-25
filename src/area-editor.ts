@@ -21,7 +21,8 @@ export class AreaFloorplanCardEditor extends LitElement {
   @state() private _loading = false;
   @state() private _choices: SourceChoices = { dashboards: [], views: [], cards: [] };
   @state() private _choicesLoading = false;
-  @state() private _choiceError?: string;
+  @state() private _listError?: string;
+  @state() private _viewsError?: string;
   private _choiceDashboard?: string;
   private _choiceRequest = 0;
   private _catalog?: FloorplanCardConfig;
@@ -64,7 +65,7 @@ export class AreaFloorplanCardEditor extends LitElement {
     const request = ++this._choiceRequest;
     this._choices = { ...this._choices, views: [], cards: [] };
     this._choicesLoading = true;
-    this._choiceError = undefined;
+    this._listError = this._viewsError = undefined;
     const hass = this.hass;
     const results = await Promise.allSettled([
       retrySourceRead(() => hass.callWS<{ url_path: string; title: string }[]>({ type: "lovelace/dashboards/list" })),
@@ -84,10 +85,12 @@ export class AreaFloorplanCardEditor extends LitElement {
       dashboards: dashboards.status === "fulfilled" ? dashboards.value.map(d => ({ value: d.url_path, label: d.title || d.url_path })) : this._choices.dashboards,
       views: views.filter(v => v.cards.length).map(({ value, label }) => ({ value, label })),
     };
-    const failures = [];
-    if (dashboards.status === "rejected") failures.push("lovelace/dashboards/list: " + sourceError(dashboards.reason));
-    if (config.status === "rejected") failures.push("lovelace/config: " + sourceError(config.reason));
-    if (failures.length) this._choiceError = "Could not load source choices: " + failures.join(" · ");
+    if (dashboards.status === "rejected") this._listError = "Could not load the dashboard list: " + sourceError(dashboards.reason);
+    if (config.status === "rejected") this._viewsError = "Could not load the source views: " + sourceError(config.reason);
+  }
+  private _retry(): void {
+    void this._loadChoices(true);
+    if (this._error || !this._base) void this._load();
   }
   private async _load(): Promise<void> {
     if (!this.isConnected || !this.hass || !this._raw) return;
@@ -149,7 +152,7 @@ export class AreaFloorplanCardEditor extends LitElement {
   }
   private _sourceHint() {
     if (this._view) return html`<p>The shared drawing is read-only. Edit its geometry in the source card. Use the canvas below to add local devices and change this view’s appearance.</p>`;
-    if (!this.hass || this._loading || this._error || this._choicesLoading || this._choiceError) return nothing;
+    if (!this.hass || this._loading || this._error || this._choicesLoading || this._listError || this._viewsError) return nothing;
     return this._choices.views.length
       ? html`<p>Choose a Source view. If it contains several floorplans, choose a Source card too.</p>`
       : html`<p>No Easy Floorplan cards found. Choose another dashboard or add a floorplan to this one.</p>`;
@@ -159,6 +162,8 @@ export class AreaFloorplanCardEditor extends LitElement {
     const form = projectSourceForm(this._raw, this._catalog, true, this._choices);
     const available = this._catalog && new Set(getFloors(this._catalog).map(f => f.id));
     const missing = this._raw.floors?.filter(f => f.items?.length && available && !available.has(f.id));
+    // The view choices and the drawing come from the same dashboard, so one failure reaches both.
+    const errors = [this._listError, this._error ?? this._viewsError].filter(Boolean);
     return html`<section class="source"><h3>Source floorplan</h3><div class="fields">${form.fields.map(field => {
       const selector = field.selector as {select?: {options: {value:string;label:string}[]}; number?: {min?:number}};
       return html`<label>${field.label}${selector.select
@@ -169,8 +174,7 @@ export class AreaFloorplanCardEditor extends LitElement {
       ? html`<p role="status">Loading dashboards and views…</p>` : nothing}
     ${this._sourceHint()}
     ${missing?.length ? html`<p role="status">Local devices on missing source floors (${missing.map(f => f.id).join(", ")}) are hidden. Saving keeps them attached to their original floors.</p>` : nothing}
-    ${this._choiceError ? html`<p role="alert">${this._choiceError}</p><ha-button @click=${() => this._loadChoices(true)}>Retry source choices</ha-button>` : nothing}
-    ${this._error ? html`<p role="alert">${this._error}</p><ha-button @click=${() => this._load()}>Retry source</ha-button>` : nothing}</section>
+    ${errors.length ? html`<div role="alert">${errors.map(e => html`<p>${e}</p>`)}</div><ha-button @click=${() => this._retry()}>Retry</ha-button>` : nothing}</section>
     ${this._view ? this._editor : nothing}`;
   }
 }

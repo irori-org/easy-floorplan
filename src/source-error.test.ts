@@ -16,3 +16,11 @@ it("explains numeric connection errors without a redundant prefix", () => {
   expect(sourceError({ error: { code: 3 } })).toBe("Connection lost");
   expect(sourceError({ code: 3, message: "Connection lost" })).toBe("Connection lost");
 });
+
+it("explains a missing dashboard without HA's error code", () => {
+  const missing = { code: "config_not_found", message: "Unknown config specified: my-dashboard" };
+  expect(sourceError(missing)).toBe("Source dashboard not found: my-dashboard");
+  expect(sourceError({ error: missing })).toBe("Source dashboard not found: my-dashboard");
+  expect(sourceError({ code: "config_not_found", message: "No config found." }))
+    .toBe("Source dashboard has no saved configuration.");
+});

@@ -70,6 +70,33 @@ with HACS, it moved to the Marketplace when you updated Home Assistant.
    - Type: **JavaScript module**
 4. Hard-refresh your browser.
 
+### With an AI agent
+
+If you use an AI agent that can reach your Home Assistant, paste this:
+
+```text
+Install the Easy Floorplan card in my Home Assistant:
+https://github.com/irori-org/easy-floorplan
+
+- Read the Installation section of its README first.
+- If you can't reach my Home Assistant, walk me through it one click at a time.
+  Don't ask me to paste passwords or access tokens into this chat.
+- Check whether it is already installed. If it is, tell me the version and stop.
+- On Home Assistant 2026.11 or newer, install the latest release from the built-in
+  Marketplace (Settings > Marketplace), which replaced HACS. If it has a warning to
+  accept first, stop and let me read and accept it, then carry on.
+- On older versions, use HACS if I have it: search for Easy Floorplan, and only if
+  it is missing add the repository above as a custom repository, category Dashboard.
+  If I don't have HACS, follow the Manual steps. Don't install HACS for me.
+- Make sure there is exactly one dashboard resource for the card, of type
+  JavaScript module. Don't edit files in .storage.
+- Check that the card's URL loads. If it returns 404 because the www folder is new,
+  Home Assistant needs a restart.
+- Ask me before restarting Home Assistant or changing an existing dashboard.
+- When you're done, tell me what you changed, then remind me to hard-refresh my
+  browser and add the card from Add card > By card > Easy Floorplan.
+```
+
 ## Create your first plan
 
 1. Edit your Home Assistant dashboard, select **Add card**, open the **By card** tab and

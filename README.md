@@ -1,6 +1,6 @@
 # Easy Floorplan
 
-[![hacs][hacs-badge]][hacs-url]
+[![marketplace][marketplace-badge]](#installation)
 [![release][release-badge]][release-url]
 [![license][license-badge]](LICENSE)
 
@@ -21,38 +21,44 @@ https://github.com/user-attachments/assets/5c22b07d-0de4-4176-8827-66da7dc2eaba
 ## Features
 
 - **Visual editor** — draw walls, doors, windows and furniture, [trace an existing plan](docs/editor.md#tracing-over-an-existing-plan) or [import a room scan](docs/editor.md#importing-a-room-scan).
-- **Live devices** — control lights and switches, and watch doors, windows and covers move, with [badges](docs/elements.md#devices) for readings, [visibility conditions](docs/behavior.md#conditional-device-visibility) and a TV that [shows what is playing](docs/configuration.md#floor).
+- **Live devices** — control lights and switches, and watch doors, windows and covers move, with [badges](docs/elements.md#devices) for readings, [visibility conditions](docs/behavior.md#conditional-device-visibility) and a TV that [shows what is playing](docs/configuration.md#screens).
 - **Lighting** — light from your lamps, day/night dimming, [sunlight](docs/lighting.md), moonlight and [ambient daylight](docs/ambient-daylight.md), and [rendered light layers and overlays](docs/lighting.md#rendered-light-layers) for plans rendered from a 3D model.
 - **Rooms and presence** — zoom into [rooms](docs/elements.md#areas), show presence, [track positions](docs/elements.md#live-position-trackers) and let a person or device [follow the room](docs/configuration.md#follow-a-room) a presence sensor reports.
 - **Multiple floors** — switch floors, [take the stairs](docs/behavior.md#stairs-that-change-floor) or open one from a [`?floor=` link](docs/configuration.md#floor), with [summary badges](docs/floors-and-3d.md#floor-summaries) per floor.
 - **2D and 3D** — the same plan flat or [raised](docs/floors-and-3d.md#3d-view), with [multipane windows and doors](docs/window-multipane.md), [roofs](docs/floors-and-3d.md#roofs) and a [whole-house view](docs/floors-and-3d.md#the-whole-house-in-3d).
-- **Appearance** — [skins](docs/appearance.md#skins), named colors, [zoom and pan](docs/appearance.md#zoom-buttons-and-dragging), and a plan that scales to your screen.
+- **Appearance** — [skins](docs/appearance.md#skins), named colors, [wall colors and textures](docs/configuration.md#wall), [zoom and pan](docs/appearance.md#zoom-buttons-and-dragging), and a plan that scales to your screen.
 
 The [guides](#documentation) cover every feature and option.
 
 ## Installation
 
-### HACS (recommended)
+### Marketplace (recommended)
 
-Distributed as a **custom repository**. Add it in one click:
+For Home Assistant 2026.11 or newer. Open the card in your Marketplace:
 
-[![Open Easy Floorplan in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=irori-org&repository=easy-floorplan&category=frontend)
+[![Open Easy Floorplan in the Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=irori-org&repository=easy-floorplan&category=plugin)
 
-Or add it manually:
+Or find it yourself:
+
+1. In Home Assistant, open **Settings → Marketplace**.
+2. Search for **Easy Floorplan**, open it and select **Install**.
+3. If Home Assistant asks for a restart, restart it.
+4. Hard-refresh your browser (Cmd/Ctrl-Shift-R).
+
+The Marketplace adds the dashboard resource automatically. If you installed the card
+with HACS, it moved to the Marketplace when you updated Home Assistant.
+
+### HACS (before Home Assistant 2026.11)
 
 1. In Home Assistant, open **HACS**.
-2. Open **⋮ → Custom repositories**.
-3. Add `https://github.com/irori-org/easy-floorplan` with category
-   **Dashboard** (also called Plugin).
-4. Find **Easy Floorplan** and click **Download**.
-5. Hard-refresh your browser (Cmd/Ctrl-Shift-R).
-
-HACS adds the dashboard resource automatically.
+2. Search for **Easy Floorplan**, open it and select **Download**.
+3. Hard-refresh your browser.
 
 ### Manual
 
 1. Download `easy-floorplan-card.js` from the [latest release][release-url].
-2. Copy it to `<config>/www/easy-floorplan-card.js`.
+2. Copy it to `<config>/www/easy-floorplan-card.js`. If you had to create the `www`
+   folder, restart Home Assistant.
 3. Add a dashboard resource under **Settings → Dashboards → ⋮ → Resources → Add**:
    - URL: `/local/easy-floorplan-card.js`
    - Type: **JavaScript module**
@@ -88,7 +94,7 @@ editor and locking finished elements in place.
 
 | Guide | What it covers |
 | --- | --- |
-| [Shared floorplans](docs/shared-floorplan.md) | Display one source drawing across dashboards with independent view settings. |
+| [Shared floorplans](docs/shared-floorplan.md) | Display one source drawing across dashboards, with room selection, automatic framing and local devices. |
 | [Editor tasks](docs/editor-tasks.md) | Five walkthroughs: draw walls, place a door or window, bind a sensor, make a light glow, add a floor. |
 | <a name="locking-elements-in-place"></a>[Editor](docs/editor.md) | The workspace, zoom and phone layouts with screenshots, applying changes, plan check, locking and tracing. |
 | <a name="elements"></a><a name="devices"></a><a name="animations"></a><a name="press-feedback"></a><a name="doors-windows-skylights--passages"></a><a name="areas"></a><a name="live-position-trackers"></a><a name="presence-ripples"></a><a name="fans"></a>[Elements and controls](docs/elements.md) | Devices, openings, rooms, trackers and animations, with examples. |
@@ -119,8 +125,7 @@ to ask questions and share your setup.
 
 [MIT](LICENSE)
 
-[hacs-badge]: https://img.shields.io/badge/HACS-Custom-41BDF5.svg
-[hacs-url]: https://github.com/hacs/integration
+[marketplace-badge]: https://img.shields.io/badge/Home%20Assistant-Marketplace-41BDF5.svg
 [release-badge]: https://img.shields.io/github/v/release/irori-org/easy-floorplan
 [release-url]: https://github.com/irori-org/easy-floorplan/releases
 [license-badge]: https://img.shields.io/github/license/irori-org/easy-floorplan

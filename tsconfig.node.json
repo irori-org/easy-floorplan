@@ -40,5 +40,5 @@
     "noImplicitAny": false,
     "noEmit": true
   },
-  "include": ["vite.config.ts", "vitest.browser.config.ts", "vitest.setup.ts", "docker/*.mjs", "docker/video/*.mjs", "docker/video/card/*.js"]
+  "include": ["vite.config.ts", "vitest.browser.config.ts", "vitest.setup.ts", "docker/*.mjs", "docker/video/*.mjs", "docker/video/card/*.js", "demo/*.mjs"]
 }

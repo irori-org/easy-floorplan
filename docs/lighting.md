@@ -73,8 +73,9 @@ as seen walking the strip from its first end to its second, in the direction of
 
 In the editor, turn on **LED strip** under the device's Cast light settings. Drag the
 handles at its two ends to place it; the device's icon moves the whole strip. With
-**Lit side** on **Auto**, a strip dragged onto a wall lights the side it came from. For an
-L-shaped run, use two strips bound to the same light.
+**Lit side** on **Auto**, a strip dragged onto a wall lights the side it came from; choosing
+**Both sides** keeps it lit on both sides even on a wall. For an L-shaped run, use two strips
+bound to the same light.
 
 In the 3D view a strip lies on the floor, so a standing wall can hide it.
 
@@ -100,8 +101,8 @@ items:
 rotated card.
 
 In the editor, **Beam width** and **Beam direction** are under the device's Cast light
-settings. You can also drag the handle at the tip of the cone to aim it. It snaps to
-45° steps; hold Alt to aim freely. A strip cannot be a spot.
+settings. You can also drag the handle at the tip of the cone to aim it. It settles on
+the nearest 45° when close to one; hold Alt to aim freely. A strip cannot be a spot.
 
 ## Follow the sun
 
@@ -148,8 +149,9 @@ In the editor this is **Project → Lighting → Sunlight → Let the sun in**.
 right windows.
 
 **Following the real sun.** Without `sunBearing`, the light follows `sun.sun`: its direction
-changes through the day, the patches get longer as the sun gets lower, and there is no light
-once the sun is down. If `sun.sun` is unreadable, the light stays on, from the south-east.
+changes through the day, the patches get longer as the sun gets lower, the light fades in as
+the sun rises (full strength at 12° above the horizon), and there is no light once the sun is
+down. If `sun.sun` is unreadable, the light stays on, from the south-east.
 
 **Pinning the sun.** `sunBearing` is the compass bearing the light comes *from*. A pinned sun
 stays on around the clock at that angle.
@@ -255,8 +257,9 @@ setting.
   outline.
 - **Walls stop the light.** It carries on through open or glazed interior doors. Dividers and
   railings do not stop it, and rooms do not have to be drawn as Areas.
-- **Doors, glass and shutters** work as they do for [Sunlight](#sunlight), including
-  `sunlight: false`.
+- **Doors, glass and shutters** follow the same rules as [Sunlight](#sunlight), including
+  `sunlight: false`, except for half-open shutters: a wall opening's shutter stops direct sun
+  only when fully down, while ambient daylight dims in proportion to how far it is closed.
 - **It follows the sun's height**, not its direction: none when the sun is more than 6° below
   the horizon, full once it is 6° above. If `sun.sun` is unreadable, there is no ambient light.
 - **Skylights** do not add ambient light yet.
@@ -268,6 +271,10 @@ With neither closed walls nor Areas there is no ambient light. The card chooses 
 floor: if any building on the floor is closed, openings outside a closed outline are ignored.
 
 ## Rendered light layers
+
+**YAML only.** Put `lightLayers` and [`overlays`](#things-that-come-and-go-overlays)
+alongside `image` in the same [floor](configuration.md#floor) under `floors:`,
+even for a single floor. The card ignores both at the top level.
 
 The sunlight, glows and spots above are drawn by the card: they suit a plan drawn as walls
 and openings. A background **rendered from a 3D model** (Blender, SketchUp, an architect's
@@ -334,10 +341,14 @@ renderer's shadows, bounce light and the way light stops at a wall all stay exac
 
 ### Things that come and go: overlays
 
-A car on the driveway, the garage door standing open: `overlays` draws a **cut-out** of
-the object over the plan while an entity says it is there.
+**YAML only.** Add `overlays` to the same entry in `floors:` as the background
+`image`. Each overlay draws a **cut-out** over the plan while an entity says it is
+there, such as a car on the driveway or an open garage door.
 
 ```yaml
+floors:
+  - id: ground
+    image: /local/plan/base.jpg
     overlays:
       - image: /local/plan/car_explorer.png     # PNG with alpha, same framing as the floor image
         entity: person.ford_explorer

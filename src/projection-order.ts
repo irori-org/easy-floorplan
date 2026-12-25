@@ -231,7 +231,21 @@ export function sortIsoSolids(solids: readonly IsoSolid[]): IsoSolid[] {
     if (ready < 0) {
       // In cyclic geometry, discharge ground slabs first so terrain is always painted beneath elevated structures.
       ready = waiting.findIndex(n => n.s.isSlab);
-      if (ready < 0) ready = 0;
+      if (ready < 0) {
+        // A low-depth solid (e.g. a large roof) may only be waiting on a
+        // cycle. Follow pending predecessors until we revisit a member,
+        // then break the tie by depth within that cycle alone.
+        const path: number[] = [];
+        const seen = new Set<number>();
+        let index = 0;
+        while (!seen.has(index)) {
+          seen.add(index);
+          path.push(index);
+          const target = waiting[index]!.i;
+          index = waiting.findIndex(n => n.next.has(target));
+        }
+        ready = Math.min(...path.slice(path.indexOf(index)));
+      }
     }
     const [node] = waiting.splice(ready, 1);
     ordered.push(node!.s);

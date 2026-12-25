@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import "./index";
 
 import type { AreaFloorplanCard } from "./area-card";
-import type { HomeAssistant } from "./types";
+import { getFloors, type HomeAssistant } from "./types";
 
 const source = (): import("./types").FloorplanCardConfig => ({ type: "custom:easy-floorplan-card", width: 400, height: 200,
   areas: [{ id: "room", points: [{ x: 0, y: 0 }, { x: 180, y: 0 }, { x: 180, y: 180 }, { x: 0, y: 180 }] }],
@@ -197,7 +197,7 @@ it("only offers Project settings the Area card can save and skips inherited wall
 });
 
 
-it("offers dashboard, view, card and floor dropdowns and saves local devices", async () => {
+it("offers dashboard, view, card, floor and room dropdowns and saves local devices", async () => {
  const area=customElements.get("easy-floorplan-area-card") as typeof import("./area-card").AreaFloorplanCard;
  const editor=await area.getConfigElement() as import("./area-editor").AreaFloorplanCardEditor;
  const callWS=vi.fn(async (request: {type:string;url_path?:string}) => request.type === "lovelace/dashboards/list"
@@ -206,11 +206,11 @@ it("offers dashboard, view, card and floor dropdowns and saves local devices", a
  editor.hass={callWS,states:{},entities:{}} as unknown as HomeAssistant;
  editor.setConfig({type:"custom:easy-floorplan-area-card",source:{dashboard:"home",view:"0",card_index:1}});
  document.body.append(editor);
- await vi.waitFor(()=>expect(editor.shadowRoot?.querySelectorAll("select")).toHaveLength(4));
+ await vi.waitFor(()=>expect(editor.shadowRoot?.querySelectorAll("select")).toHaveLength(5));
  await vi.waitFor(()=>expect(editor.shadowRoot?.textContent).toContain("Annex"));
  await vi.waitFor(()=>expect((editor as any)._view).toBeDefined());
  const selects=editor.shadowRoot!.querySelectorAll("select");
- expect([...selects].map(s=>s.value)).toEqual(["home","0","1",""]);
+ expect([...selects].map(s=>s.value)).toEqual(["home","0","1","",""]);
  const child=(editor as any)._editor;
  await child.updateComplete;
  expect(child.shadowRoot.querySelectorAll(".tool-rail button")).toHaveLength(1);
@@ -255,6 +255,37 @@ it("reopens saved source selections and keeps devices on Upper when filtering fl
  expect(child.shadowRoot.querySelector('[aria-label="Add floor"]').hidden).toBe(true);
 });
 
+it("lets a local device reuse an inherited ID on another floor", async () => {
+  const ground = { ...getFloors(source())[0], id: "ground" };
+  const upper = { ...ground, id: "upper", items: [] };
+  const drawing = { ...source(), floors: [ground, upper] };
+  const editor = mountAreaEditor([{ path: "house", cards: [drawing] }], "house");
+  const device = { ...ground.items[0], entity: "light.upper" };
+  editor.setConfig({ ...local(), floors: [{ id: "upper", items: [device] } as typeof ground] });
+  const child = (editor as any)._editor;
+  await vi.waitFor(() => expect(child.shadowRoot?.querySelector("#editing-floor")).toBeTruthy());
+  const root = child.shadowRoot as ShadowRoot;
+  const select = root.querySelector<HTMLSelectElement>("#editing-floor")!;
+  for (const id of ["ground", "upper"]) {
+    select.value = id;
+    select.dispatchEvent(new Event("change"));
+    child._selection = [{ kind: "item", id: device.id }];
+    await child.updateComplete;
+    expect(!!root.querySelector(".inherited-note")).toBe(id === "ground");
+  }
+  let saved: FloorplanCardConfig | undefined;
+  editor.addEventListener("config-changed", e => { saved = (e as CustomEvent).detail.config; });
+  child._updateItem(device.id, { x: 85 });
+  expect(saved?.floors).toEqual([{ id: "upper", items: [{ ...device, x: 85 }] }]);
+  editor.remove();
+  const reopened = mountAreaEditor([{ path: "house", cards: [drawing] }], "house");
+  reopened.setConfig(saved!);
+  await vi.waitFor(() => expect((reopened as any)._view?.floors).toMatchObject([
+    { id: "ground", items: [{ ...ground.items[0], x: 50, locked: true }, expect.anything()] },
+    { id: "upper", items: [{ ...device, x: 85 }] },
+  ]));
+});
+
 it("keeps inherited inspectors read-only without losing local-device undo", async () => {
  const {hass}=host();
  hass.callWS=vi.fn(async (m:any)=>m.type==="lovelace/dashboards/list" ? [] : {views:[{path:"house",cards:[{...source(),furniture:[{id:"sofa",type:"sofa",x:200,y:100,w:100,h:50,angle:0}]}]}]}) as any;
@@ -285,4 +316,59 @@ it("keeps inherited inspectors read-only without losing local-device undo", asyn
  expect(child._floor().items.some((i:any)=>i.id===localId)).toBe(false);
  expect(child._floor().walls).toEqual(inheritedWalls);
  expect(child._floor().furniture.some((f:any)=>f.id==="sofa")).toBe(true);
+});
+
+it("refreshes a source saved while its first read is pending", async () => {
+  const { card, hass, callWS } = host();
+  let saved!: (event: { data: { url_path: string } }) => void;
+  hass.connection = { subscribeEvents: vi.fn(cb => {
+    saved = cb;
+    return Promise.resolve(vi.fn());
+  }) } as unknown as HomeAssistant["connection"];
+  let finish!: (data: unknown) => void;
+  const changed = source();
+  changed.items![0].x = 60;
+  callWS.mockReturnValueOnce(new Promise(resolve => { finish = resolve; }))
+    .mockResolvedValue({ views: [{ path: "house", cards: [changed] }] });
+  card.setConfig(local());
+  document.body.append(card);
+  await vi.waitFor(() => expect(callWS).toHaveBeenCalledTimes(1));
+  saved({ data: { url_path: "lovelace-home" } });
+  finish({ views: [{ path: "house", cards: [source()] }] });
+  await vi.waitFor(() => expect(configOf(card)?.floors?.[0].items?.[0].x).toBe(60));
+});
+
+it("shares reads across separately parsed copies of a dashboard save", async () => {
+  const { card, hass, callWS } = host();
+  type Saved = (event: { data: { url_path: string }; context: { id: string } }) => void;
+  const listeners: Saved[] = [];
+  hass.connection = { subscribeEvents: (cb: Saved) => {
+    listeners.push(cb);
+    return Promise.resolve(vi.fn());
+  } } as unknown as HomeAssistant["connection"];
+  const other = host().card;
+  for (const c of [card, other]) {
+    c.hass = hass;
+    c.setConfig(local());
+    document.body.append(c);
+  }
+  await vi.waitFor(() => expect(configOf(other)).toBeDefined());
+  expect(listeners).toHaveLength(2);
+  const before = callWS.mock.calls.length;
+  for (const id of ["first", "second"]) {
+    for (const cb of listeners) cb({ data: { url_path: "lovelace-home" }, context: { id } });
+  }
+  expect(callWS).toHaveBeenCalledTimes(before + 2);
+});
+
+it("shows progress while the first source view choices are pending", async () => {
+  const editor = document.createElement("easy-floorplan-area-card-editor") as import("./area-editor").AreaFloorplanCardEditor;
+  let finish!: (data: unknown) => void;
+  const pending = new Promise(resolve => { finish = resolve; });
+  editor.hass = host(vi.fn(({ type }) => type === "lovelace/dashboards/list" ? Promise.resolve([]) : pending)).hass;
+  editor.setConfig({ ...local(), source: { view: "" } });
+  document.body.append(editor);
+  await vi.waitFor(() => expect(editor.shadowRoot?.textContent).toContain("Loading dashboards and views"));
+  finish({ views: [] });
+  await vi.waitFor(() => expect(editor.shadowRoot?.textContent).not.toContain("Loading dashboards and views"));
 });

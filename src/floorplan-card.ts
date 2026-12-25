@@ -1,3 +1,4 @@
+import { planFinish } from "./wall-finish";
 import { windowPanes, paneOpening } from "./window-panes";
 import { gainMatrix, lightLayerPaints, overlayPaints } from "./light-layers";
 import { followPositions } from "./follow-room";
@@ -219,6 +220,7 @@ import {
   wallHeadroom,
   furnitureSolid,
   furnitureSectionHeight,
+  elevate,
   renderIsoSolids,
   FURNITURE_HEIGHT_FRACTION,
   OUTDOOR_WALL_HEIGHT_MULTIPLIER,
@@ -1719,6 +1721,27 @@ export class FloorplanCard extends LitElement {
     };
   }
 
+  // Keep the picture in the same depth-sorted group as the TV. The first
+  // edge of a box runs along local y=0. Seen from that side, b is on the left.
+  private _tvPicture(s: IsoSolid, entity: string, renderHass: RenderHass | undefined) {
+    const [a, b] = s.base;
+    if (s.base.length !== 4 || !a || !b || b.y - a.y <= b.x - a.x) return nothing;
+    const inset = 0.02;
+    const corner = (t: number, z: number) => elevate({
+      x: a.x + t * (b.x - a.x), y: a.y + t * (b.y - a.y),
+    }, z);
+    const top = s.z1 - inset * (s.z1 - s.z0), bottom = s.z0 + inset * (s.z1 - s.z0);
+    const corners = { tl: corner(1 - inset, top), tr: corner(inset, top), bl: corner(1 - inset, bottom) };
+    const [picture] = screenPaints({ screens: [{ entity, corners }] }, renderHass, {
+      hassUrl: this.hass?.hassUrl?.bind(this.hass),
+    });
+    if (!picture) return nothing;
+    this._screenInView.add(picture.href);
+    if (this._screenIsBlank(picture.href) !== false) return nothing;
+    return svg`<image class="fp-tv-picture" href=${picture.href} width="1" height="1"
+      preserveAspectRatio="none" transform=${picture.matrix} pointer-events="none" />`;
+  }
+
   /**
    * The isometric view's standing geometry (issue #261): walls as extruded
    * boxes, cut at their doors and lowered to a sill under their windows, and
@@ -1745,6 +1768,16 @@ export class FloorplanCard extends LitElement {
       animate && !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? OPENING_TWEEN_MS : 0
     );
     const map = (x: number, y: number) => rotatePlanPoint(x, y, c.width, c.height, rot);
+    const mapWall = (w: Wall) => {
+      const a = map(w.x1, w.y1);
+      const b = map(w.x2, w.y2);
+      const { leftColor, rightColor, leftTexture, rightTexture } = w;
+      return {
+        ...(c.appearance !== "line-art" && { leftColor, rightColor, leftTexture, rightTexture }),
+        id: w.id, kind: w.kind, height: w.height, x1: a.x, y1: a.y, x2: b.x, y2: b.y,
+        thickness: wallThickness(w.thickness) * (isRailing(w) ? RAILING_WEIGHT : 1),
+      };
+    };
     const baseWallHeight = normalizeWallHeight(c.wallHeight);
     const outdoorWallHeight = baseWallHeight * OUTDOOR_WALL_HEIGHT_MULTIPLIER;
     const solids: IsoSolid[] = [];
@@ -1837,14 +1870,7 @@ export class FloorplanCard extends LitElement {
           }
         }
 
-        const mappedWalls = lvlWalls.map((w) => {
-          const a = map(w.x1, w.y1);
-          const b = map(w.x2, w.y2);
-          return {
-            id: w.id, kind: w.kind, height: w.height, x1: a.x, y1: a.y, x2: b.x, y2: b.y,
-            thickness: wallThickness(w.thickness) * (isRailing(w) ? RAILING_WEIGHT : 1)
-          };
-        });
+        const mappedWalls = lvlWalls.map(mapWall);
         const mappedOpenings = lvlOpenings.map((o) => {
           const p = map(o.x, o.y);
           return { x: p.x, y: p.y, length: o.length, angle: o.angle + rot, type: o.type, sill: o.sill };
@@ -1868,14 +1894,7 @@ export class FloorplanCard extends LitElement {
       }
 
       const ownWalls = standingWalls.filter((w) => !indoorFloors.some((f) => f.walls.some((iw) => isSameWallSegment(w, iw))));
-      const mappedOwnWalls = ownWalls.map((w) => {
-        const a = map(w.x1, w.y1);
-        const b = map(w.x2, w.y2);
-        return {
-          id: w.id, kind: w.kind, height: w.height, x1: a.x, y1: a.y, x2: b.x, y2: b.y,
-          thickness: wallThickness(w.thickness) * (isRailing(w) ? RAILING_WEIGHT : 1)
-        };
-      });
+      const mappedOwnWalls = ownWalls.map(mapWall);
       const ownOpenings = active.openings;
       const mappedOwnOpenings = ownOpenings.map((o) => {
         const p = map(o.x, o.y);
@@ -1912,14 +1931,7 @@ export class FloorplanCard extends LitElement {
       }
 
     } else {
-      const walls = standingWalls.map((w) => {
-        const a = map(w.x1, w.y1);
-        const b = map(w.x2, w.y2);
-        return {
-          id: w.id, kind: w.kind, height: w.height, x1: a.x, y1: a.y, x2: b.x, y2: b.y,
-          thickness: wallThickness(w.thickness) * (isRailing(w) ? RAILING_WEIGHT : 1)
-        };
-      });
+      const walls = standingWalls.map(mapWall);
       const openings = effectiveOpenings.map((o) => {
         const p = map(o.x, o.y);
         return { x: p.x, y: p.y, length: o.length, angle: o.angle + rot, type: o.type, sill: o.sill };
@@ -1990,6 +2002,12 @@ export class FloorplanCard extends LitElement {
       if (solidEdges) drawing = svg`${drawing}${solidEdges(solid)}`;
       const f = solid.kind === "furniture" && solid.id ? furnitureById.get(solid.id) : undefined;
       if (c.furniture3d === true && f && solid.id && catalog[f.type]?.model3d) {
+        // The live picture is unavailable in history replay. Never draw it
+        // on a cut face or repeat it on the components of a multi-part model.
+        if (animate && !solidEdges && f.screenEntity && catalog[f.type]!.model3d!.parts.length === 1) {
+          const bounds = furnitureModelBounds(f, catalog[f.type]!.model3d!, catalog[f.type]?.elevation);
+          if (bounds.top <= sectionHeight) drawing = svg`${drawing}${this._tvPicture(solid, f.screenEntity, renderHass)}`;
+        }
         const keyboard = !modelHitIds.has(solid.id);
         modelHitIds.add(solid.id);
         let focus: SVGTemplateResult | undefined;
@@ -2043,7 +2061,7 @@ export class FloorplanCard extends LitElement {
         hasHold: hasAction(this._openingPress(o, "hold")?.config),
         hasDoubleClick: hasAction(this._openingPress(o, "double_tap")?.config),
       })}>${drawing}</g>`;
-    });
+    }, this._wallMaskId);
   }
 
   private _renderShutterMark(
@@ -3619,13 +3637,16 @@ export class FloorplanCard extends LitElement {
               : nothing}
             ${renderWallMask(effectiveOpenings, c.width, c.height, this._wallMaskId)}
             ${(standing ? flatWallSegments : roomWallSegments).map(
-                (w) => svg`
+                (w, i) => {
+                  const paint = lineArt ? undefined : planFinish(w, `${this._wallMaskId}-finish-${i}`);
+                  return svg`${paint?.defs}
                 <g class="fp-wall-neon"><line x1=${w.x1} y1=${w.y1} x2=${w.x2} y2=${w.y2}
                       class="wall fp-wall ${isRailing(w) ? "railing" : ""}"
                       data-id=${cssIdent(w.id) ?? nothing}
                       mask=${`url(#${this._wallMaskId})`}
-                      style=${w.divider ? dividerStrokeStyle() : wallStrokeStyle(w.thickness, w.kind)}
-                      stroke-linecap="round" /></g>`
+                      style=${w.divider ? dividerStrokeStyle() : wallStrokeStyle(w.thickness, w.kind) + (paint?.style ?? "")}
+                      stroke-linecap="round" /></g>`;
+                }
               )}
             <!-- Room outlines, above the walls they trace. An area polygon runs
                  down the centerline of the room's walls, so an outline drawn

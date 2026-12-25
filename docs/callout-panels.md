@@ -118,7 +118,8 @@ Set these variables with card-mod or in a theme:
 | `--fp-panel-accent` | `#00e5ff` (or panel `color`) | Accent glow, borders, status dots, and leader lines |
 | `--fp-panel-border` | Translucent border | Card border styling |
 
-With `appearance: line-art`, panels are drawn in black and white.
+With `appearance: line-art`, panels get a white background and dark text; the leader line and
+accents keep their color.
 
 ## Visual editor support
 

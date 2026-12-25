@@ -1,3 +1,7 @@
+import { sourceError } from "./source-error";
+import { retrySourceRead } from "./source-retry";
+import { sourcePlanArea, migratePlanArea } from "./area-types";
+import { nearRoom } from "./room-overlap";
 import { LitElement, html, css, nothing, type PropertyValues } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { FloorplanCardEditor } from "./editor";
@@ -5,12 +9,8 @@ import type { FloorplanCardConfig, HomeAssistant } from "./types";
 import { emptyConfig, getFloors } from "./types";
 import type { AreaFloorplanCardConfig } from "./area-types";
 import { projectSourceForm, type SourceChoices } from "./area-editor-forms";
-import { loadFloorplanSource, sourceCards, type SourceDashboard } from "./floorplan-source";
-import { bindLocalItemsToFloor, sourceEditorView, sourceEditorSave } from "./source-editor";
-
-function errorMessage(error: unknown): string {
-  return error && typeof error === "object" && "message" in error ? String(error.message) : String(error);
-}
+import { loadFloorplanSource, sourceCards, loadSourceDashboard } from "./floorplan-source";
+import { bindLocalItemsToFloor, sourceEditorView, sourceEditorSave, sourceEditorInsertion } from "./source-editor";
 
 /** Owns source selection and serialization; the original editor is an unchanged child. */
 @customElement("easy-floorplan-area-card-editor")
@@ -20,8 +20,8 @@ export class AreaFloorplanCardEditor extends LitElement {
   @state() private _error?: string;
   @state() private _loading = false;
   @state() private _choices: SourceChoices = { dashboards: [], views: [], cards: [] };
-  @state() private _choiceError?: string;
   @state() private _choicesLoading = false;
+  @state() private _choiceError?: string;
   private _choiceDashboard?: string;
   private _choiceRequest = 0;
   private _catalog?: FloorplanCardConfig;
@@ -36,6 +36,8 @@ export class AreaFloorplanCardEditor extends LitElement {
     this._editor.addEventListener("config-changed", e => this._saveCanvas(e as CustomEvent));
   }
   public setConfig(config: AreaFloorplanCardConfig): void {
+    const migrated = migratePlanArea(config);
+    if (migrated !== config) { config = migrated; queueMicrotask(() => this._emit()); }
     if (JSON.stringify(config) === JSON.stringify(this._raw)) return;
     const sameSource = JSON.stringify(config.source) === JSON.stringify(this._raw?.source);
     this._raw = { ...structuredClone(config), type: "custom:easy-floorplan-area-card", source: config.source ?? { view: "" } };
@@ -63,11 +65,13 @@ export class AreaFloorplanCardEditor extends LitElement {
     this._choices = { ...this._choices, views: [], cards: [] };
     this._choicesLoading = true;
     this._choiceError = undefined;
+    const hass = this.hass;
     const results = await Promise.allSettled([
-      this.hass.callWS<{ url_path: string; title: string }[]>({ type: "lovelace/dashboards/list" }),
-      this.hass.callWS<SourceDashboard>({ type: "lovelace/config", url_path: dashboard || null }),
+      retrySourceRead(() => hass.callWS<{ url_path: string; title: string }[]>({ type: "lovelace/dashboards/list" })),
+      loadSourceDashboard(hass, dashboard),
     ]);
     if (request !== this._choiceRequest) return;
+    this._choicesLoading = false;
     const [dashboards, config] = results;
     // Resolve pathless views by their dashboard index before filtering. The
     // form keeps a saved value selectable even if its drawing has gone away.
@@ -80,9 +84,10 @@ export class AreaFloorplanCardEditor extends LitElement {
       dashboards: dashboards.status === "fulfilled" ? dashboards.value.map(d => ({ value: d.url_path, label: d.title || d.url_path })) : this._choices.dashboards,
       views: views.filter(v => v.cards.length).map(({ value, label }) => ({ value, label })),
     };
-    const failed = results.find(r => r.status === "rejected");
-    if (failed?.status === "rejected") this._choiceError = `Could not load source choices: ${errorMessage(failed.reason)}`;
-    this._choicesLoading = false;
+    const failures = [];
+    if (dashboards.status === "rejected") failures.push("lovelace/dashboards/list: " + sourceError(dashboards.reason));
+    if (config.status === "rejected") failures.push("lovelace/config: " + sourceError(config.reason));
+    if (failures.length) this._choiceError = "Could not load source choices: " + failures.join(" · ");
   }
   private async _load(): Promise<void> {
     if (!this.isConnected || !this.hass || !this._raw) return;
@@ -90,25 +95,27 @@ export class AreaFloorplanCardEditor extends LitElement {
     const request = ++this._request, raw = this._raw;
     this._loading = true; this._error = undefined;
     try {
-      const catalog = await loadFloorplanSource(this.hass, { type: raw.type, source: { ...raw.source, floor_id: undefined } });
+      const catalog = await loadFloorplanSource(this.hass, { type: raw.type, source: { ...raw.source, floor_id: undefined, planArea: undefined, area_id: undefined } });
       if (request !== this._request) return;
       this._catalog = catalog;
       this._raw = bindLocalItemsToFloor(this._raw!, catalog);
       this._base = catalog;
       this._materialize();
     } catch (error) {
-      if (request === this._request) this._error = errorMessage(error);
+      if (request === this._request) this._error = sourceError(error);
     } finally { if (request === this._request) this._loading = false; }
   }
   private _materialize(): void {
     if (!this._base || !this._raw) return;
     this._view = { ...emptyConfig(this._raw.type), ...sourceEditorView(this._base, this._raw) };
     const config: FloorplanCardConfig = { ...this._view, type: "custom:easy-floorplan-card" };
-    delete config.source;
+    delete config.source; delete config.areaOffset;
     for (const key of ["walls", "openings", "items", "texts", "furniture", "trackers", "areas"] as const) {
       if (!config[key]?.length) delete config[key];
     }
-    this._editor.inheritedItemIds = new Set(getFloors(this._base).flatMap(f => f.items.map(i => i.id)));
+    this._editor.inheritedItemIdsByFloor = new Map(
+      getFloors(this._base).map(f => [f.id, new Set(f.items.map(i => i.id))])
+    );
     this._editor.setConfig(config);
   }
   private _emit(): void {
@@ -117,11 +124,20 @@ export class AreaFloorplanCardEditor extends LitElement {
   private _saveCanvas(event: CustomEvent): void {
     event.stopPropagation();
     if (!this._raw || !this._base || !this._view) return;
-    const edited = structuredClone(event.detail.config) as AreaFloorplanCardConfig;
+    const edited = structuredClone(event.detail.config) as FloorplanCardConfig & AreaFloorplanCardConfig;
     edited.type = this._raw.type;
+    edited.areaOffset = this._raw.areaOffset;
+    const oldIds = new Set(getFloors(this._view).flatMap(f => f.items.map(i => i.id)));
+    const area = getFloors(this._view).flatMap(f => f.areas).find(a => a.id === sourcePlanArea(this._raw?.source));
+    let repositioned = false;
+    if (area) for (const f of getFloors(edited)) for (const item of f.items) {
+      if (!oldIds.has(item.id) && !nearRoom(item, area.points)) { Object.assign(item, sourceEditorInsertion(this._view)); repositioned = true; }
+    }
+    const resized = area && (edited.width !== this._view.width || edited.height !== this._view.height);
     this._raw = sourceEditorSave(this._raw, this._catalog ?? this._base, this._view, edited);
     // Keep the child editor's own change in place so its undo history survives.
     this._view = { ...this._view, ...edited, source: this._raw.source };
+    if (repositioned || resized) this._materialize();
     this._emit();
   }
   private _change(name: string, value: unknown): void {
@@ -141,16 +157,19 @@ export class AreaFloorplanCardEditor extends LitElement {
   protected render() {
     if (!this._raw) return nothing;
     const form = projectSourceForm(this._raw, this._catalog, true, this._choices);
+    const available = this._catalog && new Set(getFloors(this._catalog).map(f => f.id));
+    const missing = this._raw.floors?.filter(f => f.items?.length && available && !available.has(f.id));
     return html`<section class="source"><h3>Source floorplan</h3><div class="fields">${form.fields.map(field => {
       const selector = field.selector as {select?: {options: {value:string;label:string}[]}; number?: {min?:number}};
       return html`<label>${field.label}${selector.select
         ? html`<select .value=${String(form.data[field.name] ?? "")} @change=${(e: Event) => this._change(field.name, (e.target as HTMLSelectElement).value)}>${selector.select.options.map(o => html`<option value=${o.value} ?selected=${o.value === String(form.data[field.name] ?? "")}>${o.label}</option>`)}</select>`
         : html`<input type=${selector.number ? "number" : "text"} min=${selector.number?.min ?? nothing} .value=${String(form.data[field.name] ?? "")} @change=${(e: Event) => {const value=(e.target as HTMLInputElement).value; this._change(field.name, selector.number && value !== "" ? Number(value) : value);}}>`}<small>${field.helper ?? ""}</small></label>`;
     })}</div>
+    ${this._choicesLoading && !this._raw?.source.view?.trim()
+      ? html`<p role="status">Loading dashboards and views…</p>` : nothing}
     ${this._sourceHint()}
-    ${this._choicesLoading ? html`<p role="status">Loading dashboards and views…</p>` : nothing}
+    ${missing?.length ? html`<p role="status">Local devices on missing source floors (${missing.map(f => f.id).join(", ")}) are hidden. Saving keeps them attached to their original floors.</p>` : nothing}
     ${this._choiceError ? html`<p role="alert">${this._choiceError}</p><ha-button @click=${() => this._loadChoices(true)}>Retry source choices</ha-button>` : nothing}
-    ${this._loading ? html`<p role="status">Loading source drawing…</p>` : nothing}
     ${this._error ? html`<p role="alert">${this._error}</p><ha-button @click=${() => this._load()}>Retry source</ha-button>` : nothing}</section>
     ${this._view ? this._editor : nothing}`;
   }

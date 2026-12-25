@@ -21,6 +21,15 @@ function fixture() {
 const parse = (svg: string) => new DOMParser().parseFromString(svg, "image/svg+xml");
 
 describe("standalone line art", () => {
+  it("omits both wall finishes from 3D exports", () => {
+    const { config, floor } = fixture();
+    const plain = createLineArtSvg(config, floor, 0).svg;
+    Object.assign(floor.walls[0], {
+      leftColor: "#abcdef", rightColor: "#123456", leftTexture: "wood", rightTexture: "brick",
+    });
+    expect(createLineArtSvg(config, floor, 0).svg).toEqual(plain);
+  });
+
   it.each(["2d", "3d"] as const)("uses the live line-art ink in the %s download", (view) => {
     const { config, floor } = fixture();
     config.view = view;

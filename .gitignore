@@ -1,5 +1,6 @@
 node_modules/
 dist/
+demo/.frontend/
 *.log
 .DS_Store
 .claude/

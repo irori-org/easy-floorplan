@@ -252,6 +252,7 @@ export function collectWatchedEntities(c: FloorplanCardConfig): Set<string> {
     // without these the card never re-renders when the bound entity or condition sensor moves.
     for (const fu of f.furniture) {
       if (fu.entity) ids.add(fu.entity);
+      if (fu.screenEntity) ids.add(fu.screenEntity);
       if (fu.visibility) {
         for (const ent of collectConditionEntities(fu.visibility, fu.entity)) ids.add(ent);
       }
@@ -1922,24 +1923,25 @@ export function itemHiddenWhenInactive(
  *
  * Which room a device is in is answered geometrically, from the polygon the
  * plan already draws — a device sitting inside the room *is* in the room, with
- * nothing to keep in step when either one moves. `area` overrides that, by the
+ * nothing to keep in step when either one moves. `planArea` (legacy `area`) overrides that, by the
  * room's id or its name, for the sensor that belongs to a room but is not drawn
  * inside it: a doorbell on the porch, a thermostat out in the hall.
  *
- * A device with the flag set and no room to be in — no `area`, and not inside
+ * A device with the flag set and no room to be in — no room reference, and not inside
  * any polygon — never appears on the card. That is the honest reading of what
  * it asked for, and the editor still draws it, so it stays findable and
  * fixable rather than becoming furniture the user cannot get back.
  */
 export function itemHiddenUntilZoomed(
-  item: Pick<FloorItem, "showOnlyWhenZoomed" | "area" | "x" | "y">,
+  item: Pick<FloorItem, "showOnlyWhenZoomed" | "planArea" | "area" | "x" | "y">,
   zoomedArea: Area | undefined
 ): boolean {
   if (!item.showOnlyWhenZoomed) return false;
   if (!zoomedArea) return true;
   // Named room wins over geometry: it is the explicit answer, and it is the
   // only one available for a device drawn outside every polygon.
-  if (item.area) return item.area !== zoomedArea.id && item.area !== zoomedArea.name;
+  const planArea = item.planArea ?? item.area;
+  if (planArea) return planArea !== zoomedArea.id && planArea !== zoomedArea.name;
   return !pointInPolygon(zoomedArea.points ?? [], item.x, item.y);
 }
 

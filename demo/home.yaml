@@ -1,0 +1,433 @@
+# The home that the browser demo shows: its rooms, its made-up devices and its
+# dashboard. build.mjs turns this into JSON for overlay/index.ts. Everything here
+# is invented; `src/demo-home.test.ts` checks that the plan only uses devices
+# that exist below.
+
+floors:
+  - { floor_id: ground, name: Ground floor, level: 0 }
+  - { floor_id: first, name: First floor, level: 1 }
+
+areas:
+  - { area_id: living_room, name: Living room, floor_id: ground, icon: "mdi:sofa" }
+  - { area_id: kitchen, name: Kitchen, floor_id: ground, icon: "mdi:silverware-fork-knife" }
+  - { area_id: studio, name: Studio, floor_id: ground, icon: "mdi:desk" }
+  - { area_id: hall, name: Hall, floor_id: ground, icon: "mdi:door" }
+  - { area_id: bathroom, name: Bathroom, floor_id: ground, icon: "mdi:shower" }
+  - { area_id: bedroom, name: Bedroom, floor_id: first, icon: "mdi:bed" }
+  - { area_id: guest_room, name: Guest room, floor_id: first, icon: "mdi:bed-outline" }
+  - { area_id: landing, name: Landing, floor_id: first, icon: "mdi:stairs" }
+
+entities:
+  - entity_id: light.living_room_ceiling
+    state: "on"
+    area_id: living_room
+    attributes:
+      friendly_name: Living room ceiling
+      supported_color_modes: [rgb]
+      color_mode: rgb
+      brightness: 220
+      rgb_color: [255, 184, 96]
+  - entity_id: light.reading_lamp
+    state: "on"
+    area_id: living_room
+    attributes:
+      friendly_name: Reading lamp
+      supported_color_modes: [rgb]
+      color_mode: rgb
+      brightness: 200
+      rgb_color: [92, 150, 255]
+  - entity_id: light.kitchen
+    state: "on"
+    area_id: kitchen
+    attributes:
+      friendly_name: Kitchen light
+      supported_color_modes: [brightness]
+      color_mode: brightness
+      brightness: 210
+  - entity_id: light.studio
+    state: "off"
+    area_id: studio
+    attributes:
+      friendly_name: Studio light
+      supported_color_modes: [brightness]
+      color_mode: brightness
+      brightness: 210
+  - entity_id: light.hall
+    state: "off"
+    area_id: hall
+    attributes:
+      friendly_name: Hall light
+      supported_color_modes: [brightness]
+      color_mode: brightness
+      brightness: 210
+  - entity_id: light.bathroom
+    state: "off"
+    area_id: bathroom
+    attributes:
+      friendly_name: Bathroom light
+      supported_color_modes: [brightness]
+      color_mode: brightness
+      brightness: 210
+  - entity_id: light.bedroom
+    state: "on"
+    area_id: bedroom
+    attributes:
+      friendly_name: Bedroom light
+      supported_color_modes: [brightness]
+      color_mode: brightness
+      brightness: 210
+  - entity_id: light.guest_room
+    state: "off"
+    area_id: guest_room
+    attributes:
+      friendly_name: Guest room light
+      supported_color_modes: [brightness]
+      color_mode: brightness
+      brightness: 210
+  - entity_id: cover.living_room_blind
+    state: "open"
+    area_id: living_room
+    attributes:
+      friendly_name: Living room blind
+      device_class: shutter
+      current_position: 100
+      supported_features: 15
+  - entity_id: cover.bedroom_blind
+    state: "open"
+    area_id: bedroom
+    attributes:
+      friendly_name: Bedroom blind
+      device_class: shutter
+      current_position: 40
+      supported_features: 15
+  - entity_id: binary_sensor.front_door
+    state: "off"
+    area_id: hall
+    attributes:
+      friendly_name: Front door
+      device_class: door
+  - entity_id: binary_sensor.hall_motion
+    state: "off"
+    area_id: hall
+    attributes:
+      friendly_name: Hall motion
+      device_class: motion
+  - entity_id: sensor.living_room_temperature
+    state: "21.4"
+    area_id: living_room
+    attributes:
+      friendly_name: Living room temperature
+      device_class: temperature
+      state_class: measurement
+      unit_of_measurement: "°C"
+  - entity_id: sensor.living_room_humidity
+    state: "48"
+    area_id: living_room
+    attributes:
+      friendly_name: Living room humidity
+      device_class: humidity
+      state_class: measurement
+      unit_of_measurement: "%"
+  - entity_id: sensor.bedroom_temperature
+    state: "19.2"
+    area_id: bedroom
+    attributes:
+      friendly_name: Bedroom temperature
+      device_class: temperature
+      state_class: measurement
+      unit_of_measurement: "°C"
+  - entity_id: media_player.living_room_tv
+    state: "playing"
+    area_id: living_room
+    attributes:
+      friendly_name: Living room TV
+      device_class: tv
+      volume_level: 0.3
+      is_volume_muted: false
+      media_title: Nature documentary
+      supported_features: 21437
+  - entity_id: fan.studio
+    state: "on"
+    area_id: studio
+    attributes:
+      friendly_name: Studio fan
+      percentage: 50
+      supported_features: 49
+  # Moved by the "Time of day" slider; see overlay/index.ts.
+  - entity_id: sun.sun
+    state: "above_horizon"
+    attributes:
+      friendly_name: Sun
+      elevation: 35
+      azimuth: 225
+  # Helpers. The door switch opens and closes binary_sensor.front_door.
+  - entity_id: input_number.time_of_day
+    state: "15"
+    attributes:
+      friendly_name: Time of day
+      icon: mdi:sun-clock
+      min: 0
+      max: 24
+      step: 0.5
+      mode: slider
+      unit_of_measurement: "h"
+  - entity_id: input_boolean.front_door
+    state: "off"
+    attributes:
+      friendly_name: Open the front door
+      icon: mdi:door
+
+dashboard:
+  title: Easy Floorplan demo
+  views:
+    - title: Home
+      path: home
+      type: sections
+      max_columns: 3
+      sections:
+        - type: grid
+          column_span: 2
+          cards:
+            - type: custom:easy-floorplan-card
+              grid_options: { columns: full, rows: auto }
+              width: 1000
+              height: 720
+              grid: 20
+              overlayScale: plan
+              overlayMinWidth: 640
+              defaultFloor: ground
+              showViewControls: true
+              zoomControls: true
+              wallHeight: 60
+              wallOpacity: 0.62
+              furniture3d: true
+              # The windows at the top of the plan face south.
+              north: 180
+              sunlight: true
+              sunShade: false
+              sunDimming: true
+              sunBrightnessMin: 0.4
+              historyReplay: { enabled: true, lookbackSeconds: 7200, numericSteps: 25 }
+              floors:
+                - id: ground
+                  name: Ground floor
+                  short: "G"
+                  walls:
+                    - { id: n, x1: 60, y1: 60, x2: 940, y2: 60 }
+                    - { id: e, x1: 940, y1: 60, x2: 940, y2: 660 }
+                    - { id: s, x1: 940, y1: 660, x2: 60, y2: 660 }
+                    - { id: w, x1: 60, y1: 660, x2: 60, y2: 60 }
+                    - { id: middle, x1: 580, y1: 60, x2: 580, y2: 660 }
+                    - { id: living, x1: 60, y1: 420, x2: 580, y2: 420 }
+                    - { id: kitchen, x1: 580, y1: 310, x2: 940, y2: 310 }
+                    - { id: hall, x1: 760, y1: 310, x2: 760, y2: 660 }
+                  openings:
+                    - { id: living-door, type: door, 'x': 580, 'y': 365, length: 76, angle: 90, flipV: true }
+                    - { id: studio-door, type: door, 'x': 420, 'y': 420, length: 80, angle: 0 }
+                    - { id: kitchen-passage, type: passage, 'x': 670, 'y': 310, length: 90, angle: 0 }
+                    - { id: bath-door, type: door, 'x': 760, 'y': 530, length: 74, angle: 90 }
+                    - { id: living-window, type: window, 'x': 300, 'y': 60, length: 210, angle: 0, shutterEntity: cover.living_room_blind }
+                    - { id: kitchen-window, type: window, 'x': 790, 'y': 60, length: 140, angle: 0 }
+                    - { id: studio-window, type: window, 'x': 280, 'y': 660, length: 170, angle: 0 }
+                    # Click it: a contact sensor only reports, so the tap uses the helper.
+                    - id: front-door
+                      type: door
+                      'x': 670
+                      'y': 660
+                      length: 82
+                      angle: 0
+                      entity: binary_sensor.front_door
+                      tap_action:
+                        action: perform-action
+                        perform_action: input_boolean.toggle
+                        target: { entity_id: input_boolean.front_door }
+                  areas:
+                    - id: living
+                      name: Living room
+                      haArea: living_room
+                      showName: true
+                      labelSize: 16
+                      color: "#dbe9e4"
+                      opacity: 0.35
+                      points:
+                        - { 'x': 60, 'y': 60 }
+                        - { 'x': 580, 'y': 60 }
+                        - { 'x': 580, 'y': 420 }
+                        - { 'x': 60, 'y': 420 }
+                    - id: kitchen-room
+                      name: Kitchen
+                      haArea: kitchen
+                      showName: true
+                      labelSize: 16
+                      color: "#efe7d7"
+                      opacity: 0.35
+                      points:
+                        - { 'x': 580, 'y': 60 }
+                        - { 'x': 940, 'y': 60 }
+                        - { 'x': 940, 'y': 310 }
+                        - { 'x': 580, 'y': 310 }
+                    - id: studio
+                      name: Studio
+                      haArea: studio
+                      showName: true
+                      labelSize: 16
+                      color: "#e0e8ee"
+                      opacity: 0.35
+                      points:
+                        - { 'x': 60, 'y': 420 }
+                        - { 'x': 580, 'y': 420 }
+                        - { 'x': 580, 'y': 660 }
+                        - { 'x': 60, 'y': 660 }
+                    - id: hall-room
+                      name: Hall
+                      haArea: hall
+                      showName: true
+                      labelSize: 16
+                      color: "#e6e8e2"
+                      opacity: 0.35
+                      points:
+                        - { 'x': 580, 'y': 310 }
+                        - { 'x': 760, 'y': 310 }
+                        - { 'x': 760, 'y': 660 }
+                        - { 'x': 580, 'y': 660 }
+                    - id: bath-room
+                      name: Bathroom
+                      haArea: bathroom
+                      showName: true
+                      labelSize: 16
+                      color: "#dce9ee"
+                      opacity: 0.35
+                      points:
+                        - { 'x': 760, 'y': 310 }
+                        - { 'x': 940, 'y': 310 }
+                        - { 'x': 940, 'y': 660 }
+                        - { 'x': 760, 'y': 660 }
+                  furniture:
+                    - { id: sofa, type: sofa, 'x': 245, 'y': 170, w: 220, h: 95 }
+                    - { id: coffee-table, type: table, 'x': 245, 'y': 300, w: 120, h: 65 }
+                    - { id: plant, type: plant, 'x': 110, 'y': 360, w: 45, h: 45 }
+                    - { id: tv, type: tv, 'x': 545, 'y': 220, w: 100, h: 36, angle: 90 }
+                    - { id: dining, type: roundTable, 'x': 850, 'y': 235, w: 100, h: 92 }
+                    - { id: sink, type: sink, 'x': 660, 'y': 92, w: 85, h: 52 }
+                    - { id: stove, type: stove, 'x': 895, 'y': 92, w: 70, h: 52 }
+                    - { id: desk, type: desk, 'x': 160, 'y': 530, w: 180, h: 80 }
+                    - { id: chair, type: chair, 'x': 160, 'y': 595, w: 50, h: 50 }
+                    - { id: shelf, type: bookcase, 'x': 545, 'y': 550, w: 110, h: 40, angle: 90 }
+                    - { id: stairs, type: stairs, 'x': 617, 'y': 465, w: 58, h: 145, goToFloor: up }
+                    - { id: bath, type: bathtub, 'x': 890, 'y': 405, w: 66, h: 140 }
+                    - { id: toilet, type: toilet, 'x': 885, 'y': 595, w: 46, h: 60 }
+                  items:
+                    - { id: living-ceiling, kind: light, entity: light.living_room_ceiling, 'x': 440, 'y': 140, glow: true, glowRadius: 270 }
+                    - { id: reading-lamp, kind: light, entity: light.reading_lamp, icon: "mdi:floor-lamp", 'x': 110, 'y': 230, glow: true, glowRadius: 220 }
+                    - { id: living-temperature, kind: sensor, entity: sensor.living_room_temperature, 'x': 430, 'y': 330, labelSize: 14, readings: [{ entity: sensor.living_room_humidity }] }
+                    - { id: living-blind, kind: cover, entity: cover.living_room_blind, 'x': 300, 'y': 95 }
+                    - { id: tv-player, kind: media_player, entity: media_player.living_room_tv, 'x': 500, 'y': 220 }
+                    - { id: kitchen-light, kind: light, entity: light.kitchen, 'x': 745, 'y': 125, glow: true, glowRadius: 230 }
+                    - { id: studio-light, kind: light, entity: light.studio, 'x': 400, 'y': 590, glow: true, glowRadius: 230 }
+                    - { id: studio-fan, kind: fan, entity: fan.studio, 'x': 470, 'y': 500 }
+                    - { id: hall-light, kind: light, entity: light.hall, 'x': 715, 'y': 400, glow: true, glowRadius: 170 }
+                    - { id: hall-motion, kind: binary_sensor, entity: binary_sensor.hall_motion, display: iconRipple, 'x': 710, 'y': 590 }
+                    - { id: bath-light, kind: light, entity: light.bathroom, 'x': 810, 'y': 400, glow: true, glowRadius: 170 }
+                  texts: []
+                  trackers: []
+                - id: first
+                  name: First floor
+                  short: "1"
+                  walls:
+                    - { id: n, x1: 60, y1: 60, x2: 940, y2: 60 }
+                    - { id: e, x1: 940, y1: 60, x2: 940, y2: 660 }
+                    - { id: s, x1: 940, y1: 660, x2: 60, y2: 660 }
+                    - { id: w, x1: 60, y1: 660, x2: 60, y2: 60 }
+                    - { id: middle, x1: 580, y1: 60, x2: 580, y2: 660 }
+                    - { id: bedroom, x1: 60, y1: 420, x2: 580, y2: 420 }
+                    - { id: guest, x1: 580, y1: 310, x2: 940, y2: 310 }
+                  openings:
+                    - { id: bedroom-door, type: door, 'x': 580, 'y': 365, length: 76, angle: 90, flipV: true }
+                    - { id: dressing-passage, type: passage, 'x': 420, 'y': 420, length: 80, angle: 0 }
+                    - { id: guest-door, type: door, 'x': 670, 'y': 310, length: 80, angle: 0 }
+                    - { id: bedroom-window, type: window, 'x': 300, 'y': 60, length: 210, angle: 0, shutterEntity: cover.bedroom_blind }
+                    - { id: guest-window, type: window, 'x': 790, 'y': 60, length: 140, angle: 0 }
+                    - { id: landing-window, type: window, 'x': 940, 'y': 480, length: 140, angle: 90 }
+                  areas:
+                    - id: bedroom-room
+                      name: Bedroom
+                      haArea: bedroom
+                      showName: true
+                      labelSize: 16
+                      color: "#e6dfec"
+                      opacity: 0.35
+                      points:
+                        - { 'x': 60, 'y': 60 }
+                        - { 'x': 580, 'y': 60 }
+                        - { 'x': 580, 'y': 420 }
+                        - { 'x': 60, 'y': 420 }
+                    - id: guest-room
+                      name: Guest room
+                      haArea: guest_room
+                      showName: true
+                      labelSize: 16
+                      color: "#efe7d7"
+                      opacity: 0.35
+                      points:
+                        - { 'x': 580, 'y': 60 }
+                        - { 'x': 940, 'y': 60 }
+                        - { 'x': 940, 'y': 310 }
+                        - { 'x': 580, 'y': 310 }
+                    - { id: dressing, name: Dressing room, showName: true, labelSize: 16, color: "#e0e8ee", opacity: 0.35,
+                        points: [{ 'x': 60, 'y': 420 }, { 'x': 580, 'y': 420 }, { 'x': 580, 'y': 660 }, { 'x': 60, 'y': 660 }] }
+                    - id: landing-room
+                      name: Landing
+                      haArea: landing
+                      showName: true
+                      labelSize: 16
+                      color: "#e6e8e2"
+                      opacity: 0.35
+                      points:
+                        - { 'x': 580, 'y': 310 }
+                        - { 'x': 940, 'y': 310 }
+                        - { 'x': 940, 'y': 660 }
+                        - { 'x': 580, 'y': 660 }
+                  furniture:
+                    - { id: bed, type: bed, 'x': 270, 'y': 190, w: 180, h: 200 }
+                    - { id: wardrobe, type: wardrobe, 'x': 270, 'y': 625, w: 260, h: 60 }
+                    - { id: dresser, type: dresser, 'x': 100, 'y': 540, w: 120, h: 50, angle: 90 }
+                    - { id: guest-bed, type: bed, 'x': 860, 'y': 190, w: 120, h: 170 }
+                    - { id: stairs-down, type: stairs, 'x': 617, 'y': 465, w: 58, h: 145, goToFloor: down }
+                    - { id: palm, type: indoorPalm, 'x': 890, 'y': 610, w: 50, h: 50 }
+                    - { id: landing-shelf, type: bookcase, 'x': 800, 'y': 640, w: 120, h: 36 }
+                  items:
+                    - { id: bedroom-light, kind: light, entity: light.bedroom, 'x': 450, 'y': 220, glow: true, glowRadius: 260 }
+                    - { id: bedroom-blind, kind: cover, entity: cover.bedroom_blind, 'x': 450, 'y': 95 }
+                    - { id: bedroom-temperature, kind: sensor, entity: sensor.bedroom_temperature, 'x': 120, 'y': 340, labelSize: 14 }
+                    - { id: guest-light, kind: light, entity: light.guest_room, 'x': 700, 'y': 170, glow: true, glowRadius: 210 }
+                  texts: []
+                  trackers: []
+        - type: grid
+          cards:
+            - type: markdown
+              content: |
+                ## Try Easy Floorplan
+                - Click a **light**, the **front door** or the **stairs**.
+                - Drag **Time of day** to move the sun.
+                - Switch to **3D**, or press **Replay** for the last two hours.
+                - To change the plan, press the **pencil** at the top right (on a phone, **⋮** first), then click the plan.
+
+                This home is made up and runs only in your browser. Reloading the page starts over.
+
+                [Install it](https://github.com/irori-org/easy-floorplan#installation) · Built on the Home Assistant frontend; not an official Home Assistant site.
+            - type: tile
+              entity: input_number.time_of_day
+              grid_options: { columns: full }
+              features:
+                - type: numeric-input
+                  style: slider
+            - type: tile
+              entity: input_boolean.front_door
+              grid_options: { columns: full }
+              tap_action: { action: toggle }
+            - type: tile
+              entity: cover.living_room_blind
+              grid_options: { columns: full }
+              features:
+                - type: cover-open-close
+                - type: cover-position

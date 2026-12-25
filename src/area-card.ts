@@ -1,3 +1,7 @@
+import { sourceError } from "./source-error";
+import { sourcePlanArea } from "./area-types";
+import { roomCanvas } from "./room-canvas";
+import { fitAreaOverlays } from "./area-overlay-fit";
 import type { AreaFloorplanCardConfig as FloorplanCardConfig } from "./area-types";
 /** Source ownership stays here; the full card receives an ordinary resolved drawing. */
 import { LitElement, html, css, type PropertyValues } from "lit";
@@ -11,6 +15,7 @@ export class AreaFloorplanCard extends LitElement {
   @property({ attribute: false }) public hass?: HomeAssistant;
   @state() private _error?: string;
   @state() private _config?: import("./types").FloorplanCardConfig;
+  private _stopFit?: () => void;
   private _raw?: FloorplanCardConfig;
   private _request = 0;
   private _watchRequest = 0;
@@ -29,6 +34,7 @@ export class AreaFloorplanCard extends LitElement {
   public setConfig(config: FloorplanCardConfig): void {
     if (!config?.source) throw new Error("Choose a Source view in the Area card editor or set source.view in YAML.");
     ++this._request;
+    this._stopFit?.(); this._stopFit = undefined;
     this._stopWatch();
     this._raw = structuredClone(config);
     this._config = undefined;
@@ -46,6 +52,7 @@ export class AreaFloorplanCard extends LitElement {
     super.disconnectedCallback();
     ++this._request;
     this._loading = false;
+    this._stopFit?.(); this._stopFit = undefined;
     this._stopWatch();
   }
   private _stopWatch(): void {
@@ -57,31 +64,32 @@ export class AreaFloorplanCard extends LitElement {
   private _watch(): void {
     const connection = this.hass?.connection;
     if (!this.isConnected || !this._raw || !connection || connection === this._connection) return;
+    this._stopFit?.(); this._stopFit = undefined;
     this._stopWatch();
     this._connection = connection;
     const request = ++this._watchRequest;
-    void connection.subscribeEvents((event: { data?: { url_path?: string | null } }) => {
-      if ((event.data?.url_path || null) === (this._raw?.source.dashboard || null)) void this._load();
+    void connection.subscribeEvents((event: { context?: { id?: string }; data?: { url_path?: string | null } }) => {
+      if ((event.data?.url_path || null) === (this._raw?.source.dashboard || null)) void this._load(event.context?.id || event);
     }, "lovelace_updated").then(unsubscribe => {
       if (this.isConnected && request === this._watchRequest) this._unsubscribe = unsubscribe;
       else unsubscribe();
     }).catch(() => { /* Retry and reopening remain available. */ });
   }
-  private async _load(): Promise<void> {
+  private async _load(saveEvent?: object | string): Promise<void> {
     if (!this.isConnected || !this.hass || !this._raw) return;
     if (typeof this._raw.source.view === "string" && !this._raw.source.view.trim()) return;
     const request = ++this._request, raw = this._raw;
     this._loading = true;
     this._error = undefined;
     try {
-      const resolved = await loadFloorplanSource(this.hass, raw);
+      const resolved = await loadFloorplanSource(this.hass, raw, saveEvent);
       if (request !== this._request) return;
-      const config = resolved;
+      const config = roomCanvas(resolved, sourcePlanArea(raw.source), raw);
       config.type = "custom:easy-floorplan-card";
       this._card.setConfig(config);
       this._config = config;
     } catch (error) {
-      if (request === this._request) this._error = error && typeof error === "object" && "message" in error ? String(error.message) : String(error);
+      if (request === this._request) this._error = sourceError(error);
     } finally {
       if (request === this._request) { this._loading = false; this.requestUpdate(); }
     }
@@ -91,6 +99,13 @@ export class AreaFloorplanCard extends LitElement {
       this._card.hass = this.hass;
       this._watch();
       if (!this._config && !this._loading && !this._error) void this._load();
+    }
+  }
+  protected updated(): void {
+    if (this._config && sourcePlanArea(this._raw?.source) && this.isConnected && !this._stopFit) {
+      void this._card.updateComplete.then(() => {
+        if (this.isConnected && !this._stopFit) this._stopFit = fitAreaOverlays(this._card);
+      });
     }
   }
   protected render() {

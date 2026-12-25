@@ -96,3 +96,45 @@ describe("editor side-wall toggles", () => {
     document.body.innerHTML = "";
   });
 });
+
+describe("device room migration", () => {
+  it.each([false, true])("saves planArea for legacy and multi-floor config (floors=%s)", multi => {
+    const input = config();
+    const items = [
+      { id: "old", kind: "light", entity: "light.test", x: 20, y: 20, area: "Room", tap_action: { action: "perform-action", target: { area_id: "real_ha_area" } } },
+      { id: "both", kind: "light", entity: "light.test", x: 30, y: 20, area: "Old", planArea: "New" },
+      { id: "plain", kind: "light", entity: "light.test", x: 40, y: 20 },
+      { id: "null", kind: "light", entity: "light.test", x: 40, y: 20, planArea: null, area: "Room" },
+      { id: "nullOnly", kind: "light", entity: "light.test", x: 40, y: 20, planArea: null },
+      { id: "legacy", kind: "light", entity: "light.test", x: 40, y: 20, area: null },
+    ];
+    if (multi) {
+      input.floors![0].items = items as any;
+      input.floors!.push({ ...input.floors![0], id: "f2", name: "Floor 2", items: [{ ...items[0], id: "up", area: "Upstairs" }] as any });
+    }
+    else {
+      delete input.floors;
+      input.items = items as any;
+    }
+    const before = structuredClone(input);
+    const ed = document.createElement("easy-floorplan-card-editor") as FloorplanCardEditor;
+    ed.setConfig(input);
+    let saved: any;
+    ed.addEventListener("config-changed", e => saved = (e as CustomEvent).detail.config);
+    (ed as any)._emit((ed as any)._config);
+    if (multi) {
+      expect(saved.floors[1].items[0].planArea).toBe("Upstairs");
+      expect(saved.floors[1].items[0]).not.toHaveProperty("area");
+    }
+    const output = saved.floors[0].items;
+    expect(output.map((i: any) => i.planArea)).toEqual(["Room", "New", undefined, "Room", undefined, undefined]);
+    expect(output.every((i: any) => !("area" in i))).toBe(true);
+    expect(output[4]).not.toHaveProperty("planArea");
+    expect(output[5]).not.toHaveProperty("planArea");
+    expect(output[0].tap_action.target.area_id).toBe("real_ha_area");
+    expect(input).toEqual(before);
+    ed.setConfig(saved);
+    (ed as any)._emit((ed as any)._config);
+    expect(saved.floors[0].items).toEqual(output);
+  });
+});

@@ -315,3 +315,16 @@ describe("spatial painter order (#321)", () => {
 });
 
 
+
+it("keeps a roof above furniture even when the furniture forms a depth cycle", () => {
+  const box = (x: number, y: number, w: number, h: number, z0: number, z1: number): IsoSolid => ({
+    kind: "furniture", z0, z1,
+    base: [{ x, y }, { x: x + w, y }, { x: x + w, y: y + h }, { x, y: y + h }],
+  });
+  // Each bar obscures the next along a different axis.
+  const bars = [box(0, 0, 20, 90, 30, 50), box(30, 0, 20, 20, 0, 90), box(0, 30, 90, 20, 0, 20)];
+  const roof: IsoSolid = { ...box(-500, -500, 750, 750, 100, 110), kind: "roof" };
+  for (const scene of [[roof, ...bars], [...bars].reverse().concat(roof)]) {
+    expect(sortIsoSolids(scene)[scene.length - 1]).toBe(roof);
+  }
+});

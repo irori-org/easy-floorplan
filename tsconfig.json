@@ -16,5 +16,5 @@
     // `import.meta.glob`, which bundles furniture/*.json into the card.
     "types": ["vite/client"]
   },
-  "include": ["src"]
+  "include": ["src", "demo/overlay"]
 }

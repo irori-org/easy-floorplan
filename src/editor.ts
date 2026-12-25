@@ -1,3 +1,4 @@
+import { planFinish, sideLabel, wallTextures, finish } from "./wall-finish";
 import { LitElement, html, css, svg, nothing, type TemplateResult, type PropertyValues } from "lit";
 import { customElement, property, state, query } from "lit/decorators.js";
 import { AREA_PROJECT_PAGES, PROJECT_PAGES, SELECTION_PAGES, type InspectorPage } from "./editor-navigation";
@@ -588,7 +589,7 @@ export class FloorplanCardEditor extends LitElement {
   private readonly _wallMaskId = `fp-edit-wall-mask-${FloorplanCardEditor._nextWallMaskId++}`;
 
   @property({ type: Boolean, attribute: false }) public localDevicesOnly = false;
-  @property({ attribute: false }) public inheritedItemIds: ReadonlySet<string> = new Set();
+  @property({ attribute: false }) public inheritedItemIdsByFloor: ReadonlyMap<string, ReadonlySet<string>> = new Map();
   @property({ attribute: false }) public hass?: HomeAssistant;
   /** Entity ids this plan displays; used to skip irrelevant hass updates. */
   private _watchedEntities: Set<string> = new Set();
@@ -990,7 +991,15 @@ export class FloorplanCardEditor extends LitElement {
     const base = { ...emptyConfig(config.type || "custom:easy-floorplan-card"), ...config };
     // Normalize to the floors model (migrating legacy single-floor configs) and
     // clear the legacy flat arrays so `floors` is the single source of truth.
-    const floors = getFloors(base).map((f) => structuredClone(f));
+    const floors = getFloors(base).map((f) => {
+      const floor = structuredClone(f);
+      // Only migrate the device's plan-room reference, never HA action targets.
+      floor.items = floor.items.map(({ area, planArea, ...item }) => {
+        const room = planArea ?? area;
+        return room == null ? item : { ...item, planArea: room };
+      });
+      return floor;
+    });
     this._config = {
       ...base,
       floors,
@@ -3047,9 +3056,13 @@ export class FloorplanCardEditor extends LitElement {
     this._tool = "select";
   }
 
+  private _isInheritedItem(id: string): boolean {
+    return this.localDevicesOnly && !!this.inheritedItemIdsByFloor.get(this._floor().id)?.has(id);
+  }
+
   private _hasInheritedSelection(): boolean {
     return this.localDevicesOnly && (!!this._selectedWallSegment || this._selection.some(
-      sel => sel.kind !== "item" || this.inheritedItemIds.has(sel.id)));
+      sel => sel.kind !== "item" || this._isInheritedItem(sel.id)));
   }
 
   private _deleteSelected(): void {
@@ -3373,7 +3386,7 @@ export class FloorplanCardEditor extends LitElement {
   }
 
   private _updateItem(id: string, partial: Partial<FloorItem>): void {
-    if (this.localDevicesOnly && this.inheritedItemIds.has(id)) return;
+    if (this._isInheritedItem(id)) return;
     this._commitFloor({
       items: this._floor().items.map((it) => (it.id === id ? { ...it, ...partial } : it)),
     });
@@ -4328,7 +4341,7 @@ export class FloorplanCardEditor extends LitElement {
   }
 
   private _updateItemLive(id: string, partial: Partial<FloorItem>): void {
-    if (this.localDevicesOnly && this.inheritedItemIds.has(id)) return;
+    if (this._isInheritedItem(id)) return;
     this._beginLive("item", id, partial);
     this._emitFloor({
       items: this._floor().items.map((it) => (it.id === id ? { ...it, ...partial } : it)),
@@ -6201,11 +6214,8 @@ export class FloorplanCardEditor extends LitElement {
               ${floor.furniture.map((f) => this._renderFurnitureSel(f))}
               ${renderWallMask(floor.openings, c.width, c.height, this._wallMaskId)}
               ${(() => {
-                const renderWall = (
-                  w: Wall,
-                  sideWallInfo?: { area: Area; side: RectAreaSide; edgeIndex: number; segmentIndex: number }
-                ) => this._renderWall(w, sideWallInfo);
-                return [...floor.walls, ...generatedWallSegments].map((w) => renderWall(w, sideWallInfoFor(w)));
+                return [...floor.walls, ...generatedWallSegments].map((w, index) =>
+                  this._renderWall(w, index, sideWallInfoFor(w)));
               })()}
               <!-- Room outlines, same layer position as the card so what you
                    place is what you get. Only a static borderColor draws here,
@@ -7083,6 +7093,7 @@ export class FloorplanCardEditor extends LitElement {
 
   private _renderWall(
     w: Wall,
+    index: number,
     sideWallInfo?: { area: Area; side: RectAreaSide; edgeIndex: number; segmentIndex: number }
   ): TemplateResult {
     const selected = this._isSel("wall", w.id);
@@ -7106,7 +7117,8 @@ export class FloorplanCardEditor extends LitElement {
     const segmentModifierActive = !!sideWallInfo && (this._areaEdgeModifier !== null || selectedSideWall);
     const sideIsHorizontal = Math.abs(w.y1 - w.y2) < RECT_AREA_EPSILON;
     const edgeCursorClass = sideIsHorizontal ? "ns" : "ew";
-    const style = w.divider ? dividerStrokeStyle() : wallStrokeStyle(w.thickness, w.kind);
+    const paint = planFinish(w, `${this._wallMaskId}-finish-${index}`);
+    const style = w.divider ? dividerStrokeStyle() : wallStrokeStyle(w.thickness, w.kind) + (paint?.style ?? "");
     return svg`
       <g>
         <line x1=${w.x1} y1=${w.y1} x2=${w.x2} y2=${w.y2}
@@ -7156,6 +7168,7 @@ export class FloorplanCardEditor extends LitElement {
                 e.stopPropagation();
                 this._toggleRectAreaSide(sideWallInfo.area, sideWallIndex, e);
               }} />
+        ${paint?.defs}
         <g class="fp-wall-neon"><line x1=${w.x1} y1=${w.y1} x2=${w.x2} y2=${w.y2}
             class="wall ${selected ? "selected" : ""} ${isRailing(w) ? "railing" : ""} ${sideWallInfo ? "side-wall-edge" : ""} ${edgeCursorClass}"
               mask=${`url(#${this._wallMaskId})`}
@@ -9485,6 +9498,36 @@ export class FloorplanCardEditor extends LitElement {
           const t = (patch as Partial<Wall>).thickness;
           if (!live && typeof t === "number") this._setDefaultWallThickness(t);
         })}
+        ${w.divider || isRailing(w) ? nothing : html`
+          <details class="wall-finishes">
+            <summary>Wall finishes</summary>
+            <p>Left and right follow the wall from start to end. Textures appear in 3D.</p>
+            ${(["left", "right"] as const).map(side => {
+              const colorKey = `${side}Color` as const;
+              const textureKey = `${side}Texture` as const;
+              const label = sideLabel(w, side);
+              return html`
+                ${this._renderColorRow({
+                  label: label + " color",
+                  value: w[colorKey],
+                  swatch: finish(w, side)?.color ?? "#999999",
+                  placeholder: "(default)",
+                  onLive: color => this._updateWallLive(w.id, { [colorKey]: color }),
+                  onCommit: color => this._updateWall(w.id, { [colorKey]: color }),
+                })}
+                <div class="row">
+                  <label for=${textureKey}>${label} texture</label>
+                  <select id=${textureKey} .value=${w[textureKey] ?? ""} @change=${(e: Event) => {
+                    const value = (e.target as HTMLSelectElement).value;
+                    this._updateWall(w.id, { [textureKey]: wallTextures.find(t => t === value) });
+                  }}>
+                    <option value="" ?selected=${!w[textureKey]}>Plain</option>
+                    ${wallTextures.map(t => html`<option value=${t} ?selected=${w[textureKey] === t}>
+                      ${t[0].toUpperCase() + t.slice(1)}</option>`)}
+                  </select>
+                </div>`;
+            })}
+          </details>`}
         <div class="row">
           <label>Length</label>
           <input
@@ -10243,6 +10286,7 @@ export class FloorplanCardEditor extends LitElement {
     }
     line.wall.selected {
       stroke: var(--primary-color, #03a9f4);
+      filter: drop-shadow(0 0 2px var(--primary-color, #03a9f4));
     }
     line.wall.draft {
       opacity: 0.5;

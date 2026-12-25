@@ -161,7 +161,7 @@ the sensors it finds in three places:
 | `summary.enabled` | floor | Turn this floor's summary on or off, whatever the card setting. |
 | `summary.temperatureEntity` / `humidityEntity` / `presenceEntity` | floor | Use this entity instead of the sensors found. Setting one also turns the summary on for that floor. |
 | `summary.excludeEntities` | floor | Entity ids to leave out, such as a garage thermometer. |
-| `summary.customText` | floor | Your own text, with `{temp}`, `{humidity}`, `{presence}`, `{lights}` and `{windows}` as placeholders. |
+| `summary.customText` | floor | Your own text, with `{temp}`, `{humidity}`, `{presence}`, `{lights}` and `{windows}` as placeholders. Setting it also turns the summary on for that floor. |
 
 ## 3D view
 
@@ -302,8 +302,11 @@ rooms under it, and a room to the roofs above it.
 | `elevation` | Height of the eaves. By default the roof rests on the walls |
 | `color` | Roof color (default `#8d6e63`) |
 
-For an L- or T-shaped house, draw one rectangular gable roof for each wing and let them overlap.
-The card joins them.
+For an L- or T-shaped house, draw overlapping rectangular roofs for the wings.
+Use two gables or two hips. For hips, use the same eaves elevation on both wings.
+The card trims the hidden slopes and draws a valley where the visible slopes meet.
+The ridge heights can differ. The intersection includes each roof's overhang.
+Roofs at different eaves elevations stay separate.
 
 ## The whole house in 3D
 
@@ -322,7 +325,8 @@ shadow of the building.
 
 Tap a roof to zoom into the room under it. The roof over that room is hidden until you zoom out.
 
-- Walls and roofs are drawn 2.5 times higher here than on a single floor.
+- Walls and roofs are drawn 2.5 times higher here than on a single floor. A wall with its own
+  **Height** keeps that height.
 - Parts of a basement under the floors above are hidden. A ramp or garage door outside them stays
   visible.
 - An SVG export of the outdoor floor contains that floor only, not the stacked house.
@@ -334,7 +338,7 @@ A ground floor with one roof over two rooms, and a garden with a covered patio:
 floors:
   - id: ground
     name: Ground floor
-    haFloor: '1'          # Home Assistant floor ID
+    level: 0              # Same level as the outdoor floor
     walls:
       - { id: w1, x1: 100, y1: 100, x2: 900, y2: 100 }
       - { id: w2, x1: 900, y1: 100, x2: 900, y2: 500 }
@@ -379,7 +383,7 @@ floors:
 
   - id: outside
     name: Outside & Courtyard
-    haFloor: '0'          # Base level
+    level: 0              # Base level
     isOutdoor: true       # draws the whole house in 3D
     walls:
       - { id: fence_1, x1: 0, y1: 0, x2: 1000, y2: 0 }

@@ -589,7 +589,7 @@ export class FloorplanCardEditor extends LitElement {
   private readonly _wallMaskId = `fp-edit-wall-mask-${FloorplanCardEditor._nextWallMaskId++}`;
 
   @property({ type: Boolean, attribute: false }) public localDevicesOnly = false;
-  @property({ attribute: false }) public inheritedItemIds: ReadonlySet<string> = new Set();
+  @property({ attribute: false }) public inheritedItemIdsByFloor: ReadonlyMap<string, ReadonlySet<string>> = new Map();
   @property({ attribute: false }) public hass?: HomeAssistant;
   /** Entity ids this plan displays; used to skip irrelevant hass updates. */
   private _watchedEntities: Set<string> = new Set();
@@ -3056,9 +3056,13 @@ export class FloorplanCardEditor extends LitElement {
     this._tool = "select";
   }
 
+  private _isInheritedItem(id: string): boolean {
+    return this.localDevicesOnly && !!this.inheritedItemIdsByFloor.get(this._floor().id)?.has(id);
+  }
+
   private _hasInheritedSelection(): boolean {
     return this.localDevicesOnly && (!!this._selectedWallSegment || this._selection.some(
-      sel => sel.kind !== "item" || this.inheritedItemIds.has(sel.id)));
+      sel => sel.kind !== "item" || this._isInheritedItem(sel.id)));
   }
 
   private _deleteSelected(): void {
@@ -3382,7 +3386,7 @@ export class FloorplanCardEditor extends LitElement {
   }
 
   private _updateItem(id: string, partial: Partial<FloorItem>): void {
-    if (this.localDevicesOnly && this.inheritedItemIds.has(id)) return;
+    if (this._isInheritedItem(id)) return;
     this._commitFloor({
       items: this._floor().items.map((it) => (it.id === id ? { ...it, ...partial } : it)),
     });
@@ -4337,7 +4341,7 @@ export class FloorplanCardEditor extends LitElement {
   }
 
   private _updateItemLive(id: string, partial: Partial<FloorItem>): void {
-    if (this.localDevicesOnly && this.inheritedItemIds.has(id)) return;
+    if (this._isInheritedItem(id)) return;
     this._beginLive("item", id, partial);
     this._emitFloor({
       items: this._floor().items.map((it) => (it.id === id ? { ...it, ...partial } : it)),

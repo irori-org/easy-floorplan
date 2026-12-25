@@ -40,5 +40,5 @@
     "noImplicitAny": false,
     "noEmit": true
   },
-  "include": ["vite.config.ts", "vitest.browser.config.ts", "vitest.setup.ts", "docker/*.mjs"]
+  "include": ["vite.config.ts", "vitest.browser.config.ts", "vitest.setup.ts", "docker/*.mjs", "demo/*.mjs"]
 }

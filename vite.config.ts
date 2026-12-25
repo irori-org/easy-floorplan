@@ -5,7 +5,8 @@ export default defineConfig({
     setupFiles: ["./vitest.setup.ts"],
     // `*.browser.test.ts` needs a real browser (layout, a live CTM, pointer
     // capture) and runs under vitest.browser.config.ts — see CONTRIBUTING.md.
-    exclude: [...configDefaults.exclude, "src/**/*.browser.test.ts"],
+    // `demo/.frontend` is a checkout of Home Assistant with its own tests.
+    exclude: [...configDefaults.exclude, "src/**/*.browser.test.ts", "demo/.frontend/**"],
   },
   build: {
     lib: {

@@ -6,7 +6,7 @@
 npm install
 npm run build         # bundles to dist/easy-floorplan-card.js
 npm run watch         # rebuild on change
-npm run typecheck     # src/ and Node tooling configs
+npm run typecheck     # src/, demo/ and Node tooling configs
 npm test              # node suite (jsdom where a test file opts in)
 npm run test:browser  # editor gesture tests, in headless Chromium
 npm run ha            # a real Home Assistant in Docker — see docker/README.md
@@ -20,7 +20,7 @@ release is published.
 
 | Check | Command | When |
 | --- | --- | --- |
-| Type check | `npm run typecheck` | Always. Covers `src/` (`tsconfig.json`) and root configs / `docker/*.mjs` (`tsconfig.node.json`). Add new root configs to `tsconfig.node.json` (`src/tsconfig-coverage.test.ts` catches misses). |
+| Type check | `npm run typecheck` | Always. Covers `src/` and `demo/overlay` (`tsconfig.json`), and root configs / `docker/*.mjs` / `demo/*.mjs` (`tsconfig.node.json`). Add new root configs to `tsconfig.node.json` (`src/tsconfig-coverage.test.ts` catches misses). |
 | Node tests | `npm test` | Always. Pure modules; add `// @vitest-environment jsdom` at the top of a test file if it needs a DOM. |
 | Browser tests | `npm run test:browser` | When touching editor pointer handling, SVG coordinate mapping/layout, drag queueing, or teardown. Add a `*.browser.test.ts` case for gesture bug fixes. |
 

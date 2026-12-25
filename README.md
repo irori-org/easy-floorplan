@@ -1,4 +1,10 @@
-# Easy Floorplan
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/irori-org/easy-floorplan/main/assets/easy-floorplan-banner-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/irori-org/easy-floorplan/main/assets/easy-floorplan-banner.svg">
+    <img src="https://raw.githubusercontent.com/irori-org/easy-floorplan/main/assets/easy-floorplan-banner.svg" alt="Easy Floorplan: interactive floorplan card for Home Assistant with a visual editor" width="640">
+  </picture>
+</h1>
 
 [![marketplace][marketplace-badge]](#installation)
 [![release][release-badge]][release-url]

@@ -252,6 +252,7 @@ export function collectWatchedEntities(c: FloorplanCardConfig): Set<string> {
     // without these the card never re-renders when the bound entity or condition sensor moves.
     for (const fu of f.furniture) {
       if (fu.entity) ids.add(fu.entity);
+      if (fu.screenEntity) ids.add(fu.screenEntity);
       if (fu.visibility) {
         for (const ent of collectConditionEntities(fu.visibility, fu.entity)) ids.add(ent);
       }

@@ -220,6 +220,7 @@ import {
   wallHeadroom,
   furnitureSolid,
   furnitureSectionHeight,
+  elevate,
   renderIsoSolids,
   FURNITURE_HEIGHT_FRACTION,
   OUTDOOR_WALL_HEIGHT_MULTIPLIER,
@@ -1720,6 +1721,27 @@ export class FloorplanCard extends LitElement {
     };
   }
 
+  // Keep the picture in the same depth-sorted group as the TV. The first
+  // edge of a box runs along local y=0. Seen from that side, b is on the left.
+  private _tvPicture(s: IsoSolid, entity: string, renderHass: RenderHass | undefined) {
+    const [a, b] = s.base;
+    if (s.base.length !== 4 || !a || !b || b.y - a.y <= b.x - a.x) return nothing;
+    const inset = 0.02;
+    const corner = (t: number, z: number) => elevate({
+      x: a.x + t * (b.x - a.x), y: a.y + t * (b.y - a.y),
+    }, z);
+    const top = s.z1 - inset * (s.z1 - s.z0), bottom = s.z0 + inset * (s.z1 - s.z0);
+    const corners = { tl: corner(1 - inset, top), tr: corner(inset, top), bl: corner(1 - inset, bottom) };
+    const [picture] = screenPaints({ screens: [{ entity, corners }] }, renderHass, {
+      hassUrl: this.hass?.hassUrl?.bind(this.hass),
+    });
+    if (!picture) return nothing;
+    this._screenInView.add(picture.href);
+    if (this._screenIsBlank(picture.href) !== false) return nothing;
+    return svg`<image class="fp-tv-picture" href=${picture.href} width="1" height="1"
+      preserveAspectRatio="none" transform=${picture.matrix} pointer-events="none" />`;
+  }
+
   /**
    * The isometric view's standing geometry (issue #261): walls as extruded
    * boxes, cut at their doors and lowered to a sill under their windows, and
@@ -1980,6 +2002,12 @@ export class FloorplanCard extends LitElement {
       if (solidEdges) drawing = svg`${drawing}${solidEdges(solid)}`;
       const f = solid.kind === "furniture" && solid.id ? furnitureById.get(solid.id) : undefined;
       if (c.furniture3d === true && f && solid.id && catalog[f.type]?.model3d) {
+        // The live picture is unavailable in history replay. Never draw it
+        // on a cut face or repeat it on the components of a multi-part model.
+        if (animate && !solidEdges && f.screenEntity && catalog[f.type]!.model3d!.parts.length === 1) {
+          const bounds = furnitureModelBounds(f, catalog[f.type]!.model3d!, catalog[f.type]?.elevation);
+          if (bounds.top <= sectionHeight) drawing = svg`${drawing}${this._tvPicture(solid, f.screenEntity, renderHass)}`;
+        }
         const keyboard = !modelHitIds.has(solid.id);
         modelHitIds.add(solid.id);
         let focus: SVGTemplateResult | undefined;

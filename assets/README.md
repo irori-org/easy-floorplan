@@ -13,7 +13,7 @@ All brand assets are SVG alongside the raster HACS icons (`icon.png`, `icon@2x.p
 | `easy-floorplan-lockup.svg` + `-dark` | horizontal mark + wordmark |
 | `easy-floorplan-stacked.svg` | stacked lockup |
 | `easy-floorplan-banner.svg` + `-dark` | README header, 1280×320 |
-| `easy-floorplan-og.svg` | GitHub social preview / OG card, 1200×630 |
+| `easy-floorplan-og.svg`, `easy-floorplan-og.png` | GitHub social preview / OG card, 1200×630 (GitHub accepts the PNG, not the SVG) |
 
 Tokens:
 - Day: paper `#f4f3ed` · ink `#29434c` · muted `#536b70` · accent `#007e7a` · tile `#B2DFDB` · walls `#37474F` · door `#00897B`
@@ -22,12 +22,14 @@ Tokens:
 
 ## README header
 
+The URLs are absolute because HACS shows this README and doesn't resolve relative image paths in HTML.
+
 ```md
 <h1 align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/easy-floorplan-banner-dark.svg">
-    <source media="(prefers-color-scheme: light)" srcset="assets/easy-floorplan-banner.svg">
-    <img src="assets/easy-floorplan-banner.svg" alt="Easy Floorplan: interactive floorplan card for Home Assistant with a visual editor" width="640">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/irori-org/easy-floorplan/main/assets/easy-floorplan-banner-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/irori-org/easy-floorplan/main/assets/easy-floorplan-banner.svg">
+    <img src="https://raw.githubusercontent.com/irori-org/easy-floorplan/main/assets/easy-floorplan-banner.svg" alt="Easy Floorplan: interactive floorplan card for Home Assistant with a visual editor" width="640">
   </picture>
 </h1>
 ```
@@ -35,4 +37,4 @@ Tokens:
 ## Notes
 
 - Lockups, banners, and the OG card use `<text>` with a clean system fallback stack (`Noto Sans`, `IBM Plex Sans`, `Helvetica Neue`, `Arial`). The marks, icon, and avatars are pure geometry and render identically everywhere.
-- Minimum mark size: 16px. Below that, drop the wordmark.
+- The mark works down to 16px. When a lockup gets too small to read, use the mark alone.

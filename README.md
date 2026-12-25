@@ -1,8 +1,8 @@
 <h1 align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/easy-floorplan-banner-dark.svg">
-    <source media="(prefers-color-scheme: light)" srcset="assets/easy-floorplan-banner.svg">
-    <img src="assets/easy-floorplan-banner.svg" alt="Easy Floorplan: interactive floorplan card for Home Assistant with a visual editor" width="640">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/irori-org/easy-floorplan/main/assets/easy-floorplan-banner-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/irori-org/easy-floorplan/main/assets/easy-floorplan-banner.svg">
+    <img src="https://raw.githubusercontent.com/irori-org/easy-floorplan/main/assets/easy-floorplan-banner.svg" alt="Easy Floorplan: interactive floorplan card for Home Assistant with a visual editor" width="640">
   </picture>
 </h1>
 

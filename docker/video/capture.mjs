@@ -6,7 +6,7 @@
 //
 // Environment:
 //   HA_URL        Studio Home Assistant URL (default: http://127.0.0.1:18126)
-//   HA_DASHBOARD  Dashboard path (default: /lovelace/studio)
+//   HA_DASHBOARD  Dashboard path (default: /video-studio)
 //   HA_TOKEN      Home Assistant access token (or long-lived access token)
 //   HA_AUTH_FILE  JSON file with { access_token, refresh_token? } (auto-refreshed if refresh_token is set)
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -21,7 +21,7 @@ if (!mode || !out || !['probe', 'cast'].includes(mode)) {
 mkdirSync(out, { recursive: true });
 
 const url = (process.env.HA_URL || 'http://127.0.0.1:18126').replace(/\/$/, '');
-const dashboard = process.env.HA_DASHBOARD || '/lovelace/studio';
+const dashboard = process.env.HA_DASHBOARD || '/video-studio';
 
 async function loadAuth() {
   if (process.env.HA_TOKEN) {
@@ -151,13 +151,12 @@ if (mode === 'probe') {
   await Promise.all(pending);
   writeFileSync(`${out}/manifest.json`, JSON.stringify(take));
   writeFileSync(`${out}/events.json`, (await card.locator('.debug').textContent()) || '[]');
-  console.log(
-    JSON.stringify({
-      frames: take.length,
-      seconds: (take.at(-1)?.t ?? 0) / 1000,
-      state: await card.locator('.movie').getAttribute('data-state'),
-    }),
-  );
+  const state = await card.locator('.movie').getAttribute('data-state');
+  console.log(JSON.stringify({ frames: take.length, seconds: (take.at(-1)?.t ?? 0) / 1000, state }));
+  if (state !== 'finished') {
+    console.error(`The take did not finish (state: ${state}), so do not encode it. See ${out}/events.json.`);
+    process.exitCode = 1;
+  }
 }
 
 console.log(JSON.stringify({ errors: errors.slice(0, 10) }));

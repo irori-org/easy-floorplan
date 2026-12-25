@@ -74,7 +74,10 @@ class VideoCard extends HTMLElement {
   connectedCallback() {
     if (this.shadowRoot) return;
     this.attachShadow({ mode: 'open' });
-    this.build();
+    // Home Assistant can load this file before the card bundle.
+    Promise.all(['easy-floorplan-card', 'easy-floorplan-card-editor'].map((tag) => customElements.whenDefined(tag)))
+      .then(() => this.build())
+      .catch(console.error);
   }
 
   build() {
@@ -295,7 +298,7 @@ class VideoCard extends HTMLElement {
     <div class="movie" data-state="ready">
       <div class="header">
         <div class="brand">
-          <img class="logo" src="/local/video/icon.svg" alt="">
+          <img class="logo" src="/local/icon.svg" alt="">
           <div>Easy Floorplan<small>for Home Assistant</small></div>
         </div>
         <h1></h1>
@@ -314,7 +317,7 @@ class VideoCard extends HTMLElement {
       </div>
       <pre class="debug"></pre>
       <div class="end">
-        <img src="/local/video/icon.svg" alt="">
+        <img src="/local/icon.svg" alt="">
         <b>Easy Floorplan</b>
         <span>Your home as a live floorplan for Home Assistant</span>
         <em>Available on HACS</em>
@@ -337,6 +340,7 @@ class VideoCard extends HTMLElement {
     this.$('#play').onclick = () =>
       this.run().catch((e) => {
         this.movie.dataset.state = 'error';
+        this.movie.classList.remove('recording');
         this.$('.debug').textContent = e.stack || String(e);
         console.error(e);
       });
@@ -757,6 +761,16 @@ class VideoCard extends HTMLElement {
   async run() {
     if (this.running) return;
     this.running = true;
+    try {
+      await this.playStory();
+    } finally {
+      this.running = false;
+      this.ramping = false;
+      clearInterval(this.sunHold);
+    }
+  }
+
+  async playStory() {
     this.events = [];
     this.movie.classList.add('recording');
     this.movie.classList.remove('night');
@@ -841,7 +855,6 @@ class VideoCard extends HTMLElement {
     await delay(2000);
 
     this.movie.dataset.state = 'finished';
-    this.running = false;
     clearInterval(this.sunHold);
     this.log('finished', Math.round(performance.now() - this.started));
 

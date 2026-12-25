@@ -17,6 +17,6 @@ services:
     volumes:
       - ./ha:/config
       - ./card:/config/www/video:ro
-      - ../../assets/icon.svg:/config/www/video/icon.svg:ro
+      - ../../assets/icon.svg:/config/www/icon.svg:ro
       - ${CARD_JS:-../../dist/easy-floorplan-card.js}:/config/www/easy-floorplan-card.js:ro
     network_mode: bridge

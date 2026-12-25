@@ -30,15 +30,19 @@ or rendered MP4 files are committed to Git.
    ```bash
    mkdir -p docker/video/ha
    cp docker/video/configuration.yaml docker/video/ha/configuration.yaml
-   CARD_JS=./output/easy-floorplan-card.js docker compose -f docker/video/docker-compose.yml up -d
+   docker compose -f docker/video/docker-compose.yml up -d
    ```
+
+   To record the downloaded release asset instead of your own build, put
+   `CARD_JS=./output/easy-floorplan-card.js` in front of the `docker compose` command.
 
 3. Open `http://127.0.0.1:18126`, finish onboarding, and create a long-lived access token on your
    profile page.
 4. Add two JavaScript module resources under **Settings → Dashboards → ⋮ → Resources**:
    - `/local/easy-floorplan-card.js`
    - `/local/video/story.js`
-5. Create a storage dashboard at `/lovelace/studio` in **Panel (1 card)** mode containing:
+5. Under **Settings → Dashboards**, add a new dashboard from scratch with the URL `video-studio`.
+   Set its first view to **Panel (1 card)** and add this card:
 
    ```yaml
    type: custom:easy-floorplan-video-card

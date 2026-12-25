@@ -8,6 +8,7 @@ export interface HistoryEventInput {
   timestamp: number;
   entityId: string;
   oldState: string;
+  oldAttributes?: Record<string, unknown>;
   newState: string;
   attributes?: Record<string, unknown>;
   color?: string;
@@ -284,6 +285,8 @@ export class HistoryService implements HistoryServiceLike {
         continue;
       }
 
+      // Only the first transition needs a baseline for seeks before it.
+      const firstIndex = normalized.length;
       for (let index = 1; index < states.length; index += 1) {
         const prev = states[index - 1];
         const next = states[index];
@@ -304,6 +307,7 @@ export class HistoryService implements HistoryServiceLike {
           timestamp: nextTs,
           entityId,
           oldState: prev.state ?? "unknown",
+          oldAttributes: normalized.length === firstIndex ? prev.attributes ?? {} : undefined,
           newState: next.state ?? "unknown",
           attributes: {
             ...(prev.attributes ?? {}),
@@ -360,7 +364,7 @@ export class HistoryService implements HistoryServiceLike {
 
       const firstEvent = events[0];
       if (firstEvent) {
-        states.set(entityId, this._toHassEntity(entityId, firstEvent.oldState, firstEvent.attributes, 0));
+        states.set(entityId, this._toHassEntity(entityId, firstEvent.oldState, firstEvent.oldAttributes ?? firstEvent.attributes, 0));
       }
     }
 

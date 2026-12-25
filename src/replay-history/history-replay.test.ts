@@ -5,6 +5,7 @@ import { HistoryService, type HistoryEventInput } from "./history-service";
 import { HistoryStateProvider, LiveStateProvider } from "./state-provider";
 import { HistoryTimeline } from "./history-timeline";
 import { createReplayPanelProps } from "./replay-panel";
+import { resolveOpeningAmount } from "../render";
 import { FloorplanCard } from "../floorplan-card";
 import type { HomeAssistant, HassEntity, FloorplanCardConfig } from "../types";
 import {
@@ -191,6 +192,26 @@ describe("HistoryService", () => {
 
     expect(stateAt.get("light.kitchen")?.state).toBe("off");
     expect(stateAt.get("light.kitchen")?.attributes.friendly_name).toBe("Kitchen Light");
+  });
+
+  it("keeps a replayed garage door shut until the first position change", async () => {
+    const entity = "cover.garage";
+    const door = { id: "garage", type: "door" as const, entity, x: 0, y: 0, length: 90, angle: 0 };
+    const hass = {
+      callWS: async () => ({
+        [entity]: [
+          { s: "closed", a: { current_position: 0 }, lu: 1000 },
+          { s: "open", a: { current_position: 100 }, lu: 2000 },
+        ],
+      }),
+    } as unknown as HomeAssistant;
+    const service = new HistoryService();
+    await service.loadHistory(1000, 3000, { hass, watched: [entity] });
+
+    const amountAt = (time: number) => resolveOpeningAmount(door, service.getStateAt(time).get(entity));
+    expect(amountAt(1999)).toBe(0);
+    expect(amountAt(2000)).toBe(1);
+    expect(service.getEvents()).toHaveLength(1);
   });
 
   it("reconstructs the latest state for each entity from that entity's ordered history", async () => {

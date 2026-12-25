@@ -302,8 +302,11 @@ rooms under it, and a room to the roofs above it.
 | `elevation` | Height of the eaves. By default the roof rests on the walls |
 | `color` | Roof color (default `#8d6e63`) |
 
-For an L- or T-shaped house, draw one rectangular gable roof for each wing and let them overlap.
-The card joins them.
+For an L- or T-shaped house, draw overlapping rectangular roofs for the wings.
+Use two gables or two hips. For hips, use the same eaves elevation on both wings.
+The card trims the hidden slopes and draws a valley where the visible slopes meet.
+The ridge heights can differ. The intersection includes each roof's overhang.
+Roofs at different eaves elevations stay separate.
 
 ## The whole house in 3D
 

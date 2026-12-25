@@ -129,9 +129,16 @@ to ask questions and share your setup.
 
 ## License
 
-[MIT](LICENSE)
+[MIT + No Capture (MITNC-1.1)](LICENSE): free to use, modify, share and sell, including
+commercially, for everyone except the excluded parties in section 2. Those are AI companies
+that restrict research with their public models, or limit their top models to selected
+partners, as defined there. You can still use any AI tool on it for your own purposes. This
+is a source-available license, not an OSI-approved open source one.
+
+Releases up to v3.5.0, and contributions made before the change, remain available under
+[MIT](LICENSE-MIT).
 
 [marketplace-badge]: https://img.shields.io/badge/Home%20Assistant-Marketplace-41BDF5.svg
 [release-badge]: https://img.shields.io/github/v/release/irori-org/easy-floorplan
 [release-url]: https://github.com/irori-org/easy-floorplan/releases
-[license-badge]: https://img.shields.io/github/license/irori-org/easy-floorplan
+[license-badge]: https://img.shields.io/badge/license-MITNC--1.1-lightgrey.svg

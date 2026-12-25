@@ -1210,7 +1210,7 @@ export function renderIsoSolid(s: IsoSolid, paint = s.wallFace?.finish.color): S
 
       return svg`<g class="fp-iso-solid fp-iso-roof" data-id=${id}
                     style=${style}>
-        <polygon class="fp-iso-face" points=${points(elevated)} style=${s.roofEdges ? "stroke:var(--fp-iso-color)" : nothing} />
+        <polygon class="fp-iso-face${s.roofEdges ? " fp-iso-joined" : ""}" points=${points(elevated)} />
         <polygon class="fp-iso-shade" points=${points(elevated)} opacity=${shade} />
         ${s.roofEdges?.map(i => {
           const start = elevated[i]!, end = elevated[(i + 1) % elevated.length]!;

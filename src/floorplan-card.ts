@@ -4504,6 +4504,7 @@ export class FloorplanCard extends LitElement {
       stroke-linejoin: round;
       pointer-events: none;
     }
+    .fp-iso-face.fp-iso-joined { stroke: var(--fp-iso-color, #8d6e63); }
     .fp-iso-roof.fp-iso-slab .fp-iso-face,
     .fp-iso-slab .fp-iso-face {
       stroke: none;

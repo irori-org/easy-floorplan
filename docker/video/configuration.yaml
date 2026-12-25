@@ -1,0 +1,48 @@
+homeassistant:
+  name: Easy Floorplan Studio
+  latitude: 51.5
+  longitude: -0.1
+  elevation: 10
+  unit_system: metric
+  time_zone: Europe/London
+  country: GB
+  currency: GBP
+
+frontend:
+api:
+websocket_api:
+config:
+history:
+recorder:
+  purge_keep_days: 1
+logger:
+  default: warning
+lovelace:
+  mode: storage
+demo:
+
+input_boolean:
+  front_door:
+    name: Front door
+
+input_number:
+  room_temperature:
+    name: Living room temperature
+    min: 10
+    max: 35
+    step: 0.1
+    initial: 21.4
+    unit_of_measurement: "°C"
+
+template:
+  - binary_sensor:
+      - name: Front door
+        unique_id: studio_front_door
+        device_class: door
+        state: "{{ is_state('input_boolean.front_door', 'on') }}"
+  - sensor:
+      - name: Living temperature
+        unique_id: studio_living_temperature
+        device_class: temperature
+        unit_of_measurement: "°C"
+        state: "{{ states('input_number.room_temperature') }}"

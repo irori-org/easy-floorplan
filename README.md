@@ -16,7 +16,7 @@ and control your home in 2D or 3D.
 
 <a name="what-you-can-end-up-with"></a>
 
-https://github.com/user-attachments/assets/ee1d5fb9-e40e-43af-a748-70698e2e455e
+https://github.com/user-attachments/assets/5c22b07d-0de4-4176-8827-66da7dc2eaba
 
 ## Features
 

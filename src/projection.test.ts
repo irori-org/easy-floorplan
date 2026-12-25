@@ -797,6 +797,43 @@ describe("roofSolids", () => {
     expect(solids.every((s) => s.kind === "roof")).toBe(true);
   });
 
+  describe("crossing gables", () => {
+    const gable = (id: string, x: number, y: number, w: number, h: number, height: number): Roof => ({
+      id, type: "gable", height,
+      points: [{ x, y }, { x: x + w, y }, { x: x + w, y: y + h }, { x, y: y + h }],
+    });
+    const main = gable("main", 0, 0, 600, 240, 60);
+
+    it.each([
+      ["a lower one", [gable("a", 220, 60, 160, 180, 30)]],
+      ["one of the same height", [gable("a", 220, 60, 160, 180, 60)]],
+      ["a lower one at the back", [gable("a", 220, 0, 160, 180, 30)]],
+      ["a lower one flush with the end", [gable("a", 440, 60, 160, 180, 30)]],
+      ["two of the same height", [gable("a", 50, 60, 160, 180, 60), gable("b", 350, 60, 160, 180, 60)]],
+      ["two of different heights", [gable("a", 50, 60, 160, 180, 30), gable("b", 350, 60, 160, 180, 45)]],
+    ])("leave no hole in the main roof: %s", (_, cross) => {
+      for (const turned of [false, true]) {
+        const roofs = [main, ...cross].map((r) => turned ? { ...r, points: r.points.map(({ x, y }) => ({ x: y, y: x })) } : r);
+        const area = roofSolids(roofs, mapIdentity, 60).reduce((sum, { base }) => sum + base.reduce((a, p, i) => {
+          const q = base[(i + 1) % base.length]!;
+          return a + (p.x * q.y - q.x * p.y) / 2;
+        }, 0), 0);
+        expect(area).toBeCloseTo(600 * 240);
+      }
+    });
+
+    it("outline the valleys but not the cut between two pieces of one slope", () => {
+      const edges = roofSolids([main, gable("a", 220, 60, 160, 180, 30)], mapIdentity, 60)
+        .filter((s) => s.id === "main")
+        .flatMap((s) => (s.roofEdges ?? []).map((i) => [s.vertices![i]!, s.vertices![(i + 1) % s.vertices!.length]!]
+          .sort((a, b) => b.z - a.z)));
+      const apex = { x: 300, y: 180, z: 90 };
+      expect(edges).toContainEqual([apex, { x: 220, y: 240, z: 60 }]);
+      expect(edges).toContainEqual([apex, { x: 380, y: 240, z: 60 }]);
+      expect(edges).not.toContainEqual([{ x: 300, y: 120, z: 120 }, apex]);
+    });
+  });
+
   it("sets valley point elevation from cross-gable eaves when elevations differ", () => {
     // Main gable at elevation 60, cross-gable at lower elevation 40
     const mainGable: Roof = {

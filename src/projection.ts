@@ -688,6 +688,15 @@ interface ParsedGableRoof {
   color: string;
 }
 
+/** Where a crossing gable meets the main slope: the ends of its two valleys, and where they join. */
+interface RoofNotch {
+  midU: number;
+  front: number;
+  valleyW: Pt & { z: number };
+  apex: Pt & { z: number };
+  valleyE: Pt & { z: number };
+}
+
 function generateIntersectingGables(
   main: ParsedGableRoof,
   crossList: ParsedGableRoof[],
@@ -721,6 +730,27 @@ function generateIntersectingGables(
     .filter((c) => (alongX ? c.midY : c.midX) < midVA)
     .sort((a, b) => (alongX ? a.minX - b.minX : a.minY - b.minY));
 
+  // The main slope around its crossing roofs, cut along each crossing ridge so
+  // that every piece is convex. A cut isn't a real edge, so it gets no outline.
+  const addSlope = (notches: RoofNotch[], south: boolean) => {
+    for (let i = 0; i <= notches.length; i++) {
+      const prev = notches[i - 1], next = notches[i];
+      const pts = [
+        makePt3D(prev?.midU ?? minUA, midVA, zPeakA),
+        makePt3D(next?.midU ?? maxUA, midVA, zPeakA),
+        ...(next ? [next.apex, next.valleyW] : [makePt3D(maxUA, prev!.front, z0A)]),
+        ...(prev ? [prev.valleyE, prev.apex] : [makePt3D(minUA, next!.front, z0A)]),
+      ];
+      const face = orderFace(south ? pts : pts.reverse());
+      const outline = face.flatMap((p, j) => {
+        const q = face[(j + 1) % face.length]!;
+        const [u, w] = alongX ? [p.x, q.x] : [p.y, q.y];
+        return u === w && (u === prev?.midU || u === next?.midU) ? [] : [j];
+      });
+      solids.push(createRoofFace(main.id, face, map, main.color, z0A, zPeakA, undefined, outline));
+    }
+  };
+
   // --- Process South side (v >= midVA) ---
   if (southCross.length === 0) {
     const p3 = makePt3D(maxUA, maxVA, z0A);
@@ -729,7 +759,7 @@ function generateIntersectingGables(
     const r2 = makePt3D(maxUA, midVA, zPeakA);
     solids.push(createRoofFace(main.id, orderFace([p3, p4, r1, r2]), map, main.color, z0A, zPeakA));
   } else {
-    let curU = minUA;
+    const notches: RoofNotch[] = [];
     for (const c of southCross) {
       const minUB = alongX ? c.minX : c.minY;
       const maxUB = alongX ? c.maxX : c.maxY;
@@ -751,33 +781,9 @@ function generateIntersectingGables(
       solids.push(createRoofFace(c.id, orderFace([valleyE, frontRidge, apex]), map, c.color, z0B, zPeakB));
       solids.push(createRoofFace(c.id, orderFace([valleyE, valleyW, frontRidge]), map, c.color, z0B, zPeakB));
 
-      const rW = makePt3D(curU, midVA, zPeakA);
-      const eW = makePt3D(curU, vFront, z0A);
-      solids.push(createRoofFace(main.id, orderFace([rW, apex, valleyW, eW]), map, main.color, z0A, zPeakA));
-
-      if (zPeakB < zPeakA) {
-        const rB1 = makePt3D(minUB, midVA, zPeakA);
-        const rB2 = makePt3D(maxUB, midVA, zPeakA);
-        solids.push(createRoofFace(main.id, orderFace([rB1, rB2, apex]), map, main.color, z0A, zPeakA));
-      }
-
-      curU = maxUB;
+      notches.push({ midU: midUB, front: vFront, valleyW, apex, valleyE });
     }
-    if (curU < maxUA) {
-      const lastC = southCross[southCross.length - 1]!;
-      const minULast = alongX ? lastC.minX : lastC.minY;
-      const maxULast = alongX ? lastC.maxX : lastC.maxY;
-      const midULast = (minULast + maxULast) / 2;
-      const maxVLast = alongX ? lastC.maxY : lastC.maxX;
-      const vFront = Math.max(maxVA, maxVLast);
-      const zApex = Math.min(zPeakA, lastC.zPeak);
-      const vApex = midVA + (zPeakA - zApex) / slopeA_south;
-      const apexLast = makePt3D(midULast, vApex, zApex);
-      const valleyELast = makePt3D(maxULast, vFront, lastC.z0);
-      const rE = makePt3D(maxUA, midVA, zPeakA);
-      const eE = makePt3D(maxUA, vFront, z0A);
-      solids.push(createRoofFace(main.id, orderFace([apexLast, rE, eE, valleyELast]), map, main.color, z0A, zPeakA));
-    }
+    addSlope(notches, true);
   }
 
   // --- Process North side (v < midVA) ---
@@ -788,7 +794,7 @@ function generateIntersectingGables(
     const r2 = makePt3D(maxUA, midVA, zPeakA);
     solids.push(createRoofFace(main.id, orderFace([p1, p2, r2, r1]), map, main.color, z0A, zPeakA));
   } else {
-    let curU = minUA;
+    const notches: RoofNotch[] = [];
     for (const c of northCross) {
       const minUB = alongX ? c.minX : c.minY;
       const maxUB = alongX ? c.maxX : c.maxY;
@@ -810,33 +816,9 @@ function generateIntersectingGables(
       solids.push(createRoofFace(c.id, orderFace([frontRidge, valleyE, apex]), map, c.color, z0B, zPeakB));
       solids.push(createRoofFace(c.id, orderFace([valleyW, valleyE, frontRidge]), map, c.color, z0B, zPeakB));
 
-      const rW = makePt3D(curU, midVA, zPeakA);
-      const eW = makePt3D(curU, vFront, z0A);
-      solids.push(createRoofFace(main.id, orderFace([eW, valleyW, apex, rW]), map, main.color, z0A, zPeakA));
-
-      if (zPeakB < zPeakA) {
-        const rB1 = makePt3D(minUB, midVA, zPeakA);
-        const rB2 = makePt3D(maxUB, midVA, zPeakA);
-        solids.push(createRoofFace(main.id, orderFace([rB2, rB1, apex]), map, main.color, z0A, zPeakA));
-      }
-
-      curU = maxUB;
+      notches.push({ midU: midUB, front: vFront, valleyW, apex, valleyE });
     }
-    if (curU < maxUA) {
-      const lastC = northCross[northCross.length - 1]!;
-      const minULast = alongX ? lastC.minX : lastC.minY;
-      const maxULast = alongX ? lastC.maxX : lastC.maxY;
-      const midULast = (minULast + maxULast) / 2;
-      const minVLast = alongX ? lastC.minY : lastC.minX;
-      const vFront = Math.min(minVA, minVLast);
-      const zApex = Math.min(zPeakA, lastC.zPeak);
-      const vApex = midVA - (zPeakA - zApex) / slopeA_north;
-      const apexLast = makePt3D(midULast, vApex, zApex);
-      const valleyELast = makePt3D(maxULast, vFront, lastC.z0);
-      const rE = makePt3D(maxUA, midVA, zPeakA);
-      const eE = makePt3D(maxUA, vFront, z0A);
-      solids.push(createRoofFace(main.id, orderFace([valleyELast, eE, rE, apexLast]), map, main.color, z0A, zPeakA));
-    }
+    addSlope(notches, false);
   }
 
   // --- End gable walls of main roof ---

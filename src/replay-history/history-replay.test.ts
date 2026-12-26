@@ -1312,6 +1312,29 @@ describe("FloorplanCard replay", () => {
     expect(getReplayWatchedEntities(config,"upper")).toEqual(["binary_sensor.parent","cover.other"]);
   });
 
+  it("replays the active floor's device position and visibility inputs once", () => {
+    const floor = (id: string) => ({
+      id, name: id, walls: [], openings: [], texts: [], areas: [], trackers: [], furniture: [],
+      items: [{
+        id: "badge", entity: "person.flo", x: 10, y: 20,
+        follow: { entity: `sensor.${id}_room` },
+        hideEntity: "input_boolean.hide", hideStateEntity: "input_boolean.state",
+        hideBadgeEntity: "input_boolean.badge",
+        visibility: [{ condition: "or", conditions: [
+          { condition: "state", entity: "input_boolean.hide", state: "off" },
+          { condition: "state", entity: "binary_sensor.home", state: "on" },
+        ] }],
+      }],
+    });
+    const config = {
+      type: "custom:easy-floorplan-card", floors: [floor("ground"), floor("upper")],
+    } as unknown as FloorplanCardConfig;
+    expect(getReplayWatchedEntities(config, "upper")).toEqual([
+      "binary_sensor.home", "input_boolean.badge", "input_boolean.hide",
+      "input_boolean.state", "person.flo", "sensor.upper_room",
+    ]);
+  });
+
   it("includes furniture visibility condition entities in replay scope", () => {
     const config = {
       type: "custom:easy-floorplan-card",

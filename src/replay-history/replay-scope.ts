@@ -39,6 +39,15 @@ export class ReplayScopeService {
     }
     for (const item of activeFloor.items) {
       if (item.entity) ids.add(item.entity);
+      // A badge can follow one sensor and be hidden by another. Missing
+      // inputs fall back to their live values even when the device replays.
+      if (item.follow?.entity) ids.add(item.follow.entity);
+      if (item.hideEntity) ids.add(item.hideEntity);
+      if (item.hideStateEntity) ids.add(item.hideStateEntity);
+      if (item.hideBadgeEntity) ids.add(item.hideBadgeEntity);
+      if (item.visibility) {
+        for (const ent of collectConditionEntities(item.visibility)) ids.add(ent);
+      }
       for (const reading of itemReadings(item)) {
         if (reading.entity) ids.add(reading.entity);
       }

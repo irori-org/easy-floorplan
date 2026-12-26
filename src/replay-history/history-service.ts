@@ -158,13 +158,14 @@ export class HistoryService implements HistoryServiceLike {
 
     if (!history && typeof api === "function") {
       try {
-        history = await api("GET", `history/period/${encodeURIComponent(startTime)}`, {
+        // callApi serializes its third argument as a body, which GET disallows.
+        // HA enables minimal_response and no_attributes by their presence alone.
+        const query = new URLSearchParams({
           end_time: endTime,
           filter_entity_id: watched.join(","),
-          minimal_response: false,
-          no_attributes: false,
-          significant_changes_only: false,
+          significant_changes_only: "0",
         });
+        history = await api("GET", `history/period/${encodeURIComponent(startTime)}?${query}`);
       } catch (error) {
         console.warn("[easy-floorplan] Replay REST history query failed", { startTime, endTime, watchedCount: watched.length, error });
       }
@@ -228,6 +229,12 @@ export class HistoryService implements HistoryServiceLike {
     if (Array.isArray(history)) {
       for (const entry of history) {
         if (!entry || typeof entry !== "object") continue;
+        // REST returns one array per entity, with the ID on the first state.
+        if (Array.isArray(entry)) {
+          const entityId = entry[0]?.entity_id;
+          if (typeof entityId === "string") pushStateRows(entityId, entry);
+          continue;
+        }
         const record = entry as Record<string, unknown>;
         const entityId = typeof record.entity_id === "string" ? record.entity_id : undefined;
         const states = Array.isArray(record.states) ? record.states : Array.isArray(record.history) ? record.history : [];

@@ -1438,6 +1438,40 @@ describe("FloorplanCard replay", () => {
     expect(getReplayPanelShadowRoot(card)?.querySelector(".replay-event-log")).not.toBeNull();
   });
 
+  it("sends REST history filters in the URL without a GET body", async () => {
+    const callApi = vi.fn(async (_method: string, _path: string) => ({
+      "light.kitchen": [{ state: "off", last_updated: 1000 }],
+    }));
+    const hass = { callApi } as unknown as HomeAssistant;
+    await new HistoryService().loadFromHass(hass, 1000, 2000, ["light.kitchen", "switch.hall"]);
+
+    expect(callApi).toHaveBeenCalledWith("GET", expect.any(String));
+    const url = new URL(callApi.mock.calls[0][1], "https://example.org/api/");
+    expect(decodeURIComponent(url.pathname)).toBe("/api/history/period/1970-01-01T00:16:40.000Z");
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      end_time: "1970-01-01T00:33:20.000Z",
+      filter_entity_id: "light.kitchen,switch.hall",
+      significant_changes_only: "0",
+    });
+  });
+
+  it("reads REST history grouped by entity and keeps attribute-only changes", async () => {
+    const hass = {
+      callApi: async () => [
+        [],
+        [{ entity_id: "switch.other", state: "on", last_updated: "1970-01-01T00:20:00Z" }],
+        [
+          { entity_id: "light.kitchen", state: "on", attributes: { brightness: 10 }, last_updated: "1970-01-01T00:16:40Z" },
+          { entity_id: "light.kitchen", state: "on", attributes: { brightness: 90 }, last_updated: "1970-01-01T00:25:00Z" },
+        ],
+      ],
+    } as unknown as HomeAssistant;
+    const events = await new HistoryService().loadFromHass(hass, 1000, 2000, ["light.kitchen"]);
+    expect(events).toMatchObject([
+      { entityId: "light.kitchen", timestamp: 1500, oldState: "on", newState: "on", attributes: { brightness: 90 } },
+    ]);
+  });
+
   it("accepts Home Assistant history_during_period array payloads", async () => {
     const card = document.createElement("easy-floorplan-card") as FloorplanCard;
     const now = new Date();

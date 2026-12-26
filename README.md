@@ -46,13 +46,15 @@ For Home Assistant 2026.11 or newer. Open the card in your Marketplace:
 
 Or find it yourself:
 
-1. In Home Assistant, open **Settings → Marketplace**.
+1. In Home Assistant, open **Settings → Marketplace**. The first time, read and accept
+   the warning.
 2. Search for **Easy Floorplan**, open it and select **Install**.
 3. If Home Assistant asks for a restart, restart it.
 4. Hard-refresh your browser (Cmd/Ctrl-Shift-R).
 
-The Marketplace adds the dashboard resource automatically. If you installed the card
-with HACS, it moved to the Marketplace when you updated Home Assistant.
+The Marketplace adds the dashboard resource automatically, unless you manage resources in
+YAML: then add the one shown in the install dialog yourself. If you installed the card with
+HACS, it moved to the Marketplace when you updated Home Assistant.
 
 ### HACS (before Home Assistant 2026.11)
 

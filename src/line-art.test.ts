@@ -8,6 +8,12 @@ import type { Roof } from "./types";
 
 const points = [{ x: 100, y: 100 }, { x: 700, y: 100 }, { x: 700, y: 340 }, { x: 100, y: 340 }];
 const roof = (type: Roof["type"]): Roof => ({ id: "roof", type, points, height: 60, elevation: 240 });
+// Extends to the front of the roof above, with the same height, so the two ridges meet.
+const crossing: Roof = {
+  ...roof("gable"),
+  id: "crossing",
+  points: [{ x: 320, y: 220 }, { x: 480, y: 220 }, { x: 480, y: 400 }, { x: 320, y: 400 }],
+};
 const fmt = (n: number) => Math.round(n * 1000) / 1000;
 
 function draw(solid: IsoSolid, all: IsoSolid[]) {
@@ -21,9 +27,14 @@ function draw(solid: IsoSolid, all: IsoSolid[]) {
 }
 
 describe("line-art roof outlines", () => {
-  for (const type of ["hip", "gable", "shed"] as const) {
-    it.each([0, 90, 180, 270] as PlanRotation[])(`outlines each visible ${type} face along its own corners at %s°`, (rot) => {
-      const solids = roofSolids([roof(type)], (x, y) => rotatePlanPoint(x, y, 800, 700, rot), 240);
+  for (const [name, roofs] of [
+    ["hip", [roof("hip")]],
+    ["gable", [roof("gable")]],
+    ["shed", [roof("shed")]],
+    ["crossing gable", [roof("gable"), crossing]],
+  ] as const) {
+    it.each([0, 90, 180, 270] as PlanRotation[])(`outlines each visible ${name} face along its own corners at %s°`, (rot) => {
+      const solids = roofSolids(roofs, (x, y) => rotatePlanPoint(x, y, 800, 700, rot), 240);
       let visible = 0;
       for (const solid of solids) {
         const { face, edges } = draw(solid, solids);

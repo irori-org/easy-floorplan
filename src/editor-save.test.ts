@@ -125,6 +125,31 @@ describe("applyCardConfig", () => {
     await expect(applying).resolves.toEqual({ ok: true });
   });
 
+  it("keeps later edits dirty while an earlier Apply finishes", async () => {
+    const clean = vi.fn();
+    const dialog = makeDialog({ _markDirtyStateClean: clean });
+    const original = dialog._cardConfig;
+    const applying = applyCardConfig(dialog);
+    // HA replaces the config on each config-changed event.
+    dialog._cardConfig = { type: "custom:easy-floorplan-card", width: 1200 };
+
+    expect((await applying).ok).toBe(false);
+    expect(dialog.saved).toEqual([original]);
+    expect(clean).not.toHaveBeenCalled();
+
+    await expect(applyCardConfig(dialog)).resolves.toEqual({ ok: true });
+    expect(dialog.saved).toEqual([original, dialog._cardConfig]);
+    expect(clean).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the older dirty flag set if the card changes during Apply", async () => {
+    const dialog = makeDialog({ _dirty: true });
+    const applying = applyCardConfig(dialog);
+    dialog._cardConfig = { type: "vertical-stack", cards: [] };
+    await applying;
+    expect(dialog._dirty).toBe(true);
+  });
+
   it("reports a failed dashboard write instead of claiming a save", async () => {
     const dialog = makeDialog({
       _params: {

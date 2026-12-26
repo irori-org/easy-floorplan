@@ -116,6 +116,11 @@ export async function applyCardConfig(
     const message = err instanceof Error ? err.message : String(err);
     return { ok: false, error: `Could not save — ${message}` };
   }
+  // HA replaces _cardConfig on each edit. Marking the dialog clean now
+  // would also clear the discard warning for edits made during the write.
+  if (dialog._cardConfig !== config) {
+    return { ok: false, error: "Earlier changes saved. Apply again to save your latest edits." };
+  }
   // What the dialog holds is now what's on the dashboard, so closing it must
   // not warn about unsaved changes.
   if (typeof dialog._markDirtyStateClean === "function") {

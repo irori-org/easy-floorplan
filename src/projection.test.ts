@@ -822,6 +822,32 @@ describe("roofSolids", () => {
       }
     });
 
+    it.each([440, 441, 500, -1, -60])("draws both main slope pieces with a crossing gable at x = %i", (x) => {
+      for (const turned of [false, true]) {
+        const roofs = [main, gable("a", x, 60, 160, 180, 30)].map((roof) => turned
+          ? { ...roof, points: roof.points.map(({ x, y }) => ({ x: y, y: x })) }
+          : roof);
+        const pieces = roofSolids(roofs, mapIdentity, 60).filter((s) => s.id === "main" && s.roofEdges);
+        expect(pieces).toHaveLength(2);
+        for (const piece of pieces) {
+          expect(flatten(renderIsoSolids([piece]))).toContain("fp-iso-roof");
+          for (const point of piece.base) {
+            const u = turned ? point.y : point.x;
+            expect(u).toBeGreaterThanOrEqual(0);
+            expect(u).toBeLessThanOrEqual(600);
+          }
+        }
+      }
+    });
+
+    it.each([0, 60])("ends the main slope where the valley reaches the gable wall (y = %i)", (y) => {
+      const solids = roofSolids([main, gable("a", 500, y, 160, 180, 30)], mapIdentity, 60);
+      const vertices = (id: string) => solids.filter((s) => s.id === id).flatMap((s) => s.vertices!);
+      // The wall is a quarter of the way from the crossing ridge (580) to the eave (660).
+      expect(vertices("main")).toContainEqual({ x: 600, y: y === 0 ? 45 : 195, z: 82.5 });
+      expect(vertices("a")).toContainEqual({ x: 660, y: y === 0 ? 0 : 240, z: 60 });
+    });
+
     it("outline the valleys but not the cut between two pieces of one slope", () => {
       const edges = roofSolids([main, gable("a", 220, 60, 160, 180, 30)], mapIdentity, 60)
         .filter((s) => s.id === "main")

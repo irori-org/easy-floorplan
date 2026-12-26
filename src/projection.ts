@@ -730,6 +730,21 @@ function generateIntersectingGables(
     .filter((c) => (alongX ? c.midY : c.midX) < midVA)
     .sort((a, b) => (alongX ? a.minX - b.minX : a.minY - b.minY));
 
+  // Walk from the notch apex towards a gable end. If the valley runs past
+  // the wall, stop at its intersection with the wall. Going to the eave
+  // and back would make the face cross itself and can flip its normal.
+  const slopeEnd = (notch: RoofNotch, endU: number) => {
+    const { apex, midU, front } = notch;
+    const valley = endU === minUA ? notch.valleyW : notch.valleyE;
+    const valleyU = alongX ? valley.x : valley.y;
+    if (valleyU >= minUA && valleyU <= maxUA) {
+      return [apex, valley, makePt3D(endU, front, z0A)];
+    }
+    const t = (endU - midU) / (valleyU - midU);
+    const apexV = alongX ? apex.y : apex.x;
+    return [apex, makePt3D(endU, apexV + t * (front - apexV), apex.z + t * (valley.z - apex.z))];
+  };
+
   // The main slope around its crossing roofs, cut along each crossing ridge so
   // that every piece is convex. A cut isn't a real edge, so it gets no outline.
   const addSlope = (notches: RoofNotch[], south: boolean) => {
@@ -738,9 +753,14 @@ function generateIntersectingGables(
       const pts = [
         makePt3D(prev?.midU ?? minUA, midVA, zPeakA),
         makePt3D(next?.midU ?? maxUA, midVA, zPeakA),
-        ...(next ? [next.apex, next.valleyW] : [makePt3D(maxUA, prev!.front, z0A)]),
-        ...(prev ? [prev.valleyE, prev.apex] : [makePt3D(minUA, next!.front, z0A)]),
       ];
+      if (prev && next) {
+        pts.push(next.apex, next.valleyW, prev.valleyE, prev.apex);
+      } else if (next) {
+        pts.push(...slopeEnd(next, minUA));
+      } else if (prev) {
+        pts.push(...slopeEnd(prev, maxUA).reverse());
+      }
       const face = orderFace(south ? pts : pts.reverse());
       const outline = face.flatMap((p, j) => {
         const q = face[(j + 1) % face.length]!;

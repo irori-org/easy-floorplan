@@ -8,7 +8,7 @@
  * its tooltip. The editor is mounted inside a stand-in for HA's dialog, behind
  * a shadow root as in Home Assistant, so the ancestor walk is the real one.
  */
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import "./editor";
 import type { FloorplanCardEditor } from "./editor";
 import { APPLY_NEW_CARD } from "./editor-save";
@@ -51,7 +51,7 @@ async function mountInDialog(isNew: boolean) {
   shadow.appendChild(ed);
   await ed.updateComplete;
   const button = () => ed.shadowRoot!.querySelector<HTMLButtonElement>(".apply-btn")!;
-  return { ed, button, saved };
+  return { ed, button, saved, dialog };
 }
 
 describe("Apply on a new card", () => {
@@ -63,6 +63,22 @@ describe("Apply on a new card", () => {
     const { button } = await mountInDialog(true);
     expect(button().disabled).toBe(true);
     expect(button().title).toBe(APPLY_NEW_CARD);
+  });
+
+  it("does not show Saved for an edit made while Apply was in flight", async () => {
+    const { ed, button, dialog } = await mountInDialog(false);
+    let finish!: () => void;
+    const pending = new Promise<void>((resolve) => { finish = resolve; });
+    const save = vi.fn(() => pending);
+    dialog._params.saveCardConfig = save;
+    button().click();
+    await vi.waitFor(() => expect(save).toHaveBeenCalledWith(CONFIG));
+
+    dialog._cardConfig = { ...CONFIG, width: 1200 };
+    finish();
+    await vi.waitFor(() => expect(button().disabled).toBe(false));
+    expect(button().textContent?.trim()).toBe("Apply");
+    expect(ed.shadowRoot!.querySelector(".apply-error")?.textContent).toContain("Apply again");
   });
 
   it("is enabled on a card already on the dashboard, and saves", async () => {

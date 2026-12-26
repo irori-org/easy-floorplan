@@ -303,13 +303,13 @@ function floorMemoryKey(floors: readonly Floor[]): string {
   return floors.map((f) => f.id).join("|");
 }
 
-/** How long an overlay (Floor.overlays) takes to fade in or out. */
 /** Blank-capture results kept for pictures no longer on screen (Floor.screens). */
 const SCREEN_CACHE = 32;
 /** The animation class of a light-layer paint (FloorLightLayer.pulse / flicker). */
 function motionClass(p: { pulse?: boolean; flicker?: boolean }): string {
   return p.pulse ? "fp-pulse" : p.flicker ? "fp-flicker" : "";
 }
+/** How long an overlay (Floor.overlays) takes to fade in or out. */
 const OVERLAY_FADE_MS = 600;
 /**
  * Light layers add with `mix-blend-mode: plus-lighter`. A browser without it

@@ -147,6 +147,16 @@ A locked element:
 
 Pasted copies are never locked. Locking only affects the editor; the card ignores it.
 
+### Lock all
+
+The padlock next to Undo/Redo in the toolbar locks everything at once — handy on a phone,
+where a tap to select easily turns into a drag. While it is on, every element selects and
+edits as a locked one does, but nothing drags, resizes or nudges — the floor switcher
+included. It writes nothing into
+the YAML and leaves each element's own `locked` alone, so turning it off restores exactly
+what was there. The toggle is remembered per browser, so a phone can stay locked while a
+desktop stays unlocked.
+
 ## Tracing over an existing plan
 
 Open **Project → Plan → Trace template** and choose **Load PDF or image…**.

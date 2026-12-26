@@ -43,6 +43,8 @@ export interface CardEditDialog extends AncestorNode {
   };
   /** The card config the dialog holds right now, ours included. */
   _cardConfig?: unknown;
+  /** Updates the tracked value without replacing the card in the editor. */
+  _updateDirtyState?: (config: unknown) => void;
   /** Current HA: re-baselines the dirty tracking after a save. */
   _markDirtyStateClean?: () => void;
   /** Older HA: the same thing as a plain flag. */
@@ -104,6 +106,7 @@ export async function applyCardConfig(
   const dialog = findCardEditDialog(start);
   if (!dialog) return { ok: false, error: APPLY_UNAVAILABLE };
   if (dialog._params?.isNew) return { ok: false, error: APPLY_NEW_CARD };
+  const params = dialog._params!;
   const config = dialog._cardConfig;
   if (!config || typeof config !== "object") {
     return { ok: false, error: APPLY_UNAVAILABLE };
@@ -111,14 +114,30 @@ export async function applyCardConfig(
   try {
     // The callback is async in every HA that has it; await it so a failed
     // dashboard write is reported instead of read as a save.
-    await dialog._params!.saveCardConfig!(config);
+    await params.saveCardConfig!(config);
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     return { ok: false, error: `Could not save — ${message}` };
   }
-  // HA replaces _cardConfig on each edit. Marking the dialog clean now
-  // would also clear the discard warning for edits made during the write.
-  if (dialog._cardConfig !== config) {
+  // The same dialog element can be reopened for a different card.
+  if (dialog._params !== params) return { ok: true };
+
+  const current = dialog._cardConfig;
+  if (current !== config) {
+    // HA snapshots the tracked value when marking it clean. Give it the
+    // saved config first, then compare the edits made during the write.
+    if (
+      current && typeof current === "object" &&
+      typeof dialog._updateDirtyState === "function" &&
+      typeof dialog._markDirtyStateClean === "function"
+    ) {
+      dialog._updateDirtyState(config);
+      try {
+        dialog._markDirtyStateClean();
+      } finally {
+        dialog._updateDirtyState(current);
+      }
+    }
     return { ok: false, error: "Earlier changes saved. Apply again to save your latest edits." };
   }
   // What the dialog holds is now what's on the dashboard, so closing it must

@@ -3,7 +3,7 @@
  * sits in the room the sensor names, moves when it changes, and is not drawn
  * while the sensor names no room. Placement maths is in follow-room.test.ts.
  */
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import "./floorplan-card";
 import type { FloorplanCard } from "./floorplan-card";
 import type { FloorplanCardConfig } from "./types";
@@ -40,6 +40,35 @@ afterEach(() => {
 });
 
 describe("follow a room", () => {
+  it("tracks the recorded room during replay and returns to the live room on close", async () => {
+    const card = document.createElement("easy-floorplan-card") as FloorplanCard;
+    card.setConfig({ ...config(), historyReplay: { enabled: true } });
+    card.hass = Object.assign(hass("Guest Room")!, {
+      callWS: async ({ entity_ids, start_time }: { entity_ids: string[]; start_time: string }) => {
+        const start = Date.parse(start_time) / 1000;
+        return Object.fromEntries(entity_ids.map((id) => [id, id === "sensor.flo_area"
+          ? [{ s: "Kitchen", lu: start }, { s: "Guest Room", lu: start + 60 }]
+          : [{ s: "home", lu: start }]]));
+      },
+    });
+    document.body.append(card);
+    await card.updateComplete;
+    const left = () => parseFloat(card.shadowRoot!.querySelector<HTMLElement>(".item.following")!.style.left);
+    const panel = card.shadowRoot!.querySelector("easy-floorplan-replay-panel")!;
+    await panel.updateComplete;
+    const click = (selector: string) => panel.shadowRoot!.querySelector<HTMLButtonElement>(selector)!.click();
+
+    expect(left()).toBeCloseTo(62.5, 0);
+    click(".replay-show-toggle");
+    await vi.waitFor(() => expect(left()).toBeCloseTo(12.5, 0));
+    click('[aria-label="Step forward one event"]');
+    await vi.waitFor(() => expect(left()).toBeCloseTo(62.5, 0));
+    click('[aria-label="Step back one event"]');
+    await vi.waitFor(() => expect(left()).toBeCloseTo(12.5, 0));
+    click(".replay-hide-toggle");
+    await vi.waitFor(() => expect(left()).toBeCloseTo(62.5, 0));
+  });
+
   it("sits in the named room, moves with the sensor, and hides when no room is named", async () => {
     const card = document.createElement("easy-floorplan-card") as FloorplanCard;
     card.setConfig(config());

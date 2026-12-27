@@ -243,6 +243,7 @@ import {
 } from "./area-push-tools";
 import { FrameCoalescer, rafScheduler } from "./frame-coalescer";
 import { applyCardConfig, isNewCard, APPLY_NEW_CARD } from "./editor-save";
+import { NewPlanDraft } from "./editor-draft";
 import type { AreaEntityScope } from "./editor-forms";
 import {
   mergeRectAreaSide,
@@ -729,6 +730,7 @@ export class FloorplanCardEditor extends LitElement {
    * the editor connects and on each config it is handed.
    */
   @state() private _cardIsNew = false;
+  private _newPlan?: NewPlanDraft;
   /**
    * The opening tool whose last click found no wall in reach (issue #428), so
    * the context bar can say so. Cleared by the next placement or tool change.
@@ -1044,7 +1046,7 @@ export class FloorplanCardEditor extends LitElement {
   protected shouldUpdate(changed: PropertyValues): boolean {
     if (!(changed.size === 1 && changed.has("hass"))) return true;
     const prev = changed.get("hass") as HomeAssistant | undefined;
-    if (!prev || !this.hass) return true;
+    if (!prev || !this.hass || prev.user?.id !== this.hass.user?.id) return true;
     // The HA-floor link select reads the floor registry.
     const floorsOf = (h: HomeAssistant) => (h as { floors?: unknown }).floors;
     if (floorsOf(prev) !== floorsOf(this.hass)) return true;
@@ -1281,6 +1283,9 @@ export class FloorplanCardEditor extends LitElement {
   };
 
   protected willUpdate(changed: PropertyValues): void {
+    const user = this.hass?.user?.id;
+    this._newPlan = this._cardIsNew && user && !this.localDevicesOnly
+      ? NewPlanDraft.open(this, user) : undefined;
     if (changed.has("_tool") && this._openingMiss !== this._tool) this._openingMiss = null;
     const previousConfig = changed.get("_config") as FloorplanCardConfig | undefined;
     if (previousConfig && this._fitToViewport &&
@@ -1607,9 +1612,20 @@ export class FloorplanCardEditor extends LitElement {
     // edit looked like an external YAML change, and the undo stack was cleared
     // on every keystroke (issue #257).
     this._lastEmitted = structuredClone(out);
+    this._newPlan?.write(out);
     this.dispatchEvent(
       new CustomEvent("config-changed", { detail: { config: out }, bubbles: true, composed: true })
     );
+  }
+
+  private _restoreDraft(): void {
+    const draft = this._newPlan;
+    if (!draft?.pending) return;
+    const config = draft.pending;
+    draft.pending = undefined;
+    this._pushHistory();
+    this.setConfig(config);
+    this._emit(this._config);
   }
 
   /** Key of the in-progress live-edit burst (one history snapshot per burst). */
@@ -1713,6 +1729,7 @@ export class FloorplanCardEditor extends LitElement {
   // ---- keyboard nudging ---------------------------------------------------
 
   private _handleKeyDown(ev: KeyboardEvent): void {
+    if (this._newPlan?.pending) return;
     this._areaEdgeModifier = ev.shiftKey ? "join" : ev.ctrlKey || ev.metaKey ? "split" : null;
     // The listener is on `window` (capture phase) so HA's dialog can't swallow
     // arrow keys before we see them — the canvas itself isn't focusable. But
@@ -5732,7 +5749,19 @@ export class FloorplanCardEditor extends LitElement {
               }}
             ></div>`
           : nothing}
-        <div class="toolbar">
+        ${this._newPlan?.pending ? html`
+          <div class="draft-notice" role="group" aria-label="Draft recovery">
+            <span><strong>Unsaved floor plan</strong><br>
+              On this device · ${new Date(this._newPlan.savedAt!).toLocaleString()}</span>
+            <button class="active" aria-label="Restore draft" @click=${this._restoreDraft}>Restore draft</button>
+            <button aria-label="Discard draft" @click=${() => {
+              this._newPlan?.discard();
+              this.requestUpdate();
+            }}>Discard draft</button>
+          </div>` : nothing}
+        ${this._newPlan?.warning ? html`
+          <div class="draft-notice" role="alert">${this._newPlan.warning}</div>` : nothing}
+        <div class="toolbar" ?inert=${!!this._newPlan?.pending}>
           <div class="editor-brand">
             <ha-icon icon="mdi:floor-plan"></ha-icon>
             <strong>${c.title || "Untitled plan"}</strong>
@@ -5816,7 +5845,7 @@ export class FloorplanCardEditor extends LitElement {
 
         </div>
 
-        <div class="workspace">
+        <div class="workspace" ?inert=${!!this._newPlan?.pending}>
           <!-- Tools — modes; exactly one is active at a time -->
           <nav class="tool-rail" aria-label="Drawing tools">
             ${(this.localDevicesOnly ? ["select"] as const : TOOLS).map(

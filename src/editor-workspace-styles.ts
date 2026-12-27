@@ -38,6 +38,22 @@ export const editorWorkspaceStyles = css`
     background: color-mix(in srgb, var(--editor-accent) 12%, var(--editor-paper));
     border-color: color-mix(in srgb, var(--editor-accent) 35%, var(--editor-line));
   }
+  .draft-notice {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 12px;
+    background: var(--editor-ground);
+    border-radius: 12px 12px 0 0;
+  }
+  .draft-notice span { flex: 1 1 220px; }
+  .draft-notice button { padding: 6px 10px; }
+  .draft-notice button.active { color: var(--editor-ink); }
+  @container workspace (max-width: 480px) {
+    .draft-notice span { flex-basis: 100%; }
+    .draft-notice button { flex: 1; min-height: 44px; }
+  }
   .toolbar {
     display: flex;
     align-items: center;

@@ -108,6 +108,17 @@ It needs Home Assistant 2025.3 or newer; on older versions the button explains t
 **Save** still works. Use **Save** when you are ready to close the card editor. On a card
 you are still adding, Apply stays disabled until you have saved the card once.
 
+When you start a new Easy Floorplan card, the visual editor keeps a draft on this
+device. If you close it by mistake, add Easy Floorplan again in the same dashboard
+view, using the same Home Assistant account and browser or app. Choose **Restore
+draft** to continue or **Discard draft** to start over. Restoring doesn't change
+the dashboard. Use **Save** to add the card and clear the draft.
+
+There is one draft per account and view in browser storage. It includes the plan
+and its settings, doesn't sync between devices, and is ignored and removed on
+reopening after seven days without edits. Clearing site data also removes it.
+Drafts don't cover existing cards, cards inside stacks, or the Area card.
+
 ## Plan check
 
 The editor checks the active floor's walls as you work and flags two mistakes that

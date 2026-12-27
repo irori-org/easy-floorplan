@@ -31,6 +31,34 @@ describe("YAML coordinates (#312)", () => {
       expect(config.openings![0].y).toBe(141);
       expect(() => document.createElement(tag).setConfig(config)).not.toThrow();
     });
+    it(`${tag} identifies a misparsed roof or panel y before rendering`, () => {
+      const roof = parse(`type: custom:easy-floorplan-card
+width: 400
+height: 300
+floors:
+  - id: f1
+    roofs:
+      - id: r1
+        type: gable
+        height: 60
+        points:
+          - { x: 0, y: 0 }
+          - { x: 40, y: 0 }
+          - { x: 40, y: 30 }
+`);
+      expect(() => document.createElement(tag).setConfig(roof)).toThrow(/floors\[0\]\.roofs\[0\]\.points\[0\]\.y.*Replace the "true" key.*'y'/);
+      const panel = parse(`type: custom:easy-floorplan-card
+width: 400
+height: 300
+floors:
+  - id: f1
+    panels:
+      - id: p1
+        x: 10
+        y: 20
+`);
+      expect(() => document.createElement(tag).setConfig(panel)).toThrow(/floors\[0\]\.panels\[0\]\.y.*Replace the "true" key.*'y'/);
+    });
   }
 
   it("explains why quoted uppercase Y still is not a coordinate", () => {
@@ -54,6 +82,20 @@ describe("YAML coordinates (#312)", () => {
     const c = { type: "custom:easy-floorplan-card", areas: [{ points: [{ x: 1, true: 2 }] }] } as unknown as FloorplanCardConfig;
     expect(() => validateYCoordinates(c)).toThrow("areas[0].points[0].y");
     expect(() => validateYCoordinates({ ...c, areas: [], floorSwitcher: { x: 1, true: 2 } } as unknown as FloorplanCardConfig)).toThrow("floorSwitcher.y");
+  });
+  it("checks roof vertices on every floor and in a legacy plan", () => {
+    const floored = { type: "custom:easy-floorplan-card", floors: [{ id: "first" }, { id: "second", roofs: [{ points: [{ x: 1, true: 2 }] }] }] } as unknown as FloorplanCardConfig;
+    expect(() => validateYCoordinates(floored)).toThrow("floors[1].roofs[0].points[0].y");
+    const legacy = { type: "custom:easy-floorplan-card", roofs: [{ points: [{ x: 1, true: 2 }] }] } as unknown as FloorplanCardConfig;
+    expect(() => validateYCoordinates(legacy)).toThrow("roofs[0].points[0].y");
+  });
+  it("checks callout panel positions and optional anchors", () => {
+    const floored = { type: "custom:easy-floorplan-card", floors: [{ id: "first" }, { id: "second", panels: [{ x: 10, true: 20 }] }] } as unknown as FloorplanCardConfig;
+    expect(() => validateYCoordinates(floored)).toThrow("floors[1].panels[0].y");
+    const anchored = { type: "custom:easy-floorplan-card", panels: [{ x: 10, y: 20, anchor: { x: 1, true: 2 } }] } as unknown as FloorplanCardConfig;
+    expect(() => validateYCoordinates(anchored)).toThrow("panels[0].anchor.y");
+    const intact = { type: "custom:easy-floorplan-card", panels: [{ x: 10, y: 20 }] } as unknown as FloorplanCardConfig;
+    expect(() => validateYCoordinates(intact)).not.toThrow();
   });
   it("ignores unused legacy arrays and arbitrary action payloads", () => {
     const c = { type: "custom:easy-floorplan-card", floors: [{ id: "up", items: [{ x: 0, y: 0, tap_action: { data: { Y: 1 } } }] }], openings: [{ true: 141 }] } as unknown as FloorplanCardConfig;

@@ -8,7 +8,8 @@ Back to the [README](../README.md).
 ## Writing coordinates in YAML
 
 Quote the lowercase **key** `'y'` wherever you write a coordinate, including
-openings, devices, furniture, text, trackers, area points and the floor switcher:
+openings, devices, furniture, text, trackers, area points, roof points, callout
+panels, panel anchors and the floor switcher:
 
 ```yaml
 'x': 480

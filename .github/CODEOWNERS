@@ -4,6 +4,7 @@
 /.github/           @nicosandller @larsalthof @superflyer11
 /package.json       @nicosandller @larsalthof @superflyer11
 /package-lock.json  @nicosandller @larsalthof @superflyer11
+/hacs.json          @nicosandller @larsalthof @superflyer11
 /vite.config.ts     @nicosandller @larsalthof @superflyer11
 /vitest*.ts         @nicosandller @larsalthof @superflyer11
 /tsconfig*.json     @nicosandller @larsalthof @superflyer11

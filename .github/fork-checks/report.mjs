@@ -1,4 +1,5 @@
-// Advisory fork check reporter for first-time contributor pull requests.
+// Advisory fork check reporter for fork pull requests whose upstream Validate
+// workflow is held for maintainer approval (`action_required`).
 //
 // Reads the Validate workflow's `build` and `browser-tests` check runs on the
 // contributor's fork for the PR's current head commit and maintains one
@@ -12,13 +13,12 @@ import { pathToFileURL } from "node:url";
 export const COMMENT_MARKER = "<!-- easy-floorplan-fork-checks -->";
 export const COMMENT_AUTHOR = "github-actions[bot]";
 
-// Job names from `.github/workflows/validate.yml` that verify PR code on a fork.
-// `validate-hacs` validates the repository and release assets, so it is omitted.
+// Matches `name:` and job IDs in `.github/workflows/validate.yml`.
+// `validate-hacs` checks the repository and release assets, so it is omitted.
+export const VALIDATE_WORKFLOW_NAME = "Validate";
 export const TRACKED_CHECKS = ["build", "browser-tests"];
 
-// Author associations whose PR workflow runs wait for maintainer approval under
-// GitHub's default first-time contributor policy.
-const FIRST_TIME_ROLES = new Set(["FIRST_TIME_CONTRIBUTOR", "FIRST_TIMER", "NONE"]);
+const DEFAULT_RETRY_DELAYS_MS = [3000, 5000, 7000];
 
 /**
  * Strip control characters and backticks so untrusted branch or repository
@@ -48,11 +48,10 @@ export function safeGitHubUrl(raw) {
   }
 }
 
-export function isEligible(pr) {
+export function isForkPullRequest(pr) {
   return (
     pr?.state === "open" &&
     pr.user?.type !== "Bot" &&
-    FIRST_TIME_ROLES.has(pr.author_association) &&
     Boolean(pr.head?.repo?.full_name) &&
     pr.head.repo.full_name !== pr.base?.repo?.full_name
   );
@@ -71,6 +70,26 @@ export function pickLatestActionsRun(runs) {
     }
   }
   return newest;
+}
+
+export function pickLatestWorkflowRun(runs, workflowName = VALIDATE_WORKFLOW_NAME) {
+  let newest = null;
+  for (const run of runs ?? []) {
+    if (run?.name !== workflowName) continue;
+    if (!newest || Number(run.id) > Number(newest.id)) {
+      newest = run;
+    }
+  }
+  return newest;
+}
+
+export function classifyUpstreamValidate(runs) {
+  const latest = pickLatestWorkflowRun(runs, VALIDATE_WORKFLOW_NAME);
+  if (!latest) return "missing";
+  if (latest.status === "action_required" || latest.conclusion === "action_required") {
+    return "held";
+  }
+  return "running";
 }
 
 export function evaluateCheckRun(name, runs) {
@@ -131,7 +150,7 @@ export function formatComment(repo, pr, result) {
       COMMENT_MARKER,
       `### Fork checks (\`${sha}\`)`,
       "",
-      `Upstream checks have started for \`${sha}\`, so fork check reporting is no longer needed for this commit.`,
+      `Upstream checks are running for \`${sha}\`, so fork check reporting is no longer needed for this commit.`,
       "",
     ].join("\n");
   }
@@ -163,7 +182,7 @@ export function formatComment(repo, pr, result) {
     );
   } else {
     lines.push(
-      `GitHub holds upstream checks on a first pull request until a maintainer approves them. You can run **Validate** on your fork for \`${sha}\` to catch failures before the first review.`,
+      `GitHub is holding upstream checks for \`${sha}\` until a maintainer approves them. You can run **Validate** on your fork to catch failures before the first review.`,
     );
   }
 
@@ -274,6 +293,8 @@ export function parseNextLink(linkHeader) {
   return null;
 }
 
+const defaultSleep = (ms) => new Promise((resolveTimer) => setTimeout(resolveTimer, ms));
+
 async function fetchCheckRuns(api, repository, sha, checkName) {
   const query = new URLSearchParams({
     check_name: checkName,
@@ -284,14 +305,27 @@ async function fetchCheckRuns(api, repository, sha, checkName) {
   return page?.check_runs ?? [];
 }
 
-async function ranUpstream(api, repo, sha) {
-  for (const name of TRACKED_CHECKS) {
-    const runs = await fetchCheckRuns(api, repo, sha, name);
-    if (runs.some((run) => run?.app?.slug === "github-actions" && Boolean(run.started_at))) {
-      return true;
+async function fetchUpstreamValidateRuns(api, repo, sha) {
+  const query = new URLSearchParams({
+    head_sha: sha,
+    event: "pull_request",
+    per_page: "100",
+  });
+  const page = await api.request(`repos/${repo}/actions/runs?${query}`);
+  return page?.workflow_runs ?? [];
+}
+
+export async function detectUpstreamValidateState(api, repo, sha, options = {}) {
+  const { retryDelaysMs = [], sleep = defaultSleep } = options;
+  for (let attempt = 0; attempt <= retryDelaysMs.length; attempt += 1) {
+    const runs = await fetchUpstreamValidateRuns(api, repo, sha);
+    const state = classifyUpstreamValidate(runs);
+    if (state !== "missing" || attempt === retryDelaysMs.length) {
+      return state;
     }
+    await sleep(retryDelaysMs[attempt]);
   }
-  return false;
+  return "missing";
 }
 
 async function findOwnComment(api, repo, prNumber) {
@@ -309,35 +343,23 @@ async function findOwnComment(api, repo, prNumber) {
 }
 
 export async function reconcilePullRequest(api, repo, listed, options = {}) {
-  const { alwaysCheckExisting = false } = options;
-  if (!isEligible(listed) && !alwaysCheckExisting) return null;
+  const { retryDelaysMs = [], sleep = defaultSleep } = options;
+  // On sweeps `listed` is a full PR summary; on manual `pr_number` dispatch it
+  // only has `{ number }`, so fetch the live PR when `state` is absent.
+  if (listed?.state !== undefined && !isForkPullRequest(listed)) return null;
 
   const pr = await api.request(`repos/${repo}/pulls/${listed.number}`);
-  if (pr?.state !== "open" || pr.user?.type === "Bot") return null;
+  if (!isForkPullRequest(pr)) return null;
 
-  const eligible = isEligible(pr);
-  const sha = pr.head?.sha ?? "";
+  const sha = pr.head.sha;
+  const upstreamState = await detectUpstreamValidateState(api, repo, sha, {
+    retryDelaysMs,
+    sleep,
+  });
 
-  if (!eligible) {
-    if (
-      !alwaysCheckExisting ||
-      !pr.head?.repo?.full_name ||
-      pr.head.repo.full_name === pr.base?.repo?.full_name
-    ) {
-      return null;
-    }
-    const own = await findOwnComment(api, repo, pr.number);
-    if (!own) return null;
-    const body = formatComment(repo, pr, { state: "upstream", checks: [] });
-    if (own.body === body) return { state: "upstream", sha, action: "unchanged" };
-    await api.request(`repos/${repo}/issues/comments/${own.id}`, {
-      method: "PATCH",
-      data: { body },
-    });
-    return { state: "upstream", sha, action: "updated" };
-  }
+  if (upstreamState === "missing") return null;
 
-  if (await ranUpstream(api, repo, sha)) {
+  if (upstreamState === "running") {
     const own = await findOwnComment(api, repo, pr.number);
     if (!own) return { state: "upstream", sha, action: "skipped" };
     const body = formatComment(repo, pr, { state: "upstream", checks: [] });
@@ -386,6 +408,7 @@ export async function reconcilePullRequest(api, repo, listed, options = {}) {
 export async function main(options = {}) {
   const env = options.env ?? process.env;
   const api = options.api ?? new GitHubClient(env.GH_TOKEN);
+  const sleep = options.sleep ?? defaultSleep;
   const repo = env.GITHUB_REPOSITORY;
   if (!repo) throw new Error("GITHUB_REPOSITORY is required");
 
@@ -394,18 +417,17 @@ export async function main(options = {}) {
     : {};
 
   let targets = [];
-  let alwaysCheckExisting = false;
+  let retryDelaysMs = [];
 
   if (event.pull_request) {
     targets = [event.pull_request];
-    alwaysCheckExisting = true;
+    retryDelaysMs = options.retryDelaysMs ?? DEFAULT_RETRY_DELAYS_MS;
   } else if (event.inputs?.pr_number && String(event.inputs.pr_number).trim() !== "") {
     const rawNumber = String(event.inputs.pr_number).trim();
     if (!/^\d+$/.test(rawNumber)) {
       throw new Error(`Invalid pr_number input: ${sanitizeInline(rawNumber)}`);
     }
     targets = [{ number: Number(rawNumber) }];
-    alwaysCheckExisting = true;
   } else {
     targets = await api.request(`repos/${repo}/pulls?state=open&per_page=100`, {
       paginate: true,
@@ -415,7 +437,7 @@ export async function main(options = {}) {
   let failed = 0;
   for (const pr of targets) {
     try {
-      const outcome = await reconcilePullRequest(api, repo, pr, { alwaysCheckExisting });
+      const outcome = await reconcilePullRequest(api, repo, pr, { retryDelaysMs, sleep });
       if (outcome) {
         console.log(`#${pr.number} ${outcome.sha.slice(0, 7)}: ${outcome.state} (${outcome.action})`);
       }

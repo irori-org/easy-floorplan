@@ -1,9 +1,14 @@
 name: Fork checks
 
-# GitHub holds a first-time contributor's workflow runs until a maintainer
-# approves them. This advisory workflow reads the Validate job results
-# (`build` and `browser-tests`) from the contributor's fork for the pull
-# request's latest commit and maintains one updating summary comment on the PR.
+# When GitHub holds a fork pull request's Validate workflow for maintainer
+# approval (`action_required`), this advisory workflow reads `build` and
+# `browser-tests` results from the contributor's fork for the PR's latest
+# commit and maintains one updating summary comment on the PR.
+#
+# It does not hardcode contributor roles: it runs for any open fork PR whose
+# upstream Validate run is held for approval (covering both "first-time
+# contributors" and "all outside collaborators" repository policies) and stays
+# silent whenever upstream Validate runs automatically.
 #
 # Security: runs on `pull_request_target` so it needs no maintainer approval,
 # so it must only check out the trusted default branch and never run pull
@@ -22,6 +27,7 @@ on:
         type: string
 
 permissions:
+  actions: read
   contents: read
   pull-requests: write
 

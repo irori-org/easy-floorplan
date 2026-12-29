@@ -360,6 +360,53 @@ it("shows one message and one retry for a missing source dashboard", async () =>
   expect([...root.querySelectorAll("option")].map(o => o.textContent)).toContain("House");
 });
 
+it.each([
+  { width: 777, missing: false },
+  { width: 777, missing: true },
+  { width: 400, missing: false },
+])("retries cached drawing and choices together (width $width, missing first: $missing)", async ({ width, missing }) => {
+  const dashboard = (title: string, width: number) => ({ views: [{ path: "house", title, cards: [{ ...source(), width }] }] });
+  const list = vi.fn().mockRejectedValueOnce(new Error("List failed")).mockResolvedValue([]);
+  const read = vi.fn().mockResolvedValueOnce(dashboard("Original", 400));
+  const editor = document.createElement("easy-floorplan-area-card-editor") as import("./area-editor").AreaFloorplanCardEditor;
+  editor.hass = host(vi.fn(({ type }) => type === "lovelace/dashboards/list" ? list() : read())).hass;
+  editor.setConfig(local());
+  document.body.append(editor);
+  const root = editor.shadowRoot!;
+  const retry = () => root.querySelector<HTMLElement>(".source ha-button")!.click();
+  await vi.waitFor(() => expect(root.querySelector('[role="alert"]')?.textContent).toContain("List failed"));
+  const child = (editor as any)._editor;
+  expect(child._config.width).toBe(400);
+  child._addItem("generic");
+  const first = child._selection[0].id;
+  if (missing) {
+    read.mockRejectedValueOnce({ code: "config_not_found", message: "Unknown config specified: lovelace-home" });
+    retry();
+    await vi.waitFor(() => expect(root.querySelector('[role="alert"]')?.textContent).toContain("Source dashboard not found"));
+  }
+  let finish!: (data: unknown) => void;
+  read.mockReturnValueOnce(new Promise(resolve => { finish = resolve; }));
+  retry();
+  child._addItem("generic");
+  const second = child._selection[0].id;
+  finish(dashboard("Updated", width));
+  await vi.waitFor(() => expect(root.querySelector('option[value="house"]')?.textContent).toBe("Updated"));
+  expect(root.querySelector('[role="alert"]')).toBeNull();
+  expect(read).toHaveBeenCalledTimes(missing ? 3 : 2);
+  expect(child._config.width).toBe(width);
+  const ids = () => child._floor().items.map((item: { id: string }) => item.id);
+  expect(ids()).toEqual(["inside", "outside", first, second]);
+  if (width === 400) {
+    child._undo();
+    expect(ids()).toEqual(["inside", "outside", first]);
+    child._undo();
+    expect(ids()).toEqual(["inside", "outside"]);
+    child._redo();
+    child._redo();
+    expect(ids()).toEqual(["inside", "outside", first, second]);
+  }
+});
+
 it("reports a failed dashboard list next to a missing source with one retry", async () => {
   const editor = document.createElement("easy-floorplan-area-card-editor") as import("./area-editor").AreaFloorplanCardEditor;
   editor.hass = host(vi.fn(({ type }) => Promise.reject(type === "lovelace/dashboards/list"

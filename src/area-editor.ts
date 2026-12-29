@@ -6,7 +6,7 @@ import { LitElement, html, css, nothing, type PropertyValues } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { FloorplanCardEditor } from "./editor";
 import type { FloorplanCardConfig, HomeAssistant } from "./types";
-import { emptyConfig, getFloors } from "./types";
+import { configsEqual, emptyConfig, getFloors } from "./types";
 import type { AreaFloorplanCardConfig } from "./area-types";
 import { projectSourceForm, type SourceChoices } from "./area-editor-forms";
 import { loadFloorplanSource, sourceCards, loadSourceDashboard } from "./floorplan-source";
@@ -90,7 +90,7 @@ export class AreaFloorplanCardEditor extends LitElement {
   }
   private _retry(): void {
     void this._loadChoices(true);
-    if (this._error || !this._base) void this._load();
+    void this._load();
   }
   private async _load(): Promise<void> {
     if (!this.isConnected || !this.hass || !this._raw) return;
@@ -100,6 +100,8 @@ export class AreaFloorplanCardEditor extends LitElement {
     try {
       const catalog = await loadFloorplanSource(this.hass, { type: raw.type, source: { ...raw.source, floor_id: undefined, planArea: undefined, area_id: undefined } });
       if (request !== this._request) return;
+      // Rebuilding an unchanged drawing would clear the child editor's undo history.
+      if (this._base && configsEqual(this._base, catalog)) return;
       this._catalog = catalog;
       this._raw = bindLocalItemsToFloor(this._raw!, catalog);
       this._base = catalog;

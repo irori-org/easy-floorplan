@@ -7,7 +7,9 @@ one verified finding beats five guesses.
 ## Before reporting
 
 - **CI decides whether code type-checks, builds, and passes existing tests.** Don't report
-  compile, TypeScript, or formatting issues unless CI failed for that commit. `Validate` runs
+  compile, TypeScript, or formatting issues when CI ran and passed for that commit. If CI
+  failed — or is pending or unavailable (for example, a fork PR awaiting workflow approval) —
+  only report compilation or type errors you have independently reproduced. `Validate` runs
   `npm run typecheck`, `npm test`, `npm run build`, and `npm run test:browser` (Chromium).
 - **Check files before claiming what they contain.** Quote the actual file and line rather than
   inferring behaviour.

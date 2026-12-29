@@ -44,7 +44,9 @@ export function readPosition(v: unknown): Pt | null {
  * y upwards while the plan counts it down.
  */
 export function pointsTransform(points: readonly FollowPoint[] | undefined): ((p: Pt) => Pt) | null {
-  const ok = (points ?? []).filter((p) => finite(p?.from?.[0], p?.from?.[1], p?.to?.[0], p?.to?.[1]));
+  // A YAML slip (`points: {from, to}` instead of a list) must hide this one
+  // badge, not throw during render and take the whole card down (review on #546).
+  const ok = (Array.isArray(points) ? points : []).filter((p) => finite(p?.from?.[0], p?.from?.[1], p?.to?.[0], p?.to?.[1]));
   if (ok.length >= 3) {
     const [a, b, c] = ok;
     const [x1, y1] = a.from, [x2, y2] = b.from, [x3, y3] = c.from;

@@ -105,6 +105,9 @@ describe("follow a live position (#216)", () => {
     expect(pointsTransform([{ from: [0, 0], to: [1, 1] }])).toBeNull();
     expect(pointsTransform([{ from: [0, 0], to: [1, 1] }, { from: [0, 0], to: [5, 5] }])).toBeNull();
     expect(pointsTransform([{ from: [0, 0], to: [1, 1] }, { from: ["a", 0], to: [5, 5] }] as never)).toBeNull();
+    // `points: {from, to}` instead of a list (review on #546).
+    expect(pointsTransform({ from: [0, 0], to: [400, 300] } as never)).toBeNull();
+    expect(followTarget(robot({ points: { from: [0, 0], to: [400, 300] } }), areas, vac({ vacuum_position: [1, 2] }))).toBeNull();
   });
 
   it("three points on one line fall back to the first two", () => {

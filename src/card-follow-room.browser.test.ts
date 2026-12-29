@@ -99,3 +99,25 @@ describe("follow a live position (#216)", () => {
     expect(item()).toBeNull();
   });
 });
+
+describe("a pressable following badge still glides (review on #546)", () => {
+  for (const pressEffect of [undefined, "flash"] as const) {
+    it(`keeps left/top in its transition with pressEffect ${pressEffect ?? "scale (default)"}`, async () => {
+      const cfg = config() as FloorplanCardConfig & { pressEffect?: string };
+      if (pressEffect) cfg.pressEffect = pressEffect;
+      // No tap_action: the default more-info makes the badge .interactive,
+      // whose press rule used to replace the follow transition.
+      const card = document.createElement("easy-floorplan-card") as FloorplanCard;
+      card.setConfig(cfg);
+      card.hass = hass("Kitchen");
+      document.body.append(card);
+      await card.updateComplete;
+      const item = card.shadowRoot!.querySelector<HTMLElement>(".item.following.interactive")!;
+      expect(item).not.toBeNull();
+      const props = getComputedStyle(item).transitionProperty;
+      expect(props).toContain("left");
+      expect(props).toContain("top");
+      expect(props).toContain("transform");
+    });
+  }
+});

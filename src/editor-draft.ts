@@ -4,6 +4,43 @@ import { configsEqual, type FloorplanCardConfig } from "./types";
 
 const TYPE = "custom:easy-floorplan-card";
 const WEEK = 7 * 24 * 60 * 60 * 1000;
+const OPTIONAL_FLOOR_ARRAYS = [
+  "openings",
+  "texts",
+  "furniture",
+  "trackers",
+  "areas",
+  "roofs",
+  "panels",
+  "screens",
+  "lightLayers",
+  "overlays",
+] as const;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isValidWall(wall: unknown): boolean {
+  return (
+    isRecord(wall) &&
+    Number.isFinite(wall.x1) &&
+    Number.isFinite(wall.y1) &&
+    Number.isFinite(wall.x2) &&
+    Number.isFinite(wall.y2)
+  );
+}
+
+function isValidFloor(floor: unknown): boolean {
+  if (!isRecord(floor) || typeof floor.id !== "string" || !floor.id) return false;
+  if (!Array.isArray(floor.walls) || !floor.walls.every(isValidWall)) return false;
+  if (!Array.isArray(floor.items) || !floor.items.every(isRecord)) return false;
+  for (const key of OPTIONAL_FLOOR_ARRAYS) {
+    const value = floor[key];
+    if (value !== undefined && (!Array.isArray(value) || !value.every(isRecord))) return false;
+  }
+  return true;
+}
 type Params = NonNullable<CardEditDialog["_params"]>;
 // HA can remount the visual editor while the same Add card dialog is open.
 const sessions = new WeakMap<Params, NewPlanDraft>();
@@ -53,7 +90,7 @@ export class NewPlanDraft {
       const { savedAt, config }: { savedAt: number; config: FloorplanCardConfig } = JSON.parse(this.raw);
       if (!Number.isFinite(savedAt) || Date.now() - savedAt > WEEK || config?.type !== TYPE ||
           !Array.isArray(config.floors) || !config.floors.length ||
-          !config.floors.every(f => f?.id && Array.isArray(f.items) && Array.isArray(f.walls))) {
+          !config.floors.every(isValidFloor)) {
         this.discard();
         return;
       }

@@ -184,9 +184,30 @@ it("ignores damaged or expired drafts", async () => {
   first.dialog.remove();
   const key = Object.keys(localStorage).find((k) => k.startsWith("easy-floorplan:draft:"))!;
   const raw = localStorage.getItem(key)!;
-  for (const bad of ["{", JSON.stringify({ ...JSON.parse(raw), config: { ...stub, floors: [null] } })]) {
+  const parsed = JSON.parse(raw) as { savedAt: number; config: FloorplanCardConfig };
+  const withFloor0 = (patch: Record<string, unknown>) => JSON.stringify({
+    ...parsed,
+    config: {
+      ...parsed.config,
+      floors: [{ ...parsed.config.floors![0], ...patch }, ...parsed.config.floors!.slice(1)],
+    },
+  });
+  for (const bad of [
+    "{",
+    JSON.stringify({ ...parsed, config: { ...stub, floors: [null] } }),
+    withFloor0({ walls: [null] }),
+    withFloor0({ walls: [{ id: "w1", x1: 0, y1: 0, x2: "bad", y2: 100 }] }),
+    withFloor0({ items: [null] }),
+    withFloor0({ openings: [null] }),
+  ]) {
     localStorage.setItem(key, bad);
-    expect((await open()).button("Restore draft")).toBeNull();
+    const fresh = await open();
+    expect(fresh.button("Restore draft")).toBeNull();
+    expect(localStorage.getItem(key)).toBeNull();
+    // Fresh plan stays usable after rejecting a damaged draft.
+    await fresh.click("Add floor");
+    expect(fresh.changes[0].floors).toHaveLength(2);
+    fresh.dialog.remove();
   }
   localStorage.setItem(key, raw);
   vi.spyOn(Date, "now").mockReturnValue(Date.now() + 8 * 86400000);

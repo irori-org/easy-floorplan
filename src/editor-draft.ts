@@ -33,13 +33,13 @@ export class NewPlanDraft {
     const save = params.saveCardConfig!;
     try {
       params.saveCardConfig = async function (config) {
-        const written = draft.raw;
-        let matches = false;
-        try {
-          matches = written !== null && configsEqual(config, JSON.parse(written).config);
-        } catch { /* An unreadable draft must not block Save. */ }
         const result = await save.call(this, config);
-        if (matches && !draft.pending && written === draft.raw) draft.discard();
+        // Undo during Save can restore the saved plan with a newer timestamp.
+        try {
+          if (!draft.pending && draft.raw !== null && configsEqual(config, JSON.parse(draft.raw).config)) {
+            draft.discard();
+          }
+        } catch { /* An unreadable draft must not turn a successful Save into an error. */ }
         return result;
       };
     } catch { /* Read-only dialog: leave recovery available until discarded. */ }

@@ -69,6 +69,36 @@ it("keeps a failed save recoverable, then clears it after a successful Save", as
   expect((await open()).button("Restore draft")).toBeNull();
 });
 
+it.each(["undo", "keep"])("handles edits during Save: %s the third floor", async (action) => {
+  const first = await open();
+  const now = vi.spyOn(Date, "now").mockReturnValue(Date.now());
+  await first.click("Add floor");
+  const saved = first.dialog._cardConfig;
+  expect(saved.floors).toHaveLength(2);
+  let finish!: () => void;
+  first.save.mockReturnValueOnce(new Promise<void>((resolve) => { finish = resolve; }));
+  const saving = first.dialog._params.saveCardConfig(saved);
+
+  now.mockReturnValue(Date.now() + 1000);
+  await first.click("Add floor");
+  expect(first.dialog._cardConfig.floors).toHaveLength(3);
+  if (action === "undo") {
+    await first.click("Undo");
+    expect(first.dialog._cardConfig).toEqual(saved);
+  }
+  finish();
+  await saving;
+  first.dialog.remove();
+
+  const next = await open();
+  if (action === "undo") {
+    expect(next.button("Restore draft")).toBeNull();
+  } else {
+    await next.click("Restore draft");
+    expect(next.changes).toEqual([first.dialog._cardConfig]);
+  }
+});
+
 it("keeps the visual draft when Save writes a different config from YAML", async () => {
   const first = await open();
   await first.click("Add floor");

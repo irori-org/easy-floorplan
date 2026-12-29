@@ -20,7 +20,7 @@ release is published.
 
 | Check | Command | When |
 | --- | --- | --- |
-| Type check | `npm run typecheck` | Always. Covers `src/` and `demo/overlay` (`tsconfig.json`), and root configs / `docker/*.mjs` / `demo/*.mjs` (`tsconfig.node.json`). Add new root configs to `tsconfig.node.json` (`src/tsconfig-coverage.test.ts` catches misses). |
+| Type check | `npm run typecheck` | Always. Covers `src/` and `demo/overlay` (`tsconfig.json`), and root configs / `docker/*.mjs` / `demo/*.mjs` / `.github/fork-checks/*.mjs` (`tsconfig.node.json`). Add new root configs to `tsconfig.node.json` (`src/tsconfig-coverage.test.ts` catches misses). |
 | Node tests | `npm test` | Always. Pure modules; add `// @vitest-environment jsdom` at the top of a test file if it needs a DOM. |
 | Browser tests | `npm run test:browser` | When touching editor pointer handling, SVG coordinate mapping/layout, drag queueing, or teardown. Add a `*.browser.test.ts` case for gesture bug fixes. |
 
@@ -33,6 +33,20 @@ npx playwright install chromium
 The rationale behind the split TypeScript projects and test suites lives in
 `tsconfig.node.json`, `src/tsconfig-coverage.test.ts`, and
 `vitest.browser.config.ts`.
+
+### Check a branch on your fork
+
+You can run [Validate](.github/workflows/validate.yml) before opening a pull request
+or while waiting for a maintainer to approve workflow runs on your first pull request.
+In your fork, open **Actions**, enable workflows if needed, then push your branch.
+For an existing push, select **Validate → Run workflow** and choose your branch.
+
+Open the run for your latest commit and check **build** and **browser-tests**
+separately: **validate-hacs** checks the repository itself and may fail on a fork
+without releases. On first-time contributor pull requests, the advisory
+[Fork checks](.github/workflows/fork-checks.yml) workflow summarizes these two jobs in
+one updating comment and resets to “Not run yet” after each new push. Fork checks are
+optional and don't replace the checks on the pull request.
 
 ## Documenting a feature
 

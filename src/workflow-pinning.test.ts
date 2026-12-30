@@ -7,6 +7,12 @@ import { describe, expect, it } from "vitest";
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const WORKFLOWS_DIR = join(ROOT, ".github/workflows");
 const PINNED_SHA = /^[^@]+@[0-9a-f]{40}$/;
+const PINNED_IMAGE = /^docker:\/\/[^@]+@sha256:[0-9a-f]{64}$/;
+
+function isPinned(ref: string): boolean {
+  if (ref.startsWith("./")) return true;
+  return (ref.startsWith("docker://") ? PINNED_IMAGE : PINNED_SHA).test(ref);
+}
 
 function collectUses(workflow: any): string[] {
   const refs: string[] = [];
@@ -30,13 +36,17 @@ describe("GitHub Actions supply-chain hygiene", () => {
     for (const file of workflowFiles) {
       const parsed = load(readFileSync(join(WORKFLOWS_DIR, file), "utf8"));
       for (const ref of collectUses(parsed)) {
-        if (ref.startsWith("./") || ref.startsWith("docker://")) continue;
-        if (!PINNED_SHA.test(ref)) {
+        if (!isPinned(ref)) {
           unpinned.push(`${file}: ${ref}`);
         }
       }
     }
     expect(unpinned).toEqual([]);
+  });
+
+  it("requires a digest on docker:// images", () => {
+    expect(isPinned("docker://ghcr.io/example/action:main")).toBe(false);
+    expect(isPinned(`docker://ghcr.io/example/action:main@sha256:${"a".repeat(64)}`)).toBe(true);
   });
 
   it("configures Dependabot to keep pinned GitHub Actions updated", () => {

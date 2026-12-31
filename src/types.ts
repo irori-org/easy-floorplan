@@ -2412,10 +2412,37 @@ export interface PaletteColor {
   /** Any colour the card accepts — hex, a CSS name, `rgb()`, even a theme `var()`. */
   color: string;
 }
+/** Persisted editor-only layer preferences, keyed by stable layer identifier. */
+export interface EditorLayerSetting {
+  visible?: boolean;
+  locked?: boolean;
+}
+/** Editor preferences stored alongside the project config, never on floor objects. */
+export interface FloorplanEditorSettings {
+  /**
+   * Per-floor group and child settings (`floor id` → stable layer id → preference).
+   * For example, `editor.layers.main.structure` and `editor.layers.main.walls`.
+   * Absent values mean visible and unlocked. Categories remain derived from
+   * the floor's actual elements.
+   */
+  layers?: Record<string, Record<string, EditorLayerSetting>>;
+  /** Global display mechanism settings for the four editor layer groups. */
+  layers_options?: {
+    visibility?: Record<string, EditorLayerVisibilitySetting>;
+  };
+}
+export interface EditorLayerVisibilitySetting {
+  /** Opacity used while this group or one of its child layers is hidden. */
+  opacity?: number;
+  /** Use omission from rendering while hidden instead of opacity while hidden. */
+  exclude?: boolean;
+}
 
 export interface FloorplanCardConfig extends LovelaceCardConfig {
   type: string;
   title?: string;
+  /** UI-only editor preferences, persisted with the project configuration. */
+  editor?: FloorplanEditorSettings;
   /** Virtual canvas size; the SVG viewBox uses these. Drawing is resolution-independent. */
   width: number;
   height: number;
@@ -3074,7 +3101,17 @@ export function emptyConfig(type: string): FloorplanCardConfig {
  * field (issue #192). A new default belongs in new configs.
  */
 export function newPlanConfig(): Partial<FloorplanCardConfig> {
-  return { overlayScale: "plan", showViewControls: true };
+  return {
+    overlayScale: "plan",
+    showViewControls: true,
+    // New-card defaults: hidden groups stay as 10% ghosts and remain in scene effects.
+    editor: { layers_options: { visibility: {
+      structure: { opacity: 0.1, exclude: false },
+      devices: { opacity: 0.1, exclude: false },
+      objects: { opacity: 0.1, exclude: false },
+      annotations: { opacity: 0.1, exclude: false },
+    } } },
+  };
 }
 
 export function uid(prefix: string): string {

@@ -762,6 +762,9 @@ function generateIntersectingGables(
         pts.push(...slopeEnd(prev, maxUA).reverse());
       }
       const face = orderFace(south ? pts : pts.reverse());
+      // After a reversal, put the two ridge points back at the start. At a
+      // flush end, unequal eaves can otherwise give a vertical first triangle.
+      if (south !== alongX) face.unshift(...face.splice(-2));
       const outline = face.flatMap((p, j) => {
         const q = face[(j + 1) % face.length]!;
         const [u, w] = alongX ? [p.x, q.x] : [p.y, q.y];

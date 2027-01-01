@@ -813,6 +813,8 @@ describe("roofSolids", () => {
     it.each([
       ["a lower one", [gable("a", 220, 60, 160, 180, 30)]],
       ["one of the same height", [gable("a", 220, 60, 160, 180, 60)]],
+      ["unequal eaves", [{ ...gable("a", 440, 60, 160, 180, 30), elevation: 65 }]],
+      ["one on each side", [gable("a", 50, 0, 160, 180, 30), gable("b", 350, 60, 160, 180, 45)]],
       ["a lower one at the back", [gable("a", 220, 0, 160, 180, 30)]],
       ["a lower one flush with the end", [gable("a", 440, 60, 160, 180, 30)]],
       ["two of the same height", [gable("a", 50, 60, 160, 180, 60), gable("b", 350, 60, 160, 180, 60)]],
@@ -876,6 +878,19 @@ describe("roofSolids", () => {
             expect(u).toBeGreaterThanOrEqual(0);
             expect(u).toBeLessThanOrEqual(600);
           }
+        }
+      }
+    });
+
+    it.each([0, 440])("draws both main slope pieces with unequal eaves flush at x = %i", (x) => {
+      // At the back, at the front, and sticking out past the main eave.
+      for (const [y, depth] of [[0, 180], [60, 180], [60, 300]] as const) {
+        const cross = { ...gable("a", x, y, 160, depth, 30), elevation: 65 };
+        for (const turned of [false, true]) {
+          const roofs = turned ? [main, cross].map(turn) : [main, cross];
+          const pieces = roofSolids(roofs, mapIdentity, 60).filter((s) => s.id === "main" && s.roofEdges);
+          expect(pieces).toHaveLength(2);
+          for (const piece of pieces) expect(flatten(renderIsoSolids([piece]))).toContain("fp-iso-roof");
         }
       }
     });

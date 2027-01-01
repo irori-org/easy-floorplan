@@ -233,7 +233,7 @@ function screenPoint(svg: SVGSVGElement, x: number, y: number): { x: number; y: 
   return { x: ctm.e + ctm.a * x, y: ctm.f + ctm.d * y };
 }
 
-async function mountEditor() {
+async function mountEditor(plan = config()) {
   const host = document.createElement("div");
   host.style.width = "900px";
   document.body.appendChild(host);
@@ -242,7 +242,7 @@ async function mountEditor() {
   // The editor only reads `states` and `entities` off hass; nothing here binds
   // an entity, so empty registries are enough.
   ed.hass = { states: {}, entities: {} } as unknown as FloorplanCardEditor["hass"];
-  ed.setConfig(config());
+  ed.setConfig(plan);
   host.appendChild(ed);
   await ed.updateComplete;
 
@@ -748,6 +748,36 @@ describe("editor drag", () => {
     const pos = itemPosition(t.emitted[0]);
     expect(pos.x).toBeCloseTo(expected.x, 0);
     expect(pos.y).toBeCloseTo(expected.y, 0);
+  });
+
+  it("keeps redo when a drag selects a locked device without moving it", async () => {
+    const plan = config();
+    plan.floors![0].items.push({ id: "fixed", kind: "light", entity: "light.fixed", x: 660, y: 200, locked: true });
+    const t = await mountEditor(plan);
+    const root = t.ed.shadowRoot!;
+    const drag = async (item: HTMLElement) => {
+      const { x, y } = center(item);
+      pointer(item, "pointerdown", x, y);
+      pointer(item, "pointermove", x + 40, y);
+      pointer(item, "pointerup", x + 40, y);
+      await t.ed.updateComplete;
+    };
+
+    await drag(t.item());
+    const moved = itemPosition(t.emitted[0]);
+    expect(moved.x).toBeGreaterThan(ITEM_START.x);
+    root.querySelector<HTMLButtonElement>('button[aria-label="Undo"]')!.click();
+    await t.ed.updateComplete;
+    expect(itemPosition(t.emitted[1])).toEqual(ITEM_START);
+
+    await drag(root.querySelectorAll<HTMLElement>(".edit-item")[1]);
+    expect(root.querySelectorAll(".edit-item")[1].classList.contains("selected")).toBe(true);
+    expect(t.emitted).toHaveLength(2);
+    root.querySelector<HTMLButtonElement>('button[aria-label="Redo"]')!.click();
+    await t.ed.updateComplete;
+    expect(t.emitted).toHaveLength(3);
+    expect(itemPosition(t.emitted[2])).toEqual(moved);
+    expect(t.emitted[2].floors![0].items[1].x).toBe(660);
   });
 
   it("does not tell the host anything while the drag is live", async () => {

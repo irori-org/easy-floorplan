@@ -1,5 +1,5 @@
 /** RoomPlan JSON scan import through the rendered editor (issue #419). */
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import "./editor";
 import type { FloorplanCardEditor } from "./editor";
 import type { Floor, FloorplanCardConfig } from "./types";
@@ -98,9 +98,6 @@ async function mountEditor(floors?: Floor[]) {
     input.files = transfer.files;
     input.dispatchEvent(new Event("change", { bubbles: true }));
     await ed.updateComplete;
-    // Wait for File.text() promise and re-render.
-    await new Promise((r) => setTimeout(r, 20));
-    await ed.updateComplete;
   }
 
   return { ed, root, emitted, openPlanTab, uploadJson };
@@ -116,7 +113,7 @@ describe("RoomPlan JSON import in the editor", () => {
     await t.openPlanTab();
     await t.uploadJson(singleStoryScan());
 
-    expect(t.emitted).toHaveLength(1);
+    await vi.waitFor(() => expect(t.emitted).toHaveLength(1));
     const floor = t.emitted[0].floors![0];
     expect(floor.walls).toHaveLength(4);
     expect(floor.openings.map((o) => o.type).sort()).toEqual(["door", "passage", "window"]);
@@ -149,6 +146,7 @@ describe("RoomPlan JSON import in the editor", () => {
     ]);
     await t.openPlanTab();
     await t.uploadJson(singleStoryScan());
+    await vi.waitFor(() => expect(t.emitted).toHaveLength(1));
     expect(t.emitted[0].floors![0].walls).toHaveLength(5);
 
     const replace = t.root.querySelector<HTMLInputElement>("input.scan-replace")!;
@@ -157,6 +155,7 @@ describe("RoomPlan JSON import in the editor", () => {
     await t.ed.updateComplete;
 
     await t.uploadJson(singleStoryScan());
+    await vi.waitFor(() => expect(t.emitted).toHaveLength(2));
     const latest = t.emitted[t.emitted.length - 1].floors![0];
     expect(latest.walls).toHaveLength(4);
     expect(latest.items).toHaveLength(1);
@@ -168,9 +167,9 @@ describe("RoomPlan JSON import in the editor", () => {
     await t.uploadJson(multiStoryScan(), "house.json");
 
     // Multi-story file waits for story selection before committing.
+    await vi.waitFor(() => expect(t.root.querySelector("select.scan-story")).not.toBeNull());
     expect(t.emitted).toHaveLength(0);
     const select = t.root.querySelector<HTMLSelectElement>("select.scan-story")!;
-    expect(select).not.toBeNull();
     expect(select.options).toHaveLength(3);
 
     select.value = "1";
@@ -190,7 +189,7 @@ describe("RoomPlan JSON import in the editor", () => {
     await t.openPlanTab();
     await t.uploadJson("{bad json", "broken.json");
 
+    await vi.waitFor(() => expect(t.root.querySelector(".trace-error")?.textContent).toContain("not valid JSON"));
     expect(t.emitted).toHaveLength(0);
-    expect(t.root.querySelector(".trace-error")?.textContent).toContain("not valid JSON");
   });
 });

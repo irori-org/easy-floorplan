@@ -4,7 +4,7 @@
 //
 //   npm run demo:build
 //
-// The first run downloads the frontend and its dependencies (about 2 GB).
+// The first run downloads the frontend and its dependencies (about 1.5 GB).
 
 import { execFileSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";

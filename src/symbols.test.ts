@@ -100,7 +100,7 @@ describe("the shipped furniture library", () => {
       "vanity", "sectional", "fishTank", "piano", "grandPiano", 
       "hotTub", "quarterTub", "cornerShowerCurved",
       "ladderShelf", "cornerShelf", "bookcase",
-      "awning", "curtain",
+      "awning", "curtain", "car",
     ];
     for (const t of union) expect(BUILTIN_SYMBOLS[t], t).toBeTruthy();
     expect(Object.keys(BUILTIN_SYMBOLS).sort()).toEqual([...union].sort());

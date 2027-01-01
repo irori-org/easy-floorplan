@@ -804,17 +804,11 @@ describe("roofSolids", () => {
     });
     const main = gable("main", 0, 0, 600, 240, 60);
 
-    it.each([0, 440])("renders both pieces with unequal eaves flush at x = %i", (x) => {
-      for (const y of [0, 60]) {
-        const cross = { ...gable("a", x, y, 160, 180, 30), elevation: 65 };
-        for (const turned of [false, true]) {
-          const roofs = [main, cross].map((r) => turned ? { ...r, points: r.points.map(({ x, y }) => ({ x: y, y: x })) } : r);
-          const pieces = roofSolids(roofs, mapIdentity, 60).filter((s) => s.id === "main" && s.roofEdges);
-          expect(pieces).toHaveLength(2);
-          for (const piece of pieces) expect(flatten(renderIsoSolids([piece]))).toContain("fp-iso-roof");
-        }
-      }
-    });
+    const turn = (roof: Roof): Roof => ({ ...roof, points: roof.points.map(({ x, y }) => ({ x: y, y: x })) });
+    const planArea = (solids: IsoSolid[]) => solids.reduce((sum, { base }) => sum + base.reduce((a, p, i) => {
+      const q = base[(i + 1) % base.length]!;
+      return a + (p.x * q.y - q.x * p.y) / 2;
+    }, 0), 0);
 
     it.each([
       ["a lower one", [gable("a", 220, 60, 160, 180, 30)]],
@@ -826,14 +820,87 @@ describe("roofSolids", () => {
       ["two of the same height", [gable("a", 50, 60, 160, 180, 60), gable("b", 350, 60, 160, 180, 60)]],
       ["two of different heights", [gable("a", 50, 60, 160, 180, 30), gable("b", 350, 60, 160, 180, 45)]],
     ])("leave no hole in the main roof: %s", (_, cross) => {
-      for (const turned of [false, true]) {
-        const roofs = [main, ...cross].map((r) => turned ? { ...r, points: r.points.map(({ x, y }) => ({ x: y, y: x })) } : r);
-        const area = roofSolids(roofs, mapIdentity, 60).reduce((sum, { base }) => sum + base.reduce((a, p, i) => {
-          const q = base[(i + 1) % base.length]!;
-          return a + (p.x * q.y - q.x * p.y) / 2;
-        }, 0), 0);
+      for (const roofs of [[main, ...cross], [main, ...cross].map(turn)]) {
+        const area = planArea(roofSolids(roofs, mapIdentity, 60));
         expect(area).toBeCloseTo(600 * 240);
       }
+    });
+
+    it.each([0, 60, 120])("extends only the crossing roof when it projects %i units", (length) => {
+      for (const north of [false, true]) {
+        const eave = north ? 0 : 240;
+        const front = north ? eave - length : eave + length;
+        const wing = gable("wing", 220, north ? front : 60, 160, 180 + length, 60);
+        for (const turned of [false, true]) {
+          const roofs = turned ? [main, wing].map(turn) : [main, wing];
+          const solids = roofSolids(roofs, mapIdentity, 60);
+          const depthAxis = turned ? "x" : "y";
+          const depth = solids.filter(s => s.id === "main").flatMap(s => s.base.map(p => p[depthAxis]));
+          expect([Math.min(...depth), Math.max(...depth)]).toEqual([0, 240]);
+          expect(planArea(solids)).toBeCloseTo(600 * 240 + 160 * length);
+
+          const point = (u: number, v: number) => turned ? { x: v, y: u } : { x: u, y: v };
+          const faces = solids.filter(s => s.id === "wing");
+          expect(faces).toHaveLength(3);
+          const wall = faces.find(s => s.base.every(p => p[depthAxis] === front));
+          expect(wall?.vertices).toEqual(expect.arrayContaining([
+            { ...point(220, front), z: 60 }, { ...point(380, front), z: 60 }, { ...point(300, front), z: 120 },
+          ]));
+          for (const u of [220, 380]) {
+            const slope = faces.find(s => s !== wall && s.base.some(p => (turned ? p.y : p.x) === u))!;
+            expect(slope.base).toHaveLength(length ? 4 : 3);
+            expect(slope.base).toContainEqual(point(u, eave));
+            expect(slope.base).toContainEqual(point(u, front));
+            expect(flatten(renderIsoSolids([slope]))).toContain("fp-iso-roof");
+          }
+        }
+      }
+    });
+
+    it("keeps the eave between projecting wings of different depths", () => {
+      const roofs = [main, gable("a", 50, 60, 160, 240, 30), gable("b", 350, 60, 160, 300, 45)];
+      const solids = roofSolids(roofs, mapIdentity, 60);
+      const middle = solids.find(s => s.id === "main" && s.base.some(p => p.x === 210))!;
+      expect(middle.base).toContainEqual({ x: 210, y: 240 });
+      expect(middle.base).toContainEqual({ x: 350, y: 240 });
+      expect(planArea(solids)).toBeCloseTo(600 * 240 + 160 * (60 + 120));
+    });
+
+    it.each([440, 441, 500, -1, -60])("draws both main slope pieces with a crossing gable at x = %i", (x) => {
+      for (const turned of [false, true]) {
+        const roofs = [main, gable("a", x, 60, 160, 180, 30)].map(roof => turned ? turn(roof) : roof);
+        const pieces = roofSolids(roofs, mapIdentity, 60).filter((s) => s.id === "main" && s.roofEdges);
+        expect(pieces).toHaveLength(2);
+        for (const piece of pieces) {
+          expect(flatten(renderIsoSolids([piece]))).toContain("fp-iso-roof");
+          for (const point of piece.base) {
+            const u = turned ? point.y : point.x;
+            expect(u).toBeGreaterThanOrEqual(0);
+            expect(u).toBeLessThanOrEqual(600);
+          }
+        }
+      }
+    });
+
+    it.each([0, 440])("draws both main slope pieces with unequal eaves flush at x = %i", (x) => {
+      // At the back, at the front, and sticking out past the main eave.
+      for (const [y, depth] of [[0, 180], [60, 180], [60, 300]] as const) {
+        const cross = { ...gable("a", x, y, 160, depth, 30), elevation: 65 };
+        for (const turned of [false, true]) {
+          const roofs = turned ? [main, cross].map(turn) : [main, cross];
+          const pieces = roofSolids(roofs, mapIdentity, 60).filter((s) => s.id === "main" && s.roofEdges);
+          expect(pieces).toHaveLength(2);
+          for (const piece of pieces) expect(flatten(renderIsoSolids([piece]))).toContain("fp-iso-roof");
+        }
+      }
+    });
+
+    it.each([0, 60])("ends the main slope where the valley reaches the gable wall (y = %i)", (y) => {
+      const solids = roofSolids([main, gable("a", 500, y, 160, 180, 30)], mapIdentity, 60);
+      const vertices = (id: string) => solids.filter((s) => s.id === id).flatMap((s) => s.vertices!);
+      // The wall is a quarter of the way from the crossing ridge (580) to the eave (660).
+      expect(vertices("main")).toContainEqual({ x: 600, y: y === 0 ? 45 : 195, z: 82.5 });
+      expect(vertices("a")).toContainEqual({ x: 660, y: y === 0 ? 0 : 240, z: 60 });
     });
 
     it("outline the valleys but not the cut between two pieces of one slope", () => {

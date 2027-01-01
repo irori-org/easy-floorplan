@@ -5,6 +5,7 @@ import { HistoryService, type HistoryEventInput } from "./history-service";
 import { HistoryStateProvider, LiveStateProvider } from "./state-provider";
 import { HistoryTimeline } from "./history-timeline";
 import { createReplayPanelProps } from "./replay-panel";
+import { resolveOpeningAmount } from "../render";
 import { FloorplanCard } from "../floorplan-card";
 import type { HomeAssistant, HassEntity, FloorplanCardConfig } from "../types";
 import {
@@ -191,6 +192,86 @@ describe("HistoryService", () => {
 
     expect(stateAt.get("light.kitchen")?.state).toBe("off");
     expect(stateAt.get("light.kitchen")?.attributes.friendly_name).toBe("Kitchen Light");
+  });
+
+  it("keeps a replayed garage door shut until the first position change", async () => {
+    const entity = "cover.garage";
+    const door = { id: "garage", type: "door" as const, entity, x: 0, y: 0, length: 90, angle: 0 };
+    const hass = {
+      callWS: async () => ({
+        [entity]: [
+          { s: "closed", a: { current_position: 0 }, lu: 1000 },
+          { s: "open", a: { current_position: 100 }, lu: 2000 },
+        ],
+      }),
+    } as unknown as HomeAssistant;
+    const service = new HistoryService();
+    await service.loadHistory(1000, 3000, { hass, watched: [entity] });
+
+    const amountAt = (time: number) => resolveOpeningAmount(door, service.getStateAt(time).get(entity));
+    expect(amountAt(1999)).toBe(0);
+    expect(amountAt(2000)).toBe(1);
+    expect(service.getEvents()).toHaveLength(1);
+  });
+
+  it("drops removed attributes even when the player's state stays the same", async () => {
+    const player = "media_player.kitchen";
+    const name = { friendly_name: "Kitchen" };
+    const playing = { ...name, media_title: "Morning news" };
+    const hass = {
+      callApi: async () => [[
+        { entity_id: player, state: "paused", attributes: playing, last_updated: 0 },
+        { state: "paused", attributes: name, last_updated: 30 },
+        { state: "idle", attributes: {}, last_updated: 90 },
+      ]],
+    } as unknown as HomeAssistant;
+    const service = new HistoryService();
+    await service.loadHistory(0, 120, { hass, watched: [player] });
+
+    const attributesAt = (time: number) => service.getStateAt(time).get(player)?.attributes;
+    expect(attributesAt(30)).toEqual(name);
+    expect(attributesAt(90)).toEqual({});
+    expect(attributesAt(29)).toEqual(playing);
+  });
+
+  it("carries omitted attributes across consecutive rows for the same entity only", async () => {
+    const player = "media_player.kitchen";
+    const other = "media_player.hall";
+    const title = { media_title: "Morning news" };
+    const hass = {
+      callWS: async () => ({
+        [player]: [
+          { s: "playing", a: title, lu: 0 },
+          { s: "playing", lu: 10 },
+          { s: "paused", lu: 30 },
+          { s: "playing", lu: 60 },
+          { s: "playing", a: {}, lu: 90 },
+        ],
+        [other]: [{ s: "idle", lu: 0 }],
+      }),
+    } as unknown as HomeAssistant;
+    const service = new HistoryService();
+    await service.loadHistory(0, 120, { hass, watched: [player, other] });
+
+    const events = service.getEvents().filter((event) => event.entityId === player);
+    expect(events.map((event) => event.timestamp)).toEqual([30, 60, 90]);
+    expect(service.getStateAt(60).get(player)?.attributes).toEqual(title);
+    expect(service.getStateAt(60).get(other)?.attributes).toEqual({});
+    expect(service.getStateAt(90).get(player)?.attributes).toEqual({});
+    expect(service.getStateAt(0).get(player)?.attributes).toEqual(title);
+  });
+
+  it("keeps a recorded baseline when every later row repeats it", async () => {
+    const player = "media_player.kitchen";
+    const title = { media_title: "Morning news" };
+    const hass = {
+      callWS: async () => ({ [player]: [{ s: "paused", a: title, lu: 0 }, { s: "paused", lu: 30 }] }),
+    } as unknown as HomeAssistant;
+    const service = new HistoryService();
+    await service.loadHistory(0, 120, { hass, watched: [player] });
+
+    expect(service.getEvents().map((event) => event.timestamp)).toEqual([0]);
+    expect(service.getStateAt(90).get(player)?.attributes).toEqual(title);
   });
 
   it("reconstructs the latest state for each entity from that entity's ordered history", async () => {
@@ -1312,6 +1393,29 @@ describe("FloorplanCard replay", () => {
     expect(getReplayWatchedEntities(config,"upper")).toEqual(["binary_sensor.parent","cover.other"]);
   });
 
+  it("replays the active floor's device position and visibility inputs once", () => {
+    const floor = (id: string) => ({
+      id, name: id, walls: [], openings: [], texts: [], areas: [], trackers: [], furniture: [],
+      items: [{
+        id: "badge", entity: "person.flo", x: 10, y: 20,
+        follow: { entity: `sensor.${id}_room` },
+        hideEntity: "input_boolean.hide", hideStateEntity: "input_boolean.state",
+        hideBadgeEntity: "input_boolean.badge",
+        visibility: [{ condition: "or", conditions: [
+          { condition: "state", entity: "input_boolean.hide", state: "off" },
+          { condition: "state", entity: "binary_sensor.home", state: "on" },
+        ] }],
+      }],
+    });
+    const config = {
+      type: "custom:easy-floorplan-card", floors: [floor("ground"), floor("upper")],
+    } as unknown as FloorplanCardConfig;
+    expect(getReplayWatchedEntities(config, "upper")).toEqual([
+      "binary_sensor.home", "input_boolean.badge", "input_boolean.hide",
+      "input_boolean.state", "person.flo", "sensor.upper_room",
+    ]);
+  });
+
   it("includes furniture visibility condition entities in replay scope", () => {
     const config = {
       type: "custom:easy-floorplan-card",
@@ -1436,6 +1540,40 @@ describe("FloorplanCard replay", () => {
     await card.updateComplete;
 
     expect(getReplayPanelShadowRoot(card)?.querySelector(".replay-event-log")).not.toBeNull();
+  });
+
+  it("sends REST history filters in the URL without a GET body", async () => {
+    const callApi = vi.fn(async (_method: string, _path: string) => ({
+      "light.kitchen": [{ state: "off", last_updated: 1000 }],
+    }));
+    const hass = { callApi } as unknown as HomeAssistant;
+    await new HistoryService().loadFromHass(hass, 1000, 2000, ["light.kitchen", "switch.hall"]);
+
+    expect(callApi).toHaveBeenCalledWith("GET", expect.any(String));
+    const url = new URL(callApi.mock.calls[0][1], "https://example.org/api/");
+    expect(decodeURIComponent(url.pathname)).toBe("/api/history/period/1970-01-01T00:16:40.000Z");
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      end_time: "1970-01-01T00:33:20.000Z",
+      filter_entity_id: "light.kitchen,switch.hall",
+      significant_changes_only: "0",
+    });
+  });
+
+  it("reads REST history grouped by entity and keeps attribute-only changes", async () => {
+    const hass = {
+      callApi: async () => [
+        [],
+        [{ entity_id: "switch.other", state: "on", last_updated: "1970-01-01T00:20:00Z" }],
+        [
+          { entity_id: "light.kitchen", state: "on", attributes: { brightness: 10 }, last_updated: "1970-01-01T00:16:40Z" },
+          { entity_id: "light.kitchen", state: "on", attributes: { brightness: 90 }, last_updated: "1970-01-01T00:25:00Z" },
+        ],
+      ],
+    } as unknown as HomeAssistant;
+    const events = await new HistoryService().loadFromHass(hass, 1000, 2000, ["light.kitchen"]);
+    expect(events).toMatchObject([
+      { entityId: "light.kitchen", timestamp: 1500, oldState: "on", newState: "on", attributes: { brightness: 90 } },
+    ]);
   });
 
   it("accepts Home Assistant history_during_period array payloads", async () => {

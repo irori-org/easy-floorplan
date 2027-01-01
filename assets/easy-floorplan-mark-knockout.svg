@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48" fill="none" role="img" aria-label="Easy Floorplan">
+  <path d="M20.5 43 H4 V5 H44 V43 H37" stroke="#e6eeeb" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M37 43 A16.5 16.5 0 0 0 20.5 26.5" stroke="#53c6b1" stroke-width="3.2" stroke-linecap="round" opacity="0.55"/>
+  <path d="M20.5 43 V26.5" stroke="#53c6b1" stroke-width="3.2" stroke-linecap="round"/>
+</svg>

@@ -36,6 +36,16 @@ export function validateYCoordinates(config: FloorplanCardConfig): void {
       if (Array.isArray(area?.points)) area.points.forEach((p: unknown, j: number) =>
         point(p, `${prefix}areas[${i}].points[${j}]`));
     });
+    if (Array.isArray(f.roofs)) f.roofs.forEach((roof, i) => {
+      const points = (roof as { points?: unknown })?.points;
+      if (Array.isArray(points)) points.forEach((p: unknown, j: number) =>
+        point(p, `${prefix}roofs[${i}].points[${j}]`));
+    });
+    if (Array.isArray(f.panels)) f.panels.forEach((panel, i) => {
+      point(panel, `${prefix}panels[${i}]`);
+      const anchor = (panel as { anchor?: unknown })?.anchor;
+      if (anchor && typeof anchor === "object") point(anchor, `${prefix}panels[${i}].anchor`);
+    });
   };
   // The floors model takes precedence over legacy flat arrays, as getFloors does.
   if (Array.isArray(config.floors) && config.floors.length) {

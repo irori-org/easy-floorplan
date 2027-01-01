@@ -416,3 +416,8 @@ To use 3D in that container, choose **Project → View → View → View: 3D iso
 or add `view: 3d` to its card YAML. Older `projection: iso` configurations still
 work. Nothing is reseeded or changed in an existing dashboard by the standalone
 preview.
+
+## README overview video
+
+The scripts that record and assemble the README overview video against a real
+Home Assistant instance live in [`docker/video/`](video/README.md).

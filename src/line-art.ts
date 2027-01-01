@@ -41,7 +41,7 @@ export function solidEdgeRenderer(solids: readonly IsoSolid[], ink = "#222222") 
 }
 
 /** Outline a sloped roof face along its own corners; the renderer skips faces turned away. */
-function faceEdges(vertices: NonNullable<IsoSolid["vertices"]>, ink: string): SVGTemplateResult | typeof nothing {
+function faceEdges(vertices: NonNullable<IsoSolid["vertices"]>, roofEdges: number[] | undefined, ink: string): SVGTemplateResult | typeof nothing {
   const [a, b, c] = vertices;
   if (!a || !b || !c) return nothing;
   const u = { x: b.x - a.x, y: b.y - a.y, z: b.z - a.z };
@@ -49,7 +49,10 @@ function faceEdges(vertices: NonNullable<IsoSolid["vertices"]>, ink: string): SV
   const toward = (u.y * v.z - u.z * v.y) + (u.z * v.x - u.x * v.z) + (u.x * v.y - u.y * v.x);
   if (toward <= 0) return nothing;
   const corners = vertices.map((p) => elevate(p, p.z));
-  const lines = corners.map((p, i) => path(p, corners[(i + 1) % corners.length]));
+  // A clipped hip face lists its real edges: the others only divide one slope into pieces.
+  const edges = roofEdges ?? corners.map((_, i) => i);
+  if (!edges.length) return nothing;
+  const lines = edges.map((i) => path(corners[i], corners[(i + 1) % corners.length]));
   return edgePath(lines, ink);
 }
 
@@ -61,7 +64,7 @@ function edgePath(lines: string[], ink: string): SVGTemplateResult {
 /** Outline real box edges, leaving the renderer's internal wall chunks seamless. */
 function solidEdges(s: IsoSolid, ink: string, isCorner: (p: Pt) => boolean): SVGTemplateResult | typeof nothing {
   if (s.kind === "panel" || s.kind === "glass" || s.kind === "opening-hit" || s.base.length < 3) return nothing;
-  if (s.vertices) return faceEdges(s.vertices, ink);
+  if (s.vertices) return faceEdges(s.vertices, s.roofEdges, ink);
   const n = s.base.length;
   const center = s.base.reduce((p, q) => ({ x: p.x + q.x / n, y: p.y + q.y / n }), { x: 0, y: 0 });
   const lines: string[] = [];

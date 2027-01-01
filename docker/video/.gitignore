@@ -1,0 +1,9 @@
+# Runtime Home Assistant state, captures and rendered clips stay out of Git.
+ha/
+frames/
+output/
+private/
+__pycache__/
+*.mp4
+*.jpg
+*.png

@@ -8,6 +8,10 @@ export function sourceError(reason: unknown): string {
       ? outer.error as Record<string, unknown> : outer;
     const code = inner.code ?? outer.code;
     const message = inner.message ?? outer.message ?? outer.error;
+    if (code === "config_not_found") {
+      const path = typeof message === "string" && /^Unknown config specified: (.+)$/.exec(message.trim())?.[1];
+      return path ? `Source dashboard not found: ${path}` : "Source dashboard has no saved configuration.";
+    }
     if (typeof code === "number") {
       if (typeof message === "string" && message.trim()) return message;
       if (code === 3) return "Connection lost";

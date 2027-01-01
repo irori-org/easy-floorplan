@@ -23,7 +23,7 @@ export interface LightLayerPaint {
   gain: [number, number, number];
   /** The layer pulses (FloorLightLayer.flicker). */
   flicker?: boolean;
-  /** The layer pulses clearly, off to full (FloorLightLayer.pulse). */
+  /** The layer pulses clearly, about a third to full (FloorLightLayer.pulse). */
   pulse?: boolean;
 }
 

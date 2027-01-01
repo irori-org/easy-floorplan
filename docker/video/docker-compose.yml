@@ -1,0 +1,22 @@
+# Minimal Home Assistant studio container for recording the README overview video.
+# Copy configuration.yaml into ./ha/configuration.yaml before the first run,
+# then start with:
+#
+#   docker compose -f docker/video/docker-compose.yml up -d
+#
+# Set CARD_JS to record a downloaded HACS release asset instead of ../../dist/easy-floorplan-card.js.
+services:
+  studio-ha:
+    container_name: easy-floorplan-video-studio
+    image: ghcr.io/home-assistant/home-assistant:stable
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:18126:8123"
+    environment:
+      - TZ=Europe/London
+    volumes:
+      - ./ha:/config
+      - ./card:/config/www/video:ro
+      - ../../assets/icon.svg:/config/www/icon.svg:ro
+      - ${CARD_JS:-../../dist/easy-floorplan-card.js}:/config/www/easy-floorplan-card.js:ro
+    network_mode: bridge

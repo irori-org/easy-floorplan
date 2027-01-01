@@ -82,6 +82,7 @@ async function mountEditor(initialConfig: FloorplanCardConfig = baseConfig()) {
       "sensor.humidity": { state: "45", attributes: { unit_of_measurement: "%", friendly_name: "Room Humidity" } },
     },
     entities: {},
+    formatEntityState: (s: { state: string }) => s.state,
   } as unknown as FloorplanCardEditor["hass"];
   ed.setConfig(initialConfig);
   host.appendChild(ed);
@@ -342,8 +343,66 @@ describe("Visual Editor - Callout Panels (issue #234)", () => {
     expect(pasted.title).toBe(original.title);
     expect(pasted.style).toBe(original.style);
     expect(pasted.targetType).toBe(original.targetType);
+    expect(pasted.targetId).toBe(original.targetId);
     expect(pasted.x).toBeGreaterThan(original.x);
     expect(pasted.y).toBeGreaterThan(original.y);
+  });
+
+  it("keeps devices and panels linked to the targets pasted with them on another floor", async () => {
+    const cfg = baseConfig();
+    const floor = cfg.floors![0];
+    const device = { kind: "sensor" as const, entity: "sensor.temp", y: 160, showOnlyWhenZoomed: true };
+    floor.items = [
+      { ...device, id: "temp", x: 160, planArea: "living_room" },
+      { ...device, id: "old", x: 210, area: "living_room" },
+      { ...device, id: "named", x: 260, planArea: "Living Room" },
+      { ...device, id: "outside", x: 310, planArea: "hall" },
+    ];
+    floor.furniture = [{ id: "sofa", type: "sofa", x: 200, y: 400, w: 80, h: 40 }];
+    floor.roofs = [{ id: "top", type: "flat", height: 20, points: floor.areas[0].points }];
+    floor.panels!.push(
+      { id: "seat", x: 560, y: 160, targetType: "furniture", targetId: "sofa" },
+      { id: "cover", x: 560, y: 340, targetType: "roof", targetId: "top" },
+      { id: "roomById", x: 600, y: 200, targetId: "living_room", showOnlyWhenZoomed: true },
+      { id: "seatById", x: 600, y: 260, targetId: "sofa" },
+      { id: "roofById", x: 600, y: 320, targetId: "top" },
+      { id: "outsideById", x: 600, y: 380, targetId: "hall" }
+    );
+    cfg.floors!.push({
+      ...baseConfig().floors![0], id: "f2", name: "Upper", panels: [],
+    });
+    const { root, ed, latestConfig } = await mountEditor(cfg);
+    const svg = root.querySelector<SVGSVGElement>(".stage > svg")!;
+    const drag = (type: string, x: number, y: number) => {
+      const p = new DOMPoint(x, y).matrixTransform(svg.getScreenCTM()!);
+      pointer(svg, type, p.x, p.y);
+    };
+    drag("pointerdown", 20, 20);
+    drag("pointermove", 700, 560);
+    drag("pointerup", 700, 560);
+    await ed.updateComplete;
+    const shortcut = async (key: string) => {
+      ed.dispatchEvent(new KeyboardEvent("keydown", { key, ctrlKey: true, bubbles: true, composed: true }));
+      await ed.updateComplete;
+    };
+    await shortcut("c");
+    const select = root.querySelector<HTMLSelectElement>("#editing-floor")!;
+    select.value = "f2";
+    select.dispatchEvent(new Event("change"));
+    await ed.updateComplete;
+    await shortcut("v");
+
+    const upper = () => latestConfig().floors![1];
+    const room = upper().areas[1].id;
+    expect(room).not.toBe("living_room");
+    expect(upper().items.map((i) => i.planArea)).toEqual([room, room, "Living Room", "hall"]);
+    const targets = [room, upper().furniture[0].id, upper().roofs![0].id];
+    expect(floorPanels(upper()).map((p) => p.targetId)).toEqual([...targets, ...targets, "hall"]);
+    await shortcut("z");
+    expect(upper().areas).toHaveLength(1);
+    await shortcut("y");
+    expect(upper().items[0].planArea).toBe(room);
+    expect(floorPanels(upper()).map((p) => p.targetId)).toEqual([...targets, ...targets, "hall"]);
   });
 
   it("nudges a selected panel with arrow keys and respects lock", async () => {

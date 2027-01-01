@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import "./floorplan-card";
 import type { FloorplanCard } from "./floorplan-card";
 import type { Floor, FloorInfoPanel, FloorplanCardConfig } from "./types";
@@ -47,6 +47,42 @@ afterEach(() => {
 });
 
 describe("floor callout panels in real chromium", () => {
+  it("replays a sensor used only by a panel and returns to its live reading on close", async () => {
+    const floor = (name: string, entity: string) => ({
+      ...makeFloor(name),
+      panels: [{
+        id: name, x: 200, y: 120,
+        metrics: [{ entity }, { entity, attribute: "friendly_name" }, { entity: "" }],
+      }],
+    });
+    const { card, root } = await mount({}, {
+      historyReplay: { enabled: true },
+      floors: [floor("Ground", "sensor.temp"), floor("Upper", "sensor.power")],
+    });
+    const requests: string[][] = [];
+    Object.assign(card.hass!, {
+      callWS: async ({ entity_ids, start_time }: { entity_ids: string[]; start_time: string }) => {
+        requests.push(entity_ids);
+        const start = Date.parse(start_time) / 1000;
+        const a = { unit_of_measurement: "°C", friendly_name: "Temperature" };
+        return { "sensor.temp": [{ s: "17", a, lu: start }, { s: "19", a, lu: start + 60 }] };
+      },
+    });
+    const replay = root.querySelector("easy-floorplan-replay-panel")!;
+    await replay.updateComplete;
+    const click = (selector: string) => replay.shadowRoot!.querySelector<HTMLButtonElement>(selector)!.click();
+    const value = () => root.querySelector(".fp-panel-metric-value")?.textContent?.trim();
+
+    expect(value()).toBe("21.8°C");
+    click(".replay-show-toggle");
+    await vi.waitFor(() => expect(value()).toBe("17°C"));
+    expect(requests).toEqual([["sensor.temp"]]);
+    click('[aria-label="Step forward one event"]');
+    await vi.waitFor(() => expect(value()).toBe("19°C"));
+    click(".replay-hide-toggle");
+    await vi.waitFor(() => expect(value()).toBe("21.8°C"));
+  });
+
   it("renders hud callout panel with HUD styling and leader line", async () => {
     const panel: FloorInfoPanel = {
       id: "panel_1",

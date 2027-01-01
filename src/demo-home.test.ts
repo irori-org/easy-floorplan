@@ -1,8 +1,10 @@
-// The browser demo's home (demo/home.yaml) and its made-up history. A device the
-// plan names but the home lacks would be drawn as offline to every visitor.
+// The browser demo's home (demo/home.yaml), its made-up history, and which devices
+// follow which. A device the plan names but the home lacks would be drawn as
+// offline to every visitor.
 import { readFileSync } from "node:fs";
 import { load } from "js-yaml";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { connectDevices } from "../demo/overlay/index";
 import { createPast, makePast } from "../demo/overlay/past";
 
 const home = load(readFileSync("demo/home.yaml", "utf8")) as any;
@@ -46,5 +48,48 @@ describe("the demo's made-up history", () => {
     const rows = past.between(["light.kitchen", "light.unknown"], now, now + 10_000);
     expect(rows["light.kitchen"].map((r) => [r.s, r.lu * 1000 - now])).toEqual([["on", 0], ["off", 5000]]);
     expect(rows["light.unknown"]).toEqual([]);
+  });
+});
+
+describe("the demo's linked devices", () => {
+  beforeEach(() => { vi.useFakeTimers(); });
+  afterEach(() => { vi.useRealTimers(); });
+
+  /** home.yaml's devices, with the part of Home Assistant's mock entity that the demo uses. */
+  const connect = () => {
+    const device = ({ entity_id, state, attributes }: any) => ({
+      state,
+      attributes,
+      update(changes: any) {
+        this.state = changes.state ?? this.state;
+        this.attributes = { ...this.attributes, ...changes.attributes };
+      },
+      toState() {
+        return { entity_id, state: this.state, attributes: this.attributes };
+      },
+    });
+    const devices = Object.fromEntries(home.entities.map((e: any) => [e.entity_id, device(e)]));
+    connectDevices({ mockEntities: devices, mockWS: () => {} });
+    return devices;
+  };
+
+  it.each([
+    ["6", "below_horizon", 0, 90],
+    ["12", "above_horizon", 55, 180],
+    ["18", "below_horizon", 0, 270],
+    ["0", "below_horizon", -55, 0],
+  ])("puts the sun where the time slider says at %s:00", (hour, state, elevation, azimuth) => {
+    const devices = connect();
+    devices["input_number.time_of_day"].update({ state: hour });
+    expect(devices["sun.sun"].state).toBe(state);
+    expect(devices["sun.sun"].attributes).toMatchObject({ elevation, azimuth });
+  });
+
+  it("opens and closes the front door with its helper", () => {
+    const devices = connect();
+    for (const state of ["on", "off"]) {
+      devices["input_boolean.front_door"].update({ state });
+      expect(devices["binary_sensor.front_door"].state).toBe(state);
+    }
   });
 });

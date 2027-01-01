@@ -631,28 +631,21 @@ function evaluateConditionInternal(
       return { pass: true, outage: true };
     }
 
-    if (c.above !== undefined) {
-      let aboveVal: number;
-      if (typeof c.above === "string" && isEntityId(c.above) && states[c.above]) {
-        aboveVal = Number(states[c.above]?.state);
-      } else {
-        aboveVal = Number(c.above);
-      }
-      if (!Number.isNaN(aboveVal) && !(num > aboveVal)) {
-        return { pass: false, outage: false };
-      }
+    // Resolve both bounds first so an outage survives a surrounding NOT group.
+    function threshold(value: unknown): number | undefined {
+      if (!isEntityId(value)) return Number(value);
+      const helper = states[value.trim()];
+      if (!helper || isSensorOutage(helper.state)) return undefined;
+      return Number(helper.state);
     }
 
-    if (c.below !== undefined) {
-      let belowVal: number;
-      if (typeof c.below === "string" && isEntityId(c.below) && states[c.below]) {
-        belowVal = Number(states[c.below]?.state);
-      } else {
-        belowVal = Number(c.below);
-      }
-      if (!Number.isNaN(belowVal) && !(num < belowVal)) {
-        return { pass: false, outage: false };
-      }
+    const above = threshold(c.above);
+    const below = threshold(c.below);
+    if (above === undefined || below === undefined) {
+      return { pass: true, outage: true };
+    }
+    if (num <= above || num >= below) {
+      return { pass: false, outage: false };
     }
 
     return { pass: true, outage: false };

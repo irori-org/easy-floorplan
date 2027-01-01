@@ -356,6 +356,38 @@ describe("furniture-visibility", () => {
       expect(evaluateCondition(cond, mockHass({ "sensor.temperature": { state: "12" } }))).toBe(false);
     });
 
+    for (const bound of ["above", "below"] as const) {
+      it.each([undefined, "unknown", "unavailable"])(
+        `keeps a negated condition visible when the ${bound} helper is %s`,
+        (state) => {
+          const hass = mockHass({
+            "sensor.temperature": { state: "22" },
+            ...(state === undefined ? {} : { "input_number.limit": { state } }),
+          });
+          const condition = {
+            condition: "numeric_state",
+            entity: "sensor.temperature",
+            [bound]: "input_number.limit",
+          };
+          expect(evaluateCondition({ condition: "not", conditions: [condition] }, hass)).toBe(true);
+        }
+      );
+    }
+
+    it("checks both helpers for outages before comparing the first bound", () => {
+      const hass = mockHass({
+        "sensor.temperature": { state: "18" },
+        "input_number.min": { state: "20" },
+        "input_number.max": { state: "unavailable" },
+      });
+      expect(evaluateCondition({
+        condition: "numeric_state",
+        entity: "sensor.temperature",
+        above: "input_number.min",
+        below: "input_number.max",
+      }, hass)).toBe(true);
+    });
+
     it("resolves helper entity thresholds for above/below", () => {
       const cond: VisibilityCondition = {
         condition: "numeric_state",

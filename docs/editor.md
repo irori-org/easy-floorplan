@@ -24,6 +24,14 @@ destinations together. Tabs stay visible while fields scroll; Left/Right, Home a
 End move keyboard focus between tabs. **Choose a sensor** on an unbound opening's
 Actions page opens Sensors and moves focus to that tab.
 
+### Layers panel
+
+The **Layers** panel organizes the active floor's elements into thematic groups and categories, making complex floor plans easier to navigate and manage. You can independently show or hide layers, or control visibility across an entire group, and lock elements to prevent accidental selection on the canvas. Visibility behavior can be configured per group, allowing hidden elements to remain partially visible or be completely excluded from rendering. Layer states are maintained independently for each floor, while visibility options are shared across the project.
+
+<img src="img/dark/editor-layers/editor-workspace-layers.png#gh-dark-mode-only" alt="Editor Workspace Layers" height="400"><img src="img/light/editor-layers/editor-workspace-layers.png#gh-light-mode-only" alt="Editor Workspace Layers" height="400">&nbsp;<img src="img/dark/editor-layers/editor-workspace-layers-options.png#gh-dark-mode-only" alt="Editor Workspace Layers Options" height="400"><img src="img/light/editor-layers/editor-workspace-layers-options.png#gh-light-mode-only" alt="Editor Workspace Layers Options" height="400">
+
+See the [Layers panel guide](editor-layers.md) for details on layer organization, controls, visibility options and configuration.
+
 ### Inspector tabs
 
 Every element opens on **Properties**. The other settings are in tabs, and a group with nothing

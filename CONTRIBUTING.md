@@ -13,8 +13,15 @@ npm run ha            # a real Home Assistant in Docker — see docker/README.md
 npm run demo:build    # the demo that runs in a browser — see demo/README.md
 ```
 
-Releases are built and attached automatically by GitHub Actions when a GitHub
-release is published.
+To try a release before publishing, run **Prepare draft release** on the desired
+branch with an unused tag such as `v3.6.0`. It validates the selected commit and
+attaches the versioned card to an unpublished draft. Download the attachment and
+test it in a clean dashboard before publishing. For the [demo](demo/README.md),
+run `npm run demo:build` first, then replace `demo/dist/easy-floorplan-card.js`
+with the download before running `npm run demo`.
+
+If the tag or commit changes, discard the draft and run again. Publishing keeps
+the attached bundle. Releases without one still build on publication.
 
 ## Checks and tests
 

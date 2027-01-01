@@ -4783,6 +4783,23 @@ export class FloorplanCard extends LitElement {
       transition-duration: ${PRESS_IN_MS}ms;
     }
 
+    /* A device that follows a room or a position (FloorItem.follow) keeps its
+       glide when it is also pressable. The two rules above are more specific
+       than .item.following and replace its whole transition list, so a
+       tappable badge jumped instead of gliding (review on #546). */
+    .press-scale .item.interactive.following {
+      transition: transform ${PRESS_OUT_MS}ms cubic-bezier(0.2, 0.8, 0.3, 1), left 1.2s ease-in-out, top 1.2s ease-in-out;
+    }
+    .press-scale .item.interactive.following:active {
+      transition-duration: ${PRESS_IN_MS}ms, 1.2s, 1.2s;
+    }
+    .press-flash .item.interactive.following {
+      transition: transform 0.4s ease, filter ${PRESS_OUT_MS}ms ease-out, left 1.2s ease-in-out, top 1.2s ease-in-out;
+    }
+    .press-flash .item.interactive.following:active {
+      transition-duration: 0.4s, ${PRESS_IN_MS}ms, 1.2s, 1.2s;
+    }
+
     /* Ink: a circle spreading from the touch point. Positioned by
        _startInk, which is the only thing that knows where the finger landed. */
     .press-ink {
@@ -4821,7 +4838,9 @@ export class FloorplanCard extends LitElement {
     @media (prefers-reduced-motion: reduce) {
       .press-scale .item.interactive,
       .press-flash .item.interactive,
-      .press-ripple .item.interactive {
+      .press-ripple .item.interactive,
+      .press-scale .item.interactive.following,
+      .press-flash .item.interactive.following {
         transition: none;
       }
       .press-scale .item.interactive:active {

@@ -56,7 +56,8 @@ has checked will be closed.
 
 If AI wrote a meaningful part of the change, say so in the pull request description, along
 with what you checked and what you couldn't. For example: "Written with help from AI;
-checked with the browser tests and on a real Home Assistant."
+checked with the browser tests and on a real Home Assistant." You can add how you used it.
+Using AI only for research, proofreading or review doesn't need a mention.
 
 Naming the AI tool (such as Codex or Claude Code) or the model is optional. Do say where you
 tested when it matters, such as the Home Assistant version, browser or device type. Leave out

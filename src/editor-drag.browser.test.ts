@@ -780,6 +780,38 @@ describe("editor drag", () => {
     expect(t.emitted[2].floors![0].items[1].x).toBe(660);
   });
 
+  it.each([".edit-item", ".wall-hit"])("keeps redo when Shift-drag deselects %s", async (selector) => {
+    const plan = config();
+    plan.floors![0].walls.push({ id: "wall", x1: 100, y1: 400, x2: 500, y2: 400 });
+    const t = await mountEditor(plan);
+    const root = t.ed.shadowRoot!;
+    const target = () => root.querySelector(selector)!;
+    const { x, y } = center(target());
+
+    pointer(target(), "pointerdown", x, y);
+    pointer(target(), "pointermove", x + 40, y);
+    pointer(target(), "pointerup", x + 40, y);
+    await t.ed.updateComplete;
+    expect(t.emitted).toHaveLength(1);
+    root.querySelector<HTMLButtonElement>('button[aria-label="Undo"]')!.click();
+    await t.ed.updateComplete;
+    const redo = root.querySelector<HTMLButtonElement>('button[aria-label="Redo"]')!;
+    expect(redo.disabled).toBe(false);
+
+    // Undo leaves the moved element selected. Shift-click removes it from the selection.
+    target().dispatchEvent(new PointerEvent("pointerdown", {
+      clientX: x, clientY: y, pointerId: POINTER_ID, buttons: 1, shiftKey: true, bubbles: true,
+    }));
+    pointer(target(), "pointermove", x + 40, y);
+    pointer(target(), "pointerup", x + 40, y);
+    await t.ed.updateComplete;
+    expect(t.emitted).toHaveLength(2);
+    expect(redo.disabled).toBe(false);
+    redo.click();
+    await t.ed.updateComplete;
+    expect(t.emitted[2].floors).toEqual(t.emitted[0].floors);
+  });
+
   it("does not tell the host anything while the drag is live", async () => {
     const t = await mountEditor();
     const from = center(t.item());

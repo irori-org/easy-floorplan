@@ -1707,13 +1707,14 @@ export class FloorplanCardEditor extends LitElement {
     this._liveEditKey = null;
   }
 
-  /** Pointer-driven selection: modifier toggles; plain click selects unless already in the set. */
-  private _selectForPointer(ev: PointerEvent, sel: Sel): void {
+  /** A modifier can deselect the pressed element. Don't start a drag for it or clear Redo. */
+  private _selectForPointer(ev: PointerEvent, sel: Sel): boolean {
     if (ev.shiftKey || ev.ctrlKey || ev.metaKey) {
       this._toggleSel(sel);
-      return;
+      return this._isSel(sel.kind, sel.id);
     }
     if (!this._isSel(sel.kind, sel.id)) this._selectOne(sel);
+    return true;
   }
 
   private _idsOfKind(kind: SelKind): Set<string> {
@@ -2322,7 +2323,7 @@ export class FloorplanCardEditor extends LitElement {
       endpoint != null || areaVertex != null || areaEdge != null || stripEnd != null || !!spotAim;
     const pick = explicitHandle ? sel : this._resolvePick(ev, sel);
     if (explicitHandle) this._selectOne(pick);
-    else this._selectForPointer(ev, pick);
+    else if (!this._selectForPointer(ev, pick)) return;
     // A locked element selects but never drags (issue #191). Refused here
     // rather than inside _applyDrag so it covers the handle branches too —
     // a wall endpoint and an area vertex are written straight to the floor
@@ -2846,7 +2847,7 @@ export class FloorplanCardEditor extends LitElement {
     if (this._gesturePointer !== null) return;
     this._canvasWrap?.focus({ preventScroll: true });
     const pick = this._resolvePick(ev, sel);
-    this._selectForPointer(ev, pick);
+    if (!this._selectForPointer(ev, pick)) return;
     if (isLocked(this._floor(), pick)) return;
     this._drag = {
       primary: pick,

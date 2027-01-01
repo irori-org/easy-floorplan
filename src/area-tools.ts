@@ -361,8 +361,12 @@ export function splitRectAreaSide(
 }
 
 export function rectAreaUnionPoints(a: AreaPoint[], other: AreaPoint[]): AreaPoint[] | undefined {
-  const xs = [...new Set([...a, ...other].map((point) => point.x))].sort((left, right) => left - right);
-  const ys = [...new Set([...a, ...other].map((point) => point.y))].sort((left, right) => left - right);
+  const xs = [...new Set([...a, ...other].map((point) => point.x))]
+    .sort((left, right) => left - right)
+    .filter((value, i, all) => i === 0 || value - all[i - 1]! > RECT_AREA_EPSILON);
+  const ys = [...new Set([...a, ...other].map((point) => point.y))]
+    .sort((left, right) => left - right)
+    .filter((value, i, all) => i === 0 || value - all[i - 1]! > RECT_AREA_EPSILON);
   if (xs.length < 2 || ys.length < 2) return undefined;
 
   const occupied = Array.from({ length: xs.length - 1 }, () =>

@@ -280,6 +280,43 @@ describe("rectAreaUnionPoints", () => {
     expect(rectAreaUnionPoints(a, cornerTouching)).toBeUndefined();
   });
 
+  it("joins edge-adjacent rectangles whose shared coordinates differ only by rounding noise", () => {
+    const a = [
+      { x: 180, y: 200 },
+      { x: 420.00000000000006, y: 200 },
+      { x: 420.00000000000006, y: 460 },
+      { x: 180, y: 460 },
+    ];
+    const b = [
+      { x: 420, y: 180 },
+      { x: 620, y: 180 },
+      { x: 620, y: 400 },
+      { x: 420, y: 400 },
+    ];
+
+    const merged = rectAreaUnionPoints(a, b);
+    expect(merged).toBeDefined();
+    expect(merged).toHaveLength(8);
+    expect(Math.abs(signedArea(merged!))).toBeCloseTo(240 * 260 + 200 * 220);
+  });
+
+  it("still rejects corner-only contact when one shared coordinate has rounding noise", () => {
+    const a = [
+      { x: 0, y: 0 },
+      { x: 100.00000000000006, y: 0 },
+      { x: 100.00000000000006, y: 100 },
+      { x: 0, y: 100 },
+    ];
+    const cornerTouching = [
+      { x: 100, y: 100 },
+      { x: 200, y: 100 },
+      { x: 200, y: 200 },
+      { x: 100, y: 200 },
+    ];
+
+    expect(rectAreaUnionPoints(a, cornerTouching)).toBeUndefined();
+  });
+
   it("returns undefined when the combined points don't span at least two x or y values", () => {
     const point = [
       { x: 5, y: 5 },

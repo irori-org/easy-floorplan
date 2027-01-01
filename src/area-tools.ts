@@ -361,20 +361,28 @@ export function splitRectAreaSide(
 }
 
 export function rectAreaUnionPoints(a: AreaPoint[], other: AreaPoint[]): AreaPoint[] | undefined {
-  const xs = [...new Set([...a, ...other].map((point) => point.x))].sort((left, right) => left - right);
-  const ys = [...new Set([...a, ...other].map((point) => point.y))].sort((left, right) => left - right);
+  const xs = [...new Set([...a, ...other].map((point) => point.x))]
+    .sort((left, right) => left - right)
+    .filter((value, i, all) => i === 0 || value - all[i - 1]! > RECT_AREA_EPSILON);
+  const ys = [...new Set([...a, ...other].map((point) => point.y))]
+    .sort((left, right) => left - right)
+    .filter((value, i, all) => i === 0 || value - all[i - 1]! > RECT_AREA_EPSILON);
   if (xs.length < 2 || ys.length < 2) return undefined;
 
   const occupied = Array.from({ length: xs.length - 1 }, () =>
     Array.from({ length: ys.length - 1 }, () => false)
   );
+  const samplePoints: AreaPoint[] = [];
   for (let i = 0; i < xs.length - 1; i++) {
     for (let j = 0; j < ys.length - 1; j++) {
       const cx = (xs[i]! + xs[i + 1]!) / 2;
       const cy = (ys[j]! + ys[j + 1]!) / 2;
-      occupied[i]![j] = pointInPolygon(a, cx, cy) || pointInPolygon(other, cx, cy);
+      const isOccupied = pointInPolygon(a, cx, cy) || pointInPolygon(other, cx, cy);
+      occupied[i]![j] = isOccupied;
+      if (isOccupied) samplePoints.push({ x: cx, y: cy });
     }
   }
+  if (!samplePoints.length) return undefined;
 
   const boundary: Array<{ a: AreaPoint; b: AreaPoint }> = [];
   const addSegment = (a: AreaPoint, b: AreaPoint): void => {
@@ -400,15 +408,14 @@ export function rectAreaUnionPoints(a: AreaPoint[], other: AreaPoint[]): AreaPoi
     }
   }
 
-  const combine = [...a, ...other];
-  const centroid = {
-    x: combine.reduce((sum, point) => sum + point.x, 0) / combine.length,
-    y: combine.reduce((sum, point) => sum + point.y, 0) / combine.length,
-  };
+  // Pick the bounded face (positive winding from traceFaces) that encloses
+  // every occupied cell center. A naive vertex average can fall outside
+  // concave L- or T-shaped unions, and an unbounded outer walk has negative
+  // signed area.
   const ring = traceFaces(boundary, 1e-6)
-    .filter((face) => face.length >= 3)
-    .filter((face) => pointInPolygon(face, centroid.x, centroid.y))
-    .sort((left, right) => Math.abs(signedArea(right)) - Math.abs(signedArea(left)))[0];
+    .filter((face) => face.length >= 3 && signedArea(face) > 0)
+    .filter((face) => samplePoints.every((point) => pointInPolygon(face, point.x, point.y)))
+    .sort((left, right) => signedArea(right) - signedArea(left))[0];
   if (!ring) return undefined;
 
   const collapseCollinear = (points: AreaPoint[]): AreaPoint[] => {

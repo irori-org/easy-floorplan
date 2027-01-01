@@ -243,6 +243,80 @@ describe("rectAreaUnionPoints", () => {
     expect(Math.max(...ys)).toBe(10);
   });
 
+  it("merges two rectangles into an L-shape even when their vertex centroid falls outside the union", () => {
+    const a = [{ x: 0, y: 0 }, { x: 300, y: 0 }, { x: 300, y: 80 }, { x: 0, y: 80 }];
+    const b = [{ x: 0, y: 80 }, { x: 80, y: 80 }, { x: 80, y: 300 }, { x: 0, y: 300 }];
+
+    const merged = rectAreaUnionPoints(a, b);
+    expect(merged).toBeDefined();
+    expect(merged).toHaveLength(6);
+    expect(Math.abs(signedArea(merged!))).toBeCloseTo(300 * 80 + 80 * 220);
+    expect(merged).toEqual([
+      { x: 0, y: 0 },
+      { x: 300, y: 0 },
+      { x: 300, y: 80 },
+      { x: 80, y: 80 },
+      { x: 80, y: 300 },
+      { x: 0, y: 300 },
+    ]);
+  });
+
+  it("merges two rectangles into an off-center T-shape when their vertex centroid falls outside the union", () => {
+    const a = [{ x: 0, y: 0 }, { x: 300, y: 0 }, { x: 300, y: 60 }, { x: 0, y: 60 }];
+    const b = [{ x: 40, y: 60 }, { x: 100, y: 60 }, { x: 100, y: 260 }, { x: 40, y: 260 }];
+
+    const merged = rectAreaUnionPoints(a, b);
+    expect(merged).toBeDefined();
+    expect(merged).toHaveLength(8);
+    expect(Math.abs(signedArea(merged!))).toBeCloseTo(300 * 60 + 60 * 200);
+  });
+
+  it("returns undefined for disjoint or corner-touching rectangles", () => {
+    const a = [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }, { x: 0, y: 100 }];
+    const disjoint = [{ x: 200, y: 0 }, { x: 300, y: 0 }, { x: 300, y: 100 }, { x: 200, y: 100 }];
+    const cornerTouching = [{ x: 100, y: 100 }, { x: 200, y: 100 }, { x: 200, y: 200 }, { x: 100, y: 200 }];
+
+    expect(rectAreaUnionPoints(a, disjoint)).toBeUndefined();
+    expect(rectAreaUnionPoints(a, cornerTouching)).toBeUndefined();
+  });
+
+  it("joins edge-adjacent rectangles whose shared coordinates differ only by rounding noise", () => {
+    const a = [
+      { x: 180, y: 200 },
+      { x: 420.00000000000006, y: 200 },
+      { x: 420.00000000000006, y: 460 },
+      { x: 180, y: 460 },
+    ];
+    const b = [
+      { x: 420, y: 180 },
+      { x: 620, y: 180 },
+      { x: 620, y: 400 },
+      { x: 420, y: 400 },
+    ];
+
+    const merged = rectAreaUnionPoints(a, b);
+    expect(merged).toBeDefined();
+    expect(merged).toHaveLength(8);
+    expect(Math.abs(signedArea(merged!))).toBeCloseTo(240 * 260 + 200 * 220);
+  });
+
+  it("still rejects corner-only contact when one shared coordinate has rounding noise", () => {
+    const a = [
+      { x: 0, y: 0 },
+      { x: 100.00000000000006, y: 0 },
+      { x: 100.00000000000006, y: 100 },
+      { x: 0, y: 100 },
+    ];
+    const cornerTouching = [
+      { x: 100, y: 100 },
+      { x: 200, y: 100 },
+      { x: 200, y: 200 },
+      { x: 100, y: 200 },
+    ];
+
+    expect(rectAreaUnionPoints(a, cornerTouching)).toBeUndefined();
+  });
+
   it("returns undefined when the combined points don't span at least two x or y values", () => {
     const point = [
       { x: 5, y: 5 },
@@ -331,6 +405,46 @@ describe("mergeRectAreaSide", () => {
         { start: 0.5, end: 1, state: "divider" },
       ],
       left: [{ start: 2 / 3, end: 1, state: "wall" }],
+    });
+  });
+
+  it("joins two rectangles into a concave L-shaped room when the shared edge is marked joinable", () => {
+    const hall: Area = {
+      id: "hall",
+      points: [{ x: 0, y: 0 }, { x: 300, y: 0 }, { x: 300, y: 80 }, { x: 0, y: 80 }],
+      sideWalls: { top: "wall", right: "wall", bottom: "divider", left: "wall" },
+    } as Area;
+    const wing: Area = {
+      id: "wing",
+      points: [{ x: 0, y: 80 }, { x: 80, y: 80 }, { x: 80, y: 300 }, { x: 0, y: 300 }],
+      sideWalls: { top: "wall", right: "divider", bottom: "wall", left: "wall" },
+    } as Area;
+
+    expect(rectAreaEdgeModifierClass(hall, 2, [hall, wing], "join")).toBe("modifier-ready");
+    const merged = mergeRectAreaSide(hall, 2, [hall, wing]);
+    expect(merged).toHaveLength(1);
+    expect(merged![0]!.points).toEqual([
+      { x: 0, y: 0 },
+      { x: 300, y: 0 },
+      { x: 300, y: 80 },
+      { x: 80, y: 80 },
+      { x: 80, y: 300 },
+      { x: 0, y: 300 },
+    ]);
+    expect(merged![0]!.sideWalls).toEqual({
+      top: "wall",
+      right: [
+        { start: 0, end: 80 / 300, state: "wall" },
+        { start: 80 / 300, end: 1, state: "divider" },
+      ],
+      bottom: [
+        { start: 0, end: 80 / 300, state: "wall" },
+        { start: 80 / 300, end: 1, state: "divider" },
+      ],
+      left: [
+        { start: 0, end: 80 / 300, state: "wall" },
+        { start: 80 / 300, end: 1, state: "wall" },
+      ],
     });
   });
 

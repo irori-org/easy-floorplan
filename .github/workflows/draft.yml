@@ -1,0 +1,96 @@
+name: Prepare draft release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Unused release tag (e.g. v3.6.0)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency: draft-${{ inputs.tag }}
+
+jobs:
+  validate:
+    uses: ./.github/workflows/validate.yml
+
+  bundle:
+    needs: validate
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ inputs.tag }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+          cache: npm
+      - name: Check release tag
+        id: tag
+        run: |
+          node --input-type=module <<'JS' >> "$GITHUB_OUTPUT"
+          import { releaseVersion } from './.github/scripts/release-checks.ts';
+          console.log('version=' + releaseVersion(process.env.TAG));
+          JS
+      - run: npm ci
+      - run: npm version --no-git-tag-version --allow-same-version "$VERSION"
+        env:
+          VERSION: ${{ steps.tag.outputs.version }}
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium --only-shell
+      - name: Check registration and version in Chromium
+        env:
+          VERSION: ${{ steps.tag.outputs.version }}
+        run: |
+          node --input-type=module <<'JS'
+          import { chromium } from 'playwright';
+          import { checkBanner } from './.github/scripts/release-checks.ts';
+          const browser = await chromium.launch();
+          try {
+            const page = await browser.newPage();
+            const messages = [];
+            page.on('console', msg => {
+              if (msg.type() === 'info') messages.push(msg.args()[0]?.jsonValue());
+            });
+            await page.addScriptTag({ path: 'dist/easy-floorplan-card.js', type: 'module' });
+            await page.waitForFunction(() => customElements.get('easy-floorplan-card') !== undefined,
+              null, { timeout: 10000 });
+            checkBanner(await Promise.all(messages), process.env.VERSION);
+          } finally {
+            await browser.close();
+          }
+          JS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: card
+          overwrite: true
+          path: dist/easy-floorplan-card.js
+          if-no-files-found: error
+
+  draft:
+    needs: bundle
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: card
+      - name: Create unpublished draft for the tested commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          refs=$(gh api "repos/$GH_REPO/git/matching-refs/tags/$TAG" --jq '.[].ref')
+          if grep -Fxq "refs/tags/$TAG" <<< "$refs"; then
+            echo "Tag already exists"
+            exit 1
+          fi
+          gh release create "$TAG" easy-floorplan-card.js --draft --target "$GITHUB_SHA" \
+            --title "$TAG" --notes "Built from $GITHUB_SHA"

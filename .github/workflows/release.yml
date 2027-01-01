@@ -14,6 +14,8 @@ env:
 
 jobs:
   build:
+    # Keep the reviewed draft asset intact. Older releases can still build on publish.
+    if: ${{ !contains(github.event.release.assets.*.name, 'easy-floorplan-card.js') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -39,4 +41,5 @@ jobs:
       - name: Attach bundle to release
         uses: softprops/action-gh-release@v2
         with:
+          overwrite_files: false
           files: dist/easy-floorplan-card.js

@@ -1,0 +1,63 @@
+name: Fork checks
+
+# When GitHub holds a fork pull request's Validate workflow for maintainer
+# approval (`action_required`), this advisory workflow reads `build` and
+# `browser-tests` results from the contributor's fork for the PR's latest
+# commit and maintains one updating summary comment on the PR.
+#
+# It does not hardcode contributor roles: it runs for any open fork PR whose
+# upstream Validate run is held for approval (covering both "first-time
+# contributors" and "all outside collaborators" repository policies) and stays
+# silent whenever upstream Validate runs automatically.
+#
+# Security: runs on `pull_request_target` so it needs no maintainer approval,
+# so it must only check out the trusted default branch and never run pull
+# request code.
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize]
+    branches: [main]
+  schedule:
+    - cron: "17,47 * * * *"
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: "Optional pull request number to refresh (blank sweeps all open PRs)"
+        required: false
+        type: string
+
+permissions:
+  actions: read
+  contents: read
+  pull-requests: write
+
+# Opt the bundled JS actions into the Node 24 runtime ahead of GitHub forcing it
+# (Node 20 action runtime is deprecated).
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+jobs:
+  report:
+    if: github.repository == 'irori-org/easy-floorplan'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # Queued rather than cancelled so back-to-back pushes cannot race to post
+    # duplicate comments.
+    concurrency:
+      group: fork-checks-${{ github.event.pull_request.number || github.event.inputs.pr_number || 'sweep' }}
+      cancel-in-progress: false
+    steps:
+      - name: Checkout trusted reporter script
+        uses: actions/checkout@v4
+        with:
+          # pull_request_target must never check out pull request head code.
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+          sparse-checkout: .github/fork-checks
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Update fork check summary comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node .github/fork-checks/report.mjs

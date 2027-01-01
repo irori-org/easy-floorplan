@@ -47,3 +47,18 @@ between versions in the release notes.
 ## Commit messages
 
 `Topic: a declarative sentence` — see `git log`.
+
+## AI-assisted work
+
+AI-assisted contributions are welcome. You remain the author: read the change, understand
+it, and be able to answer questions about it. Large amounts of generated code that nobody
+has checked will be closed.
+
+If AI wrote a meaningful part of the change, say so in the pull request description, along
+with what you checked and what you couldn't. For example: "Written with help from AI;
+checked with the browser tests and on a real Home Assistant."
+
+Naming the AI tool (such as Codex or Claude Code) or the model is optional. Do say where you
+tested when it matters, such as the Home Assistant version, browser or device type. Leave out
+private prompts, session links and personal details, including anything that identifies your
+home.

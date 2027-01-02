@@ -1627,6 +1627,7 @@ describe("wallForm / projectForm / floorImageForm", () => {
       "view",
       "appearance",
       "showViewControls",
+      "viewResetAfter",
       "showExport",
       "rotation",
       "rotationPortrait",
@@ -1651,6 +1652,14 @@ describe("wallForm / projectForm / floorImageForm", () => {
       rotation: 270,
     } as FloorplanCardConfig);
     expect(rotated.data.rotation).toBe("270");
+  });
+
+  it("returning to the saved view is off by default and stays out of the YAML", () => {
+    const base = { type: "t", width: 1000, height: 600 } as FloorplanCardConfig;
+    expect(projectDisplayForm(base).data.viewResetAfter).toBe(0);
+    expect(projectDisplayForm({ ...base, viewResetAfter: 60 }).data.viewResetAfter).toBe(60);
+    expect(projectDisplayForm(base).toPatch({ viewResetAfter: 0 })).toEqual({ viewResetAfter: undefined });
+    expect(projectDisplayForm(base).toPatch({ viewResetAfter: 60 })).toEqual({ viewResetAfter: 60 });
   });
 
   it("compact header is off by default and stays out of the YAML (issue #152)", () => {
@@ -2601,6 +2610,7 @@ describe("every field lands in exactly one panel group", () => {
       "view",
       "appearance",
       "showViewControls",
+      "viewResetAfter",
       "showExport",
       "furniture3d",
       "furnitureSeparateSection",

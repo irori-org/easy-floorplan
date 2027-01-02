@@ -237,6 +237,7 @@ import { renderViewControls, viewControlStyles } from "./view-controls";
 import { AmountTween, OPENING_TWEEN_MS, rafTweenFrames } from "./opening-tween";
 import { RotationTween } from "./rotation";
 import { focusOrder, normalizeRoomFocus, stepFocus } from "./room-focus";
+import { normalizeViewResetAfter } from "./view-reset";
 import { isWholePlan, MAX_PLAN_ZOOM, panBy, pastPanThreshold, pinchView, stepZoom, wheelZoomFactor, zoomAt } from "./plan-zoom";
 import type { SVGTemplateResult } from "lit";
 import { findSymbol, symbolCatalog } from "./symbols";
@@ -448,6 +449,10 @@ export class FloorplanCard extends LitElement {
   private _focusTimer?: ReturnType<typeof setTimeout>;
   /** The interval {@link _focusTimer} was armed with, to notice a config that changes it. */
   private _focusTimerMs = 0;
+  /** Counts down to the saved view while `viewResetAfter` is set and the view has been changed. */
+  private _viewResetTimer?: ReturnType<typeof setTimeout>;
+  /** The delay {@link _viewResetTimer} was armed with, to notice a config that changes it. */
+  private _viewResetTimerMs = 0;
   private readonly _wallMaskId = `fp-wall-mask-${FloorplanCard._nextWallMaskId++}`;
   /**
    * Eased travel for the standing panels (issue #261). The flat view leaves
@@ -567,6 +572,8 @@ export class FloorplanCard extends LitElement {
     window.addEventListener("location-changed", this._followUrlFloor);
     window.addEventListener("popstate", this._followUrlFloor);
     this._followUrlFloor();
+    // A card that was moved keeps its view, so the countdown starts again.
+    if (this._viewChanged()) this._restartViewReset();
     // Subscribed unconditionally rather than only when an override is set:
     // the config can change under a live card, and a query that is listened
     // to but never read costs nothing.
@@ -597,7 +604,7 @@ export class FloorplanCard extends LitElement {
       if (raw[key] != null && !Array.isArray(raw[key]))
         throw new Error(`Invalid configuration: "${key}" must be a list`);
     }
-    for (const key of ["width", "height", "grid", "rotation", "rotationPortrait", "rotationLandscape", "wallHeight", "wallOpacity"]) {
+    for (const key of ["width", "height", "grid", "rotation", "rotationPortrait", "rotationLandscape", "wallHeight", "wallOpacity", "viewResetAfter"]) {
       if (raw[key] != null && typeof raw[key] !== "number")
         throw new Error(`Invalid configuration: "${key}" must be a number`);
     }
@@ -700,6 +707,53 @@ export class FloorplanCard extends LitElement {
     this._rotation.jump(0);
     this._zoomedAreaId = undefined;
     this._viewZoom = undefined;
+  }
+
+  /** Whether `roomFocus.interval` is moving the zoom by itself. */
+  private _touring(): boolean {
+    return !!normalizeRoomFocus(this._config?.roomFocus)?.intervalMs;
+  }
+
+  /** Whether someone has moved the view. A room framed by the tour is not their doing. */
+  private _viewChanged(): boolean {
+    return !!(this._viewOverride || this._appearanceOverride || this._rotation.target ||
+      this._viewZoom || (this._zoomedAreaId && !this._touring()));
+  }
+
+  /**
+   * Arm, restart or drop the countdown after a render. Only a change of view
+   * restarts it: entity updates re-render the card all day, and would
+   * otherwise keep the plan from ever going back.
+   */
+  private _syncViewReset(changed: PropertyValues): void {
+    const ms = normalizeViewResetAfter(this._config?.viewResetAfter);
+    if (!ms || !this._viewChanged()) this._stopViewReset();
+    else if (!this._viewResetTimer || ms !== this._viewResetTimerMs ||
+      ["_viewOverride", "_appearanceOverride", "_rotation", "_viewZoom"].some((key) => changed.has(key)) ||
+      (changed.has("_zoomedAreaId") && !this._touring())) this._restartViewReset();
+  }
+
+  private _restartViewReset(): void {
+    this._stopViewReset();
+    const ms = normalizeViewResetAfter(this._config?.viewResetAfter);
+    if (!ms || !this.isConnected) return;
+    this._viewResetTimerMs = ms;
+    this._viewResetTimer = setTimeout(() => {
+      this._viewResetTimer = undefined;
+      // A finger still on the plan, or a recording being watched, is use too.
+      if (this._panning || this._replayController.isPlaying()) {
+        this._restartViewReset();
+        return;
+      }
+      const room = this._touring() ? this._zoomedAreaId : undefined;
+      this._resetView();
+      this._zoomedAreaId = room;
+    }, ms);
+  }
+
+  private _stopViewReset(): void {
+    if (this._viewResetTimer) clearTimeout(this._viewResetTimer);
+    this._viewResetTimer = undefined;
   }
 
   /**
@@ -806,6 +860,7 @@ export class FloorplanCard extends LitElement {
     const ms = normalizeRoomFocus(this._config?.roomFocus)?.intervalMs ?? 0;
     if (!ms) this._stopFocusTimer();
     else if (!this._focusTimer || ms !== this._focusTimerMs) this._restartFocusTimer();
+    this._syncViewReset(changed);
   }
 
   public getCardSize(): number {
@@ -1394,6 +1449,7 @@ export class FloorplanCard extends LitElement {
   /** Any use of the card defers the next automatic move. */
   private readonly _onCardActivity = (): void => {
     if (this._focusTimer) this._restartFocusTimer();
+    if (this._viewResetTimer) this._restartViewReset();
   };
 
   private _label(item: FloorItem, renderHass: RenderHass | undefined): string {
@@ -1438,6 +1494,7 @@ export class FloorplanCard extends LitElement {
     this._unsubscribeMotion?.();
     this._unsubscribeMotion = undefined;
     this._stopFocusTimer();
+    this._stopViewReset();
     this._endPan();
     this._pinch = undefined;
     this._touches.clear();

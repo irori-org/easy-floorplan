@@ -1954,11 +1954,13 @@ export function itemBadgeHidden(
 
   const evalEntity = item.hideBadgeEntity || item.entity;
   let evalState: string | number | undefined = evalEntity === item.entity ? state : undefined;
-  if (hass) {
-    if (evalEntity && hass.states[evalEntity]) {
-      evalState = item.hideBadgeAttribute && hass.states[evalEntity].attributes
-        ? String(hass.states[evalEntity].attributes[item.hideBadgeAttribute])
-        : hass.states[evalEntity].state;
+  if (evalEntity && hass && hass.states[evalEntity]) {
+    const entity = hass.states[evalEntity];
+    if (item.hideBadgeAttribute) {
+      const value = entity.attributes?.[item.hideBadgeAttribute];
+      evalState = value == null ? undefined : String(value);
+    } else {
+      evalState = entity.state;
     }
   }
 

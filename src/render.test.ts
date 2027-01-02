@@ -7093,6 +7093,22 @@ describe("hide by condition, through the card's own entry points", () => {
     expect(itemHiddenWhenInactive(item, "idle", h)).toBe(false);
   });
 
+  it("keeps the badge visible when the hide entity lacks the selected attribute", () => {
+    const item = {
+      entity: RADIATOR,
+      enableHideBadgeByEntity: true,
+      hideBadgeEntity: OUTSIDE,
+      hideBadgeAttribute: "battery",
+      hideBadgeMode: "state",
+      hideBadgeOperator: "!=",
+      hideBadgeMatch: "idle",
+    } as const;
+    const missing = hass({ [OUTSIDE]: { state: "25", attributes: {} } });
+    expect(itemBadgeHidden(item, "idle", missing)).toBe(false);
+    const present = hass({ [OUTSIDE]: { state: "25", attributes: { battery: 0 } } });
+    expect(itemBadgeHidden(item, "idle", present)).toBe(true);
+  });
+
   it("hides the badge of a sensor that has gone unavailable", () => {
     const h = hass({ [OUTSIDE]: { state: "unavailable" } });
     expect(

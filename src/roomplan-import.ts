@@ -255,17 +255,15 @@ export function parseRoomPlanJson(input: string | unknown): ParsedRoomPlan {
   const seenIds = new Set<string>();
 
   // CapturedStructure carries merged structure-level arrays alongside per-room
-  // copies in `rooms`. Prefer top-level arrays when they contain walls so we
-  // do not duplicate geometry across rooms.
-  const hasTopLevelWalls = Array.isArray(data.walls) && data.walls.length > 0;
-  if (hasTopLevelWalls) {
-    collectFromContainer(data, surfaces, seenIds, "top");
-  } else if (Array.isArray(data.rooms)) {
+  // copies in `rooms`. Only prefer the merged geometry if a wall survived
+  // validation. Keep openings and identifiers from the same source as the walls.
+  collectFromContainer(data, surfaces, seenIds, "top");
+  if (!surfaces.some((s) => s.kind === "wall") && Array.isArray(data.rooms)) {
+    surfaces.length = 0;
+    seenIds.clear();
     data.rooms.forEach((room, i) => {
       if (isRecord(room)) collectFromContainer(room, surfaces, seenIds, `room-${i}`);
     });
-  } else {
-    collectFromContainer(data, surfaces, seenIds, "top");
   }
 
   const wallCount = surfaces.filter((s) => s.kind === "wall").length;

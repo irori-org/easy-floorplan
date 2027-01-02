@@ -150,6 +150,22 @@ describe("parseRoomPlanJson", () => {
     expect(parsed.stories[0]).toEqual({ story: 0, walls: 4, doors: 1, windows: 1, passages: 0 });
   });
 
+  it("uses room geometry when every top-level wall is invalid", () => {
+    const room = makeRoomJson();
+    const parsed = parseRoomPlanJson({
+      walls: [{ ...room.walls[0], transform: [] }, null],
+      doors: [{ ...room.doors[0], story: 2 }],
+      rooms: [room],
+    });
+    expect(parsed.surfaces).toEqual(parseRoomPlanJson(room).surfaces);
+  });
+
+  it("keeps valid merged walls even when another top-level wall is malformed", () => {
+    const room = makeRoomJson();
+    const parsed = parseRoomPlanJson({ walls: [null, room.walls[0]], rooms: [room] });
+    expect(parsed.surfaces.map((s) => s.id)).toEqual(["w-north"]);
+  });
+
   it("rejects invalid JSON, non-objects and files with no walls", () => {
     expect(() => parseRoomPlanJson("{broken")).toThrow(/not valid JSON/i);
     expect(() => parseRoomPlanJson("[]")).toThrow(/RoomPlan JSON object/i);

@@ -23,7 +23,12 @@ it("stops after one silent request times out", async () => {
   expect(vi.getTimerCount()).toBe(0);
 });
 
-it.each([3, { error: { code: 3 } }])("retries connection loss %j", async error => {
+it.each([
+  3,
+  { error: 3 },
+  { error: { code: 3 } },
+  { error: { code: "connection_lost" } },
+])("retries connection loss %j", async error => {
   vi.useFakeTimers();
   const read = vi.fn().mockRejectedValueOnce(error).mockResolvedValue("loaded");
   const result = retrySourceRead(read);

@@ -11,8 +11,11 @@ it("shows HA rejection details without exposing the request payload", () => {
   expect(sourceError({})).toContain("Unknown source error");
 });
 
-it("explains numeric connection errors without a redundant prefix", () => {
+it("explains connection errors without a redundant prefix", () => {
   expect(sourceError(3)).toBe("Connection lost");
+  expect(sourceError({ error: 3, request: "private" })).toBe("Connection lost");
+  expect(sourceError({ error: { code: "connection_lost" } })).toBe("Connection lost");
+  expect(sourceError({ code: "connection_lost", message: "Server disconnected" })).toBe("Server disconnected");
   expect(sourceError({ error: { code: 3 } })).toBe("Connection lost");
   expect(sourceError({ code: 3, message: "Connection lost" })).toBe("Connection lost");
 });

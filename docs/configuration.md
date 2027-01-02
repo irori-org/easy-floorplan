@@ -44,6 +44,7 @@ quotes when saving while retaining the required quotes around `'y'`.
 | `projection` | string | `plan` | Prototype alias: `iso` selects 3D when `view` is unset. |
 | `appearance` | string | `normal` | `line-art` draws crisp outlines on white while keeping device states and actions live. See [Live appearance and view controls](appearance.md#live-appearance-and-view-controls). |
 | `showViewControls` | boolean | `false` (enabled for new plans) | Show 2D/3D, Normal/Line art, quarter-turn rotation and reset controls below the plan. Viewer choices stay local to this card. |
+| `viewResetAfter` | number | `0` | Seconds without a touch, click or key press before the card goes back to the saved view, as **Reset view** does (5–3600; `0` never does). See [Return to the saved view](appearance.md#return-to-the-saved-view). |
 | `showExport` | boolean | `false` | Offer an optional SVG download in the view controls, or an **Export SVG** button when those controls are hidden. Downloads static line art of the active floor in the current view and rotation. See [SVG export](appearance.md#svg-export). |
 | `wallHeight` | number | `60` | Standing wall height in canvas units, clamped to 0–400. Ignored in 2D. Can be overridden per wall via `height`. |
 | `furniture3d` | boolean | `false` | Opt in to detailed furniture models in the isometric view; missing models retain block rendering. See [3D furniture](floors-and-3d.md#detailed-3d-furniture). |

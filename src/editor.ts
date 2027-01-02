@@ -3849,6 +3849,7 @@ export class FloorplanCardEditor extends LitElement {
         "view",
         "appearance",
         "showViewControls",
+        "viewResetAfter",
         "showExport",
         "furniture3d",
         "furnitureSeparateSection",

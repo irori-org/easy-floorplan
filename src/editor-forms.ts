@@ -8,6 +8,7 @@ import { normalizeHeight3d, normalizeElevationFrom } from "./symbol-model";
  * effects (device-class inference, grid/snap rescale).
  */
 import { MAX_FOCUS_INTERVAL, normalizeRoomFocus } from "./room-focus";
+import { MAX_VIEW_RESET } from "./view-reset";
 import { normalizeAppearance } from "./line-art";
 import type {
   Area,
@@ -3006,6 +3007,11 @@ export function projectDisplayForm(c: FloorplanCardConfig): FormSpec {
         selector: { boolean: {} },
       },
       {
+        name: "viewResetAfter", label: "Return to the saved view after",
+        helper: "Seconds without a touch or key press before the card turns and zooms back. 0 never does",
+        selector: { number: { min: 0, max: MAX_VIEW_RESET, step: 1, mode: "box", unit_of_measurement: "s" } },
+      },
+      {
         name: "showExport", label: "Allow SVG download",
         helper: "Optional download of a static line-art drawing",
         selector: { boolean: {} },
@@ -3152,6 +3158,7 @@ export function projectDisplayForm(c: FloorplanCardConfig): FormSpec {
       view: normalizeProjection(c.view ?? c.projection) === "iso" ? "3d" : "2d",
       appearance: normalizeAppearance(c.appearance),
       showViewControls: c.showViewControls ?? false,
+      viewResetAfter: c.viewResetAfter ?? 0,
       showExport: c.showExport ?? false,
       furniture3d: c.furniture3d === true,
       furnitureSeparateSection: c.furnitureSeparateSection === true,
@@ -3213,6 +3220,8 @@ export function projectDisplayForm(c: FloorplanCardConfig): FormSpec {
         out = { ...out, compactHeader: undefined };
       if ("zoomControls" in out && !out.zoomControls)
         out = { ...out, zoomControls: undefined };
+      if ("viewResetAfter" in out && !out.viewResetAfter)
+        out = { ...out, viewResetAfter: undefined };
       if ("offlineStyle" in out && out.offlineStyle === DEFAULT_OFFLINE_STYLE)
         out = { ...out, offlineStyle: undefined };
       // Same again for the zoomed overlay: 1 means "no different while zoomed",

@@ -162,6 +162,10 @@ export class ReplayControllerImpl implements ReplayController {
     return this.state.historyVisible;
   }
 
+  public isPlaying(): boolean {
+    return this.state.playbackController.playing;
+  }
+
   public isReplayReady(): boolean {
     return this.state.ready;
   }

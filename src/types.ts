@@ -2508,6 +2508,12 @@ export interface FloorplanCardConfig extends LovelaceCardConfig {
   appearance?: "normal" | "line-art";
   /** Offer view, appearance, rotation and reset controls below the live plan. */
   showViewControls?: boolean;
+  /**
+   * Seconds without a touch, click or key press after which the live view goes
+   * back to the saved one, as **Reset view** does. Unset or 0 keeps the view
+   * someone picked until the card reloads. See {@link normalizeViewResetAfter}.
+   */
+  viewResetAfter?: number;
   /** Show a button to download static line art of the active floor as SVG. */
   showExport?: boolean;
   /** Opacity of standing walls, 0..1. Default 1; ignored in 2D. */

@@ -268,6 +268,20 @@ showViewControls: true
 `view` and `appearance` set how the card starts. What someone picks with the buttons lasts until
 the card reloads and does not change your saved plan.
 
+<a id="return-to-the-saved-view"></a>
+
+On a shared wall tablet, set **Return to the saved view after** to have the card go back by itself:
+
+```yaml
+viewResetAfter: 60
+```
+
+After 60 seconds without a touch, click or key press, the card does what **Reset view** does. It
+also works with the buttons off, for a plan zoomed by tapping a room or with
+[zoom buttons](#zoom-buttons-and-dragging). It waits while a history replay is playing. With
+[`roomFocus.interval`](#moving-between-rooms), the tour keeps its room. The floor on show does not
+change.
+
 **Line art** draws dark lines on white. Devices, actions, light pools and state colors stay live.
 Sunlight, moonlight and night dimming are off while it is on, and background images turn gray.
 

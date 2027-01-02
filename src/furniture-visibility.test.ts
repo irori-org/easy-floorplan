@@ -10,6 +10,7 @@ import {
   isEntityId,
   isFurnitureVisible,
   isItemVisible,
+  getTimeInZone,
   getUserPerson,
   resolveLocationZones,
   statesMatch,
@@ -695,6 +696,18 @@ describe("furniture-visibility", () => {
   });
 
   describe("time condition", () => {
+    it("uses local time if the browser cannot resolve the server time zone", () => {
+      const date = new Date("2025-01-15T23:45:30Z");
+      expect(getTimeInZone(date, "Invalid/Zone")).toEqual(getTimeInZone(date));
+    });
+
+    it("uses the server weekday and clock when the time zone is valid", () => {
+      const date = new Date("2025-01-15T23:45:30Z");
+      expect(getTimeInZone(date, "Asia/Kolkata")).toEqual({
+        hours: 5, minutes: 15, seconds: 30, weekday: "thu",
+      });
+    });
+
     it("matches time range within the same day", () => {
       vi.useFakeTimers();
       vi.setSystemTime(new Date(2025, 0, 15, 14, 30, 0)); // 14:30

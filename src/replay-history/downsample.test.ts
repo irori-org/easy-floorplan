@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import { downsampleHistory, downsampleSeries, thinForDisplay } from "./downsample";
 import type { HistoryEventInput } from "./history-service";
 
-const T0 = 1_760_000_000_000;
+const T0 = 1_760_000_000;
 const ev = (i: number, newState: string, entityId = "sensor.x"): HistoryEventInput => ({
-  timestamp: T0 + i * 1000,
+  timestamp: T0 + i,
   entityId,
   oldState: newState,
   newState,
@@ -23,6 +23,20 @@ describe("downsampleHistory", () => {
     // happened, and losing one makes the replay wrong rather than coarse.
     const toggles = Array.from({ length: 200 }, (_, i) => ev(i, i % 2 ? "on" : "off", "light.kitchen"));
     expect(downsampleHistory(toggles, { numericSteps: 5 })).toEqual(toggles);
+  });
+
+  it("thins a long sensor history without exceeding the argument limit", () => {
+    const events = Array.from({ length: 200_000 }, (_, i) => ev(i, "20"));
+    events[100_000] = ev(100_000, "25");
+    const out = downsampleHistory(events, { numericSteps: 10, maxGapMs: Infinity });
+    expect(out.map((e) => e.newState)).toEqual(["20", "25", "20", "20"]);
+  });
+
+  it("compares the maximum gap in milliseconds with replay timestamps in seconds", () => {
+    const events = [ev(0, "20"), ev(59, "20.1"), ev(60, "20.2"), ev(61, "40")];
+    expect(downsampleSeries(events, { numericSteps: 2 })).toEqual([events[0], events[2], events[3]]);
+    expect(downsampleSeries(events, { numericSteps: 2, maxGapMs: 59_000 }))
+      .toEqual([events[0], events[1], events[3]]);
   });
 
   it("thins numeric drift", () => {

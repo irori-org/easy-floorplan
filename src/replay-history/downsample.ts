@@ -73,12 +73,19 @@ function isNumericSeries(events: HistoryEventInput[]): boolean {
 function thinNumeric(
   events: HistoryEventInput[],
   steps: number,
-  maxGapMs: number,
+  maxGapSeconds: number,
 ): HistoryEventInput[] {
   const values = events.map((e) => numeric(e.newState));
-  const readings = values.filter((v): v is number => v !== undefined);
-  if (!readings.length) return events;
-  const deadband = (Math.max(...readings) - Math.min(...readings)) / steps;
+  // Spreading a long history into Math.min/max can exceed the engine's
+  // argument limit. Scan the readings without copying them into another array.
+  let min = Infinity, max = -Infinity;
+  for (const value of values) {
+    if (value === undefined) continue;
+    min = Math.min(min, value);
+    max = Math.max(max, value);
+  }
+  if (min === Infinity) return events;
+  const deadband = (max - min) / steps;
   // A series that never moves has no shape to preserve: first and last is all
   // the information there is — but only if nothing ever went wrong in between,
   // because an outage is not a value it failed to move away from.
@@ -118,7 +125,7 @@ function thinNumeric(
     if (
       Math.abs(v - lastKept) >= deadband ||
       (extremum && Math.abs(v - lastKept) >= deadband / 2) ||
-      events[i].timestamp - lastTime >= maxGapMs
+      events[i].timestamp - lastTime >= maxGapSeconds
     ) {
       kept.push(events[i]);
       lastKept = v;
@@ -137,7 +144,8 @@ export function downsampleSeries(
   const steps = options.numericSteps ?? 0;
   if (!(steps > 0) || events.length < 3) return events;
   if (!isNumericSeries(events)) return events;
-  return thinNumeric(events, steps, options.maxGapMs ?? DEFAULT_MAX_GAP_MS);
+  // HistoryService supplies Unix timestamps in seconds.
+  return thinNumeric(events, steps, (options.maxGapMs ?? DEFAULT_MAX_GAP_MS) / 1000);
 }
 
 /**

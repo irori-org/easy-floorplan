@@ -92,5 +92,12 @@ jobs:
             echo "Tag already exists"
             exit 1
           fi
+          # A draft can reserve a tag name before the Git ref exists.
+          drafts=$(gh api "repos/$GH_REPO/releases?per_page=100" --paginate \
+            --jq '.[] | select(.draft) | .tag_name')
+          if grep -Fxq "$TAG" <<< "$drafts"; then
+            echo "Draft already exists for $TAG"
+            exit 1
+          fi
           gh release create "$TAG" easy-floorplan-card.js --draft --target "$GITHUB_SHA" \
             --title "$TAG" --notes "Built from $GITHUB_SHA"

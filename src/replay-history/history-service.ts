@@ -280,6 +280,7 @@ export class HistoryService implements HistoryServiceLike {
 
       // Only the first transition needs a baseline for seeks before it.
       const firstIndex = normalized.length;
+      let baseline = states[0];
       for (let index = 1; index < states.length; index += 1) {
         const prev = states[index - 1];
         const next = states[index];
@@ -288,7 +289,11 @@ export class HistoryService implements HistoryServiceLike {
         if (!Number.isFinite(prevTs) || !Number.isFinite(nextTs)) {
           continue;
         }
-        if (nextTs < start || prevTs > end) {
+        if (nextTs < start) {
+          baseline = next;
+          continue;
+        }
+        if (nextTs > end || prevTs > end) {
           continue;
         }
         const stateChanged = prev.state !== next.state;
@@ -306,17 +311,17 @@ export class HistoryService implements HistoryServiceLike {
         });
       }
 
-      // A single row or a series of repeats still supplies the recorded baseline.
+      // Anchor an earlier reading at the start of the window if there were
+      // no transitions within it. A future reading cannot supply a baseline.
       if (normalized.length === firstIndex) {
-        const first = states[0];
-        const ts = parseHistoryTimestamp(first.last_updated ?? first.last_changed, fallbackIsoTime);
-        if (!Number.isFinite(ts) || ts < start || ts > end) continue;
+        const ts = parseHistoryTimestamp(baseline.last_updated ?? baseline.last_changed, fallbackIsoTime);
+        if (!Number.isFinite(ts) || ts > end) continue;
         normalized.push({
-          timestamp: ts,
+          timestamp: Math.max(start, ts),
           entityId,
-          oldState: first.state ?? "unknown",
-          newState: first.state ?? "unknown",
-          attributes: first.attributes,
+          oldState: baseline.state ?? "unknown",
+          newState: baseline.state ?? "unknown",
+          attributes: baseline.attributes,
         });
       }
     }

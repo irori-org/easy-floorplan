@@ -261,6 +261,40 @@ describe("HistoryService", () => {
     expect(service.getStateAt(0).get(player)?.attributes).toEqual(title);
   });
 
+  it("keeps the latest state before the window and excludes transitions past its end", async () => {
+    const lamp = "light.kitchen";
+    const hass = {
+      callWS: async () => ({
+        [lamp]: [
+          { s: "off", lu: 5 },
+          { s: "on", lu: 10, a: { brightness: 42 } },
+          { s: "off", lu: 31 },
+        ],
+      }),
+    } as unknown as HomeAssistant;
+    const service = new HistoryService();
+    await service.loadHistory(20, 30, { hass, watched: [lamp] });
+
+    expect(service.getEvents().map((event) => event.timestamp)).toEqual([20]);
+    expect(service.getStateAt(30).get(lamp)).toMatchObject({ state: "on", attributes: { brightness: 42 } });
+  });
+
+  it("includes transitions at both boundaries but never brings a future state into the window", async () => {
+    const lamp = "light.kitchen";
+    const future = "light.hall";
+    const hass = {
+      callWS: async () => ({
+        [lamp]: [{ s: "off", lu: 5 }, { s: "on", lu: 20 }, { s: "off", lu: 30 }, { s: "on", lu: 31 }],
+        [future]: [{ s: "on", lu: 32 }],
+      }),
+    } as unknown as HomeAssistant;
+    const service = new HistoryService();
+    await service.loadHistory(20, 30, { hass, watched: [lamp, future] });
+
+    expect(service.getEvents().map((event) => event.timestamp)).toEqual([20, 30]);
+    expect(service.getStateAt(30).has(future)).toBe(false);
+  });
+
   it("keeps a recorded baseline when every later row repeats it", async () => {
     const player = "media_player.kitchen";
     const title = { media_title: "Morning news" };

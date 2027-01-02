@@ -76,9 +76,16 @@ function thinNumeric(
   maxGapMs: number,
 ): HistoryEventInput[] {
   const values = events.map((e) => numeric(e.newState));
-  const readings = values.filter((v): v is number => v !== undefined);
-  if (!readings.length) return events;
-  const deadband = (Math.max(...readings) - Math.min(...readings)) / steps;
+  // Spreading a long history into Math.min/max can exceed the engine's
+  // argument limit. Scan the readings without copying them into another array.
+  let min = Infinity, max = -Infinity;
+  for (const value of values) {
+    if (value === undefined) continue;
+    min = Math.min(min, value);
+    max = Math.max(max, value);
+  }
+  if (min === Infinity) return events;
+  const deadband = (max - min) / steps;
   // A series that never moves has no shape to preserve: first and last is all
   // the information there is — but only if nothing ever went wrong in between,
   // because an outage is not a value it failed to move away from.

@@ -25,6 +25,13 @@ describe("downsampleHistory", () => {
     expect(downsampleHistory(toggles, { numericSteps: 5 })).toEqual(toggles);
   });
 
+  it("thins a long sensor history without exceeding the argument limit", () => {
+    const events = Array.from({ length: 200_000 }, (_, i) => ev(i, "20"));
+    events[100_000] = ev(100_000, "25");
+    const out = downsampleHistory(events, { numericSteps: 10, maxGapMs: Infinity });
+    expect(out.map((e) => e.newState)).toEqual(["20", "25", "20", "20"]);
+  });
+
   it("thins numeric drift", () => {
     const drift = Array.from({ length: 500 }, (_, i) => ev(i, (20 + Math.sin(i / 40) * 5).toFixed(3)));
     const out = downsampleHistory(drift, { numericSteps: 20 });

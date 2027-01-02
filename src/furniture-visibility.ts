@@ -125,14 +125,15 @@ export function getTimeInZone(
     second: "2-digit",
     weekday: "short",
   };
-  if (timeZone) {
-    try {
-      opts.timeZone = timeZone;
-    } catch {
-      // Invalid time zone: fall back to local
-    }
+  let formatter: Intl.DateTimeFormat;
+  try {
+    formatter = new Intl.DateTimeFormat("en-US", { ...opts, timeZone });
+  } catch (error) {
+    // The browser may not recognise the server's time zone. Use local time.
+    if (!(error instanceof RangeError) || timeZone === undefined) throw error;
+    formatter = new Intl.DateTimeFormat("en-US", opts);
   }
-  const parts = new Intl.DateTimeFormat("en-US", opts).formatToParts(date);
+  const parts = formatter.formatToParts(date);
   let hours = date.getHours();
   let minutes = date.getMinutes();
   let seconds = date.getSeconds();

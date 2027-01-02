@@ -12,9 +12,10 @@ export function sourceError(reason: unknown): string {
       const path = typeof message === "string" && /^Unknown config specified: (.+)$/.exec(message.trim())?.[1];
       return path ? `Source dashboard not found: ${path}` : "Source dashboard has no saved configuration.";
     }
-    if (typeof code === "number") {
+    const disconnected = outer.error === 3 || code === 3 || code === "connection_lost";
+    if (disconnected || typeof code === "number") {
       if (typeof message === "string" && message.trim()) return message;
-      if (code === 3) return "Connection lost";
+      if (disconnected) return "Connection lost";
     }
     const details = [code, message].filter(value =>
       typeof value === "number" || (typeof value === "string" && value.trim())

@@ -1,12 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { loadTraceFile, type LoadedRaster, type TraceTemplate } from "./editor-trace";
+import type { TraceTemplate } from "./editor-trace";
 import "./editor";
 import type { FloorplanCardEditor } from "./editor";
-
-vi.mock("./editor-trace", async (original) => {
-  const actual = await original<typeof import("./editor-trace")>();
-  return { ...actual, loadTraceFile: vi.fn(actual.loadTraceFile) };
-});
 
 type TraceState = {
   _loadTrace(file: File): Promise<void>;
@@ -32,11 +27,19 @@ async function mount() {
   return { ed, state, src };
 }
 
-function deferredRaster() {
-  let resolve!: (raster: LoadedRaster) => void;
-  const result = new Promise<LoadedRaster>((r) => { resolve = r; });
-  vi.mocked(loadTraceFile).mockReturnValueOnce(result);
-  return { resolve, src: URL.createObjectURL(new Blob(["new"])) };
+// Pause image decoding so the real trace loader creates the URL we assert on.
+// Vitest's browser module mock can miss editor-trace in paths containing spaces.
+function startLoad(state: TraceState, name: string) {
+  let resolve!: () => void;
+  const decoded = new Promise<void>((done) => { resolve = done; });
+  let src = "";
+  vi.spyOn(HTMLImageElement.prototype, "decode").mockImplementationOnce(function (this: HTMLImageElement) {
+    src = this.src;
+    return decoded;
+  });
+  const loading = state._loadTrace(new File(["replacement"], name));
+  expect(src).toMatch(/^blob:/);
+  return { resolve, src, loading };
 }
 
 afterEach(() => { document.body.innerHTML = ""; vi.restoreAllMocks(); });
@@ -44,13 +47,12 @@ afterEach(() => { document.body.innerHTML = ""; vi.restoreAllMocks(); });
 describe("trace lifetime while loading", () => {
   it("does not restore a template removed during replacement", async () => {
     const { ed, state, src } = await mount();
-    const next = deferredRaster();
     const revoke = vi.spyOn(URL, "revokeObjectURL");
-    const loading = state._loadTrace(new File(["replacement"], "new.svg"));
+    const next = startLoad(state, "new.svg");
     await ed.updateComplete;
     state._setTrace(undefined);
-    next.resolve({ src: next.src, pw: 100, ph: 100 });
-    await loading;
+    next.resolve();
+    await next.loading;
     expect(state._traces.size).toBe(0);
     expect(revoke).toHaveBeenCalledWith(src);
     expect(revoke).toHaveBeenCalledWith(next.src);
@@ -61,13 +63,12 @@ describe("trace lifetime while loading", () => {
     const { ed, state, src } = await mount();
     state._refFloors = new Map([["f1", { floorId: "f2", opacity: 0.25 }], ["f2", { floorId: "f1", opacity: 0.25 }]]);
     state._startTraceMode("move");
-    const next = deferredRaster();
     const revoke = vi.spyOn(URL, "revokeObjectURL");
-    const loading = state._loadTrace(new File(["replacement"], "new.svg"));
+    const next = startLoad(state, "new.svg");
     await ed.updateComplete;
     state._deleteFloor();
-    next.resolve({ src: next.src, pw: 100, ph: 100 });
-    await loading;
+    next.resolve();
+    await next.loading;
     expect(state._traces.size).toBe(0);
     expect(state._refFloors.size).toBe(0);
     expect(state._traceMode).toBeNull();
@@ -78,14 +79,12 @@ describe("trace lifetime while loading", () => {
 
   it("keeps the latest replacement if requests complete in reverse order", async () => {
     const { state } = await mount();
-    const older = deferredRaster();
-    const a = state._loadTrace(new File(["a"], "a.svg"));
-    const newer = deferredRaster();
-    const b = state._loadTrace(new File(["b"], "b.svg"));
-    newer.resolve({ src: newer.src, pw: 100, ph: 100 });
-    await b;
-    older.resolve({ src: older.src, pw: 100, ph: 100 });
-    await a;
+    const older = startLoad(state, "a.svg");
+    const newer = startLoad(state, "b.svg");
+    newer.resolve();
+    await newer.loading;
+    older.resolve();
+    await older.loading;
     expect(state._traces.get("f1")?.src).toBe(newer.src);
     URL.revokeObjectURL(newer.src);
   });

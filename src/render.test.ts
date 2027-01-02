@@ -7011,6 +7011,39 @@ describe("hide by condition, through the card's own entry points", () => {
       formatEntityState: (s: { state: string }) => s.state,
     }) as unknown as RenderHass;
 
+  it.each([false, true])("keeps the device and badge visible if their hide entity is missing (invert: %s)", (invert) => {
+    // Choose a device state that would hide it if used in place of the missing sensor.
+    const state = invert ? "heating" : "idle";
+    const h = hass({ [RADIATOR]: { state } });
+    const item = {
+      entity: RADIATOR,
+      enableHideByEntity: true,
+      hideEntity: OUTSIDE,
+      hideState: "idle",
+      hideInvert: invert,
+      enableHideBadgeByEntity: true,
+      hideBadgeEntity: OUTSIDE,
+      hideBadgeMatch: "idle",
+      hideBadgeInvert: invert,
+    };
+    expect(itemHiddenWhenInactive(item, state, h)).toBe(false);
+    expect(itemBadgeHidden(item, state, h)).toBe(false);
+  });
+
+  it("uses the supplied state only for rules watching the device itself without hass", () => {
+    const item = {
+      entity: RADIATOR,
+      enableHideByEntity: true,
+      hideState: "idle",
+      enableHideBadgeByEntity: true,
+      hideBadgeMatch: "idle",
+    };
+    expect(itemHiddenWhenInactive(item, "idle")).toBe(true);
+    expect(itemBadgeHidden(item, "idle")).toBe(true);
+    expect(itemHiddenWhenInactive({ ...item, hideEntity: OUTSIDE }, "idle")).toBe(false);
+    expect(itemBadgeHidden({ ...item, hideBadgeEntity: OUTSIDE }, "idle")).toBe(false);
+  });
+
   it("hides the whole device on a threshold against another entity", () => {
     const h = hass({ [OUTSIDE]: { state: "25" }, [RADIATOR]: { state: "idle" } });
     const item = {

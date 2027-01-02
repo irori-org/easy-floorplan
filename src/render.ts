@@ -1887,7 +1887,7 @@ export function itemHiddenWhenInactive(
     const targetEntity = item.hideEntity || item.entity;
 
     // Read state or specific attribute (fixes ignored hideAttribute)
-    let evalState: string | number | undefined = state;
+    let evalState: string | number | undefined = targetEntity === item.entity ? state : undefined;
     if (targetEntity && hass && hass.states[targetEntity]) {
       evalState = item.hideAttribute
         ? hass.states[targetEntity].attributes[item.hideAttribute]
@@ -1952,9 +1952,9 @@ export function itemBadgeHidden(
 ): boolean {
   if (!item.enableHideBadgeByEntity) return false;
 
-  let evalState: string | number | undefined = state;
+  const evalEntity = item.hideBadgeEntity || item.entity;
+  let evalState: string | number | undefined = evalEntity === item.entity ? state : undefined;
   if (hass) {
-    const evalEntity = item.hideBadgeEntity || item.entity;
     if (evalEntity && hass.states[evalEntity]) {
       evalState = item.hideBadgeAttribute && hass.states[evalEntity].attributes
         ? String(hass.states[evalEntity].attributes[item.hideBadgeAttribute])

@@ -73,7 +73,7 @@ function isNumericSeries(events: HistoryEventInput[]): boolean {
 function thinNumeric(
   events: HistoryEventInput[],
   steps: number,
-  maxGapMs: number,
+  maxGapSeconds: number,
 ): HistoryEventInput[] {
   const values = events.map((e) => numeric(e.newState));
   // Spreading a long history into Math.min/max can exceed the engine's
@@ -125,7 +125,7 @@ function thinNumeric(
     if (
       Math.abs(v - lastKept) >= deadband ||
       (extremum && Math.abs(v - lastKept) >= deadband / 2) ||
-      events[i].timestamp - lastTime >= maxGapMs
+      events[i].timestamp - lastTime >= maxGapSeconds
     ) {
       kept.push(events[i]);
       lastKept = v;
@@ -144,7 +144,8 @@ export function downsampleSeries(
   const steps = options.numericSteps ?? 0;
   if (!(steps > 0) || events.length < 3) return events;
   if (!isNumericSeries(events)) return events;
-  return thinNumeric(events, steps, options.maxGapMs ?? DEFAULT_MAX_GAP_MS);
+  // HistoryService supplies Unix timestamps in seconds.
+  return thinNumeric(events, steps, (options.maxGapMs ?? DEFAULT_MAX_GAP_MS) / 1000);
 }
 
 /**
